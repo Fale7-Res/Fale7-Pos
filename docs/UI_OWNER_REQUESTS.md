@@ -958,3 +958,27 @@ checks). Its class re-run: 10/10. The amendment paper has not yet been printed o
 - Tests: `DeliveryAmendmentTests` 15/15 (7 new), `OrderEditDraftTests` +1, `DeliveryEditClientTests` +2; client
   592/592, domain 664/664; neighbours (offers, menu pricing, checkout, print jobs, slips, pickup handover, numbering,
   delivery cancel) 72/72; both WinUI clients build.
+
+## Business day from the till (owner, 2026-11-28)
+
+The owner granted a cashier «فتح / إعادة فتح / إغلاق يوم العمل» and nothing changed: a cashier with `pos` lands on
+the till, and closing or reopening the day lived only in the Control Center, a shell page gated on `control_center`.
+The owner wants no extra pages: the permissions have to work from the till.
+- **Open:** unchanged. Opening a shift starts the day (2026-11-09), with or without `business_day_open`.
+- **Close:** with no shift open, the till's «افتح الوردية» card shows «إغلاق يوم العمل» to a holder of
+  `business_day_close`. The dialog lists what still keeps the day open, in the server's own words (the checklist
+  shown as its own ticks, not again as blockers), the closing checklist to tick, and «تأكيد إغلاق يوم العمل»,
+  enabled once nothing blocks and every required item is ticked.
+- **Reopen:** when a shift is refused because today's day is already closed, a holder of `business_day_reopen`
+  gets «إعادة فتح يوم العمل» on the same card (a reason is required), then opens the shift.
+- **Server unchanged:** these endpoints already accept these permissions and check them on every call. A lost
+  answer is sent again with the same request id; nothing is kept on disk (no money moves, and the dialog's next
+  load shows whether the day closed).
+- Permissions are read at sign-in: after a grant, the cashier locks the till and signs in again.
+- `TillBusinessDayViewModel`, `TillBusinessDayView`, `CashierViewModel.TillDay`. Tests: `TillBusinessDayTests` (5:
+  close once nothing blocks and the checklist is ticked; no close without the permission; a lost answer resent with
+  the same id; reopen offered after a refused shift, then the shift opens; nothing offered without the reopen
+  permission), written with the code (not seen red). Client 598/598; the cashier builds x64.
+- **On screen** (built cashier, test server on a throwaway database, dropped after): signed in as the demo manager,
+  the open-shift card shows «إغلاق يوم العمل» under «فتح الوردية»; signed in as a cashier without the permission,
+  only «فتح الوردية». The close and reopen dialogs themselves were not driven on screen (the run stopped there).

@@ -72,8 +72,10 @@ public partial class CashierViewModel
         if (!result.Success || result.Value is null)
         {
             OpenShiftError = result.Error ?? "تعذر فتح الوردية.";
+            if (!result.OutcomeUnknown) await OfferReopenAfterRefusedOpenAsync();
             return;
         }
+        TillDayNote = null;
 
         _session.ShiftId = result.Value.ShiftId;
         _session.ShiftName = result.Value.ShiftName;

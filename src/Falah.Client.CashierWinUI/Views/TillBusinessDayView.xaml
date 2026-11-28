@@ -1,0 +1,80 @@
+<UserControl x:Class="Falah.Client.CashierWinUI.Views.TillBusinessDayView"
+             x:Name="Root"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:Falah.Client.CashierWinUI.Controls"
+             FlowDirection="RightToLeft">
+    <!-- Owner, 2026-11-28: close or reopen the business day from the till, for a cashier granted it. -->
+    <Grid Background="{ThemeResource OverlayBrush}" Visibility="{Binding IsOpen, Converter={StaticResource BoolToVisibleConverter}}"
+          AutomationProperties.AutomationId="TillDayOverlay">
+        <Border Background="{ThemeResource CardBackgroundBrush}" CornerRadius="20" Padding="24" Width="560" MaxHeight="760"
+                HorizontalAlignment="Center" VerticalAlignment="Center">
+            <Grid RowSpacing="12">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <controls:ModalHeaderView Title="{Binding Title}" CloseCommand="{Binding CloseCommand}" CloseAutomationId="TillDay_Close"/>
+
+                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                    <StackPanel Spacing="12">
+                        <!-- Close: what keeps the day open, then the closing checklist. -->
+                        <StackPanel Spacing="12" Visibility="{Binding IsCloseMode, Converter={StaticResource BoolToVisibleConverter}}">
+                            <StackPanel Spacing="6" Visibility="{Binding HasBlockers, Converter={StaticResource BoolToVisibleConverter}}">
+                                <TextBlock Text="لازم تخلّص دول الأول:" Style="{StaticResource BodyText}" FontWeight="Bold" Foreground="{ThemeResource DangerBrush}"/>
+                                <ItemsControl ItemsSource="{Binding Blockers}" AutomationProperties.AutomationId="TillDay_Blockers">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding Message}" Style="{StaticResource BodyText}" TextWrapping="Wrap" Margin="0,2"/>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                            <StackPanel Spacing="6" Visibility="{Binding HasChecklist, Converter={StaticResource BoolToVisibleConverter}}">
+                                <TextBlock Text="قائمة الإغلاق - علّم على اللي اتعمل:" Style="{StaticResource BodyText}" FontWeight="Bold"/>
+                                <ItemsControl ItemsSource="{Binding Checklist}" AutomationProperties.AutomationId="TillDay_Checklist">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <CheckBox Content="{Binding Label}" IsChecked="{Binding Completed, Mode=OneWay}" MinHeight="44"
+                                                      AutomationProperties.Name="{Binding Label}"
+                                                      IsEnabled="{Binding ElementName=Root, Path=DataContext.CanChangeChecklist}"
+                                                      Command="{Binding ElementName=Root, Path=DataContext.ToggleChecklistItemCommand}" CommandParameter="{Binding}"/>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </StackPanel>
+
+                        <!-- Reopen: today's day is closed and a shift cannot open on it. -->
+                        <StackPanel Spacing="8" Visibility="{Binding IsReopenMode, Converter={StaticResource BoolToVisibleConverter}}">
+                            <TextBlock Text="يوم العمل ده اتقفل. لو هتفتحه تاني، اكتب السبب، وبعدها افتح ورديتك." Style="{StaticResource BodyText}" TextWrapping="Wrap"/>
+                            <TextBox Header="سبب إعادة الفتح" MinHeight="44" TextWrapping="Wrap" AcceptsReturn="True"
+                                     AutomationProperties.AutomationId="TillDay_ReopenReason"
+                                     Text="{Binding ReopenReason, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <TextBlock Grid.Row="2" Text="{Binding Error}" Foreground="{ThemeResource DangerBrush}" FontWeight="SemiBold"
+                           TextWrapping="Wrap" TextAlignment="Center" AutomationProperties.AutomationId="TillDay_Error"
+                           Visibility="{Binding Error, Converter={StaticResource NullToCollapsedConverter}}"/>
+
+                <Grid Grid.Row="3" ColumnSpacing="10">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <Button Content="تأكيد إغلاق يوم العمل" MinHeight="52" HorizontalAlignment="Stretch" Style="{StaticResource CtaButtonStyle}"
+                            AutomationProperties.AutomationId="TillDay_ConfirmClose" Command="{Binding ConfirmCloseDayCommand}"
+                            IsEnabled="{Binding CanConfirmClose}"
+                            Visibility="{Binding IsCloseMode, Converter={StaticResource BoolToVisibleConverter}}"/>
+                    <Button Content="تأكيد إعادة الفتح" MinHeight="52" HorizontalAlignment="Stretch" Style="{StaticResource CtaButtonStyle}"
+                            AutomationProperties.AutomationId="TillDay_ConfirmReopen" Command="{Binding ConfirmReopenDayCommand}"
+                            IsEnabled="{Binding CanConfirmReopen}"
+                            Visibility="{Binding IsReopenMode, Converter={StaticResource BoolToVisibleConverter}}"/>
+                    <Button Grid.Column="1" Content="تحديث" MinHeight="52" Style="{StaticResource SecondaryButtonStyle}"
+                            AutomationProperties.AutomationId="TillDay_Refresh" Command="{Binding RefreshCommand}"
+                            Visibility="{Binding IsCloseMode, Converter={StaticResource BoolToVisibleConverter}}"/>
+                    <Button Grid.Column="2" Content="رجوع" MinHeight="52" Style="{StaticResource SecondaryButtonStyle}"
+                            AutomationProperties.AutomationId="TillDay_Back" Command="{Binding CloseCommand}"/>
+                </Grid>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

@@ -38,6 +38,16 @@
                                Visibility="{Binding OpenShiftError, Converter={StaticResource NullToCollapsedConverter}}"/>
                     <Button Content="فتح الوردية" Style="{StaticResource CtaButtonStyle}"
                             Command="{Binding OpenShiftCommand}" IsEnabled="{Binding CanOpenShift}" HorizontalAlignment="Stretch"/>
+                    <!-- Owner, 2026-11-28: the business day, from the till, for whoever is granted it. -->
+                    <TextBlock Text="{Binding TillDayNote}" Style="{StaticResource BodyText}" FontWeight="SemiBold"
+                               TextAlignment="Center" TextWrapping="Wrap" AutomationProperties.AutomationId="TillDay_Note"
+                               Visibility="{Binding TillDayNote, Converter={StaticResource NullToCollapsedConverter}}"/>
+                    <Button Content="إعادة فتح يوم العمل" Style="{StaticResource SecondaryButtonStyle}" MinHeight="44" HorizontalAlignment="Stretch"
+                            AutomationProperties.AutomationId="TillDay_OpenReopen" Command="{Binding TillDay.OpenReopenDayCommand}"
+                            Visibility="{Binding TillDay.OffersReopen, Converter={StaticResource BoolToVisibleConverter}}"/>
+                    <Button Content="إغلاق يوم العمل" Style="{StaticResource SecondaryButtonStyle}" MinHeight="44" HorizontalAlignment="Stretch"
+                            AutomationProperties.AutomationId="TillDay_OpenClose" Command="{Binding TillDay.OpenCloseDayCommand}"
+                            Visibility="{Binding TillDay.CanCloseDay, Converter={StaticResource BoolToVisibleConverter}}"/>
                 </StackPanel>
             </Border>
         </Grid>
@@ -492,5 +502,8 @@
 
         <!-- UI-REQ-002: closing statement after closing the shift from the POS. -->
         <views:ShiftStatementView Grid.RowSpan="10" Grid.ColumnSpan="10" DataContext="{Binding ShiftStatement}"/>
+
+        <!-- Owner, 2026-11-28: closing / reopening the business day from the till. -->
+        <views:TillBusinessDayView Grid.RowSpan="10" Grid.ColumnSpan="10" DataContext="{Binding TillDay}"/>
     </Grid>
 </UserControl>
