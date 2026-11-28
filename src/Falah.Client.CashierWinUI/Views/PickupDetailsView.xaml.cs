@@ -27,7 +27,11 @@ public sealed partial class PickupDetailsView : UserControl
         InitializeComponent();
         PickupHourBox.ItemsSource = _hours;
         PickupMinuteBox.ItemsSource = _minutes;
-        DataContextChanged += (_, _) => Attach(DataContext as CashierViewModel);
+        // Review / restaurant log 2026-11-28: subscribed only while on screen. The view model is kept per user across
+        // screens; a view that never let go was kept alive by it and touched after its window element was gone.
+        DataContextChanged += (_, _) => { if (IsLoaded) Attach(DataContext as CashierViewModel); };
+        Loaded += (_, _) => Attach(DataContext as CashierViewModel);
+        Unloaded += (_, _) => Attach(null);
     }
 
     private void Attach(CashierViewModel? vm)
@@ -36,10 +40,16 @@ public sealed partial class PickupDetailsView : UserControl
         if (_vm is not null) _vm.PropertyChanged -= OnViewModelChanged;
         _vm = vm;
         if (_vm is not null) _vm.PropertyChanged += OnViewModelChanged;
-        PushToPickers();
+        if (_vm is not null) PushToPickers();
     }
 
     private void OnViewModelChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        try { OnViewModelChangedCore(e); }
+        catch (System.Runtime.InteropServices.COMException) { Attach(null); }
+    }
+
+    private void OnViewModelChangedCore(PropertyChangedEventArgs e)
     {
         if (e.PropertyName is nameof(CashierViewModel.PickupDate) or nameof(CashierViewModel.PickupTime)
             or nameof(CashierViewModel.IsPickupEditorOpen))

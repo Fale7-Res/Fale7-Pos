@@ -53,6 +53,10 @@ public sealed partial class ApiClient
             $"/api/delivery/drivers/{Uri.EscapeDataString(driverId)}/daily-statement?businessDate={businessDate:yyyy-MM-dd}"
             + (string.IsNullOrWhiteSpace(paymentFilter) || paymentFilter == "all" ? "" : $"&paymentFilter={Uri.EscapeDataString(paymentFilter)}"), ct), ct);
 
+    /// <summary>The business day in play, or a 404 when none is open (the driver statement opens on it).</summary>
+    public Task<ApiResult<Falah.Application.BusinessDay.BusinessDayDto>> GetCurrentBusinessDayAsync(CancellationToken ct = default) =>
+        ReadAsync<Falah.Application.BusinessDay.BusinessDayDto>(() => _http.GetAsync("/api/business-day/current", ct), ct);
+
     public sealed record PrintQueuedResult(string PrintJobId, bool WasReplayed);
 
     public Task<ApiResult<PrintQueuedResult>> PrintDriverDailyStatementAsync(

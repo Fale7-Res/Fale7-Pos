@@ -37,6 +37,10 @@
                                 AutomationProperties.AutomationId="Delivery_RetryRecovered" Command="{Binding RetryRecoveredCommand}"/>
                         <TextBlock Text="{Binding RecoveryError}" Foreground="{ThemeResource DangerBrush}" VerticalAlignment="Center" TextWrapping="Wrap"
                                    Visibility="{Binding RecoveryError, Converter={StaticResource NullToCollapsedConverter}}"/>
+                        <!-- Review 2026-11-28: a refused retry can be let go after checking the queue. -->
+                        <Button Content="اتأكدت من الطابور - تجاهلها" MinHeight="44" Style="{StaticResource SecondaryButtonStyle}"
+                                AutomationProperties.AutomationId="Delivery_DiscardRecovered" Command="{Binding DiscardRecoveredCommand}"
+                                Visibility="{Binding CanDiscardRecovered, Converter={StaticResource BoolToVisibleConverter}}"/>
                     </StackPanel>
                 </Border>
             </StackPanel>

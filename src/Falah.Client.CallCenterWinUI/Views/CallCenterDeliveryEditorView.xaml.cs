@@ -27,7 +27,10 @@ public sealed partial class CallCenterDeliveryEditorView : UserControl
         InitializeComponent();
         PickupHourBox.ItemsSource = _hours;
         PickupMinuteBox.ItemsSource = _minutes;
-        DataContextChanged += (_, _) => Attach(DataContext as CallCenterViewModel);
+        // Restaurant log 2026-11-28: subscribed only while on screen (the till's PickupDetailsView has the same guard).
+        DataContextChanged += (_, _) => { if (IsLoaded) Attach(DataContext as CallCenterViewModel); };
+        Loaded += (_, _) => Attach(DataContext as CallCenterViewModel);
+        Unloaded += (_, _) => Attach(null);
     }
 
     private void Attach(CallCenterViewModel? vm)
@@ -36,14 +39,18 @@ public sealed partial class CallCenterDeliveryEditorView : UserControl
         if (_vm is not null) _vm.PropertyChanged -= OnViewModelChanged;
         _vm = vm;
         if (_vm is not null) _vm.PropertyChanged += OnViewModelChanged;
-        PushToPickers();
+        if (_vm is not null) PushToPickers();
     }
 
     private void OnViewModelChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(CallCenterViewModel.PickupDate) or nameof(CallCenterViewModel.PickupTime)
-            or nameof(CallCenterViewModel.IsDeliveryEditorOpen))
-            PushToPickers();
+        try
+        {
+            if (e.PropertyName is nameof(CallCenterViewModel.PickupDate) or nameof(CallCenterViewModel.PickupTime)
+                or nameof(CallCenterViewModel.IsDeliveryEditorOpen))
+                PushToPickers();
+        }
+        catch (System.Runtime.InteropServices.COMException) { Attach(null); }
     }
 
     private void PushToPickers()

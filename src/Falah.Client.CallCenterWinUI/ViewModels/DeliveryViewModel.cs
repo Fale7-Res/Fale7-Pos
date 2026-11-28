@@ -28,8 +28,14 @@ public partial class DeliveryViewModel : ObservableObject
         OnPropertyChanged(nameof(CanEditAction));
         OnPropertyChanged(nameof(HasRecoveredRequest));
         OnPropertyChanged(nameof(RecoveredRequestLabel));
-        _session.SetOperationPending(this, !CanEditAction);
+        OnPropertyChanged(nameof(CanDiscardRecovered));
+        _session.SetOperationPending(this, BlocksStation);
     }
+
+    /// <summary>Review 2026-11-28: a kept board command blocks locking and closing only for someone who can resolve it
+    /// (the board is delivery_manage's). A plain order taker was locked in: the tab hidden, the retry out of reach,
+    /// nobody else able to log in. The command stays on disk for the next dispatcher.</summary>
+    private bool BlocksStation => !CanEditAction && _session.HasPermission("delivery_manage");
 
     /// <summary>UI-REQ-001: a driver's daily statement (screen and paper).</summary>
     public DriverStatementViewModel DriverStatement { get; }
@@ -43,12 +49,28 @@ public partial class DeliveryViewModel : ObservableObject
         DriverStatement = new DriverStatementViewModel(session);
         // A request kept on disk by a run that ended before its answer came back: nothing else may be
         // sent from this board, and the station may not be locked, until it is retried.
-        _session.SetOperationPending(this, !CanEditAction);
+        _session.SetOperationPending(this, BlocksStation);
     }
 
     /// <summary>The board reads the session's permissions in plain getters; after another user logs in at this
-    /// station every binding re-reads them.</summary>
-    public void RefreshPermissions() => OnPropertyChanged(string.Empty);
+    /// station every binding re-reads them, and whether a kept command blocks the station follows the new user.</summary>
+    public void RefreshPermissions()
+    {
+        _session.SetOperationPending(this, BlocksStation);
+        OnPropertyChanged(string.Empty);
+    }
+
+    /// <summary>Review 2026-11-28: the board is one per station, so a dialog left open - with a manager's PIN typed into
+    /// it - was there for the next person after «قفل», who could spend that PIN. Locking closes the dialogs and clears
+    /// every typed PIN; a command still being sent or kept for retry is left alone.</summary>
+    public void ClearForNextUser()
+    {
+        EditManagerPin = CancelManagerPin = AssignManagerPin = OutcomeManagerPin = SettleManagerPin = QueueCancelManagerPin = "";
+        if (!CanEditAction) return;
+        EditTarget = null; EditDraft = null; PendingEdit = null;
+        CancelTarget = null; AssignTarget = null; OutcomeTarget = null; AccountDriver = null;
+        QueueCancelTarget = null; ReassignTarget = null;
+    }
 
     /// <summary>A delivery command sent by an earlier run whose answer never came back. Driver and service
     /// authoring stays in the cashier's Control Center; this station dispatches, records and settles.</summary>
@@ -89,8 +111,44 @@ public partial class DeliveryViewModel : ObservableObject
             try { await CompleteSettlementAsync(settle); RecoveryError = SettleError; }
             finally { IsBusy = false; }
         }
+        // Review 2026-11-28: a kept reassignment had a banner and no retry, so the board stayed frozen for good.
+        else if (_reassignRequest.Value is { } reassign)
+        {
+            IsBusy = true;
+            try { await CompleteReassignAsync(reassign); RecoveryError = ReassignError; }
+            finally { IsBusy = false; }
+        }
         OnPropertyChanged(nameof(HasRecoveredRequest));
         OnPropertyChanged(nameof(RecoveredRequestLabel));
+        OnPropertyChanged(nameof(CanDiscardRecovered));
+    }
+
+    /// <summary>Review 2026-11-28: a retry the server refused (the order changed meanwhile, or another user is logged
+    /// in now) left the command kept for ever, with no way out but deleting its file. The server checks a request id
+    /// before anything else, so a refusal of the retry means it was not done; the dispatcher checks the queue and lets
+    /// it go, as the till does (REC3).</summary>
+    public bool CanDiscardRecovered => HasRecoveredRequest && RecoveryError is not null && !IsBusy;
+    partial void OnRecoveryErrorChanged(string? value) => OnPropertyChanged(nameof(CanDiscardRecovered));
+
+    [RelayCommand]
+    private async Task DiscardRecoveredAsync()
+    {
+        if (!CanDiscardRecovered) return;
+        try
+        {
+            if (_assignRequest.HasPending) _assignRequest.DiscardAfterReview(true);
+            else if (_outcomeRequest.HasPending) _outcomeRequest.DiscardAfterReview(true);
+            else if (_settleRequest.HasPending) _settleRequest.DiscardAfterReview(true);
+            else if (_reassignRequest.HasPending) _reassignRequest.DiscardAfterReview(true);
+            RecoveryError = null;
+        }
+        catch (Exception ex) when (ex is IOException or InvalidOperationException) { RecoveryError = ex.Message; return; }
+        OnPropertyChanged(nameof(CanEditAction));
+        OnPropertyChanged(nameof(HasRecoveredRequest));
+        OnPropertyChanged(nameof(RecoveredRequestLabel));
+        OnPropertyChanged(nameof(CanDiscardRecovered));
+        _session.SetOperationPending(this, BlocksStation);
+        await LoadAsync();
     }
 
     /// <summary>One row of the board. It used to be the raw DTO, which carried the delivery's own

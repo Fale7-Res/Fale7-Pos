@@ -1002,3 +1002,29 @@ before any code changed.
 - Tests: domain 665/665 (6 layout tests updated to the approved order and sizes; `DeliveryPapersTests` +1), client
   598/598, `SlipPrintingAndReprintTests` (no paper on an expense; an expense slip asked for still prints and moves no
   money). Not yet printed on the restaurant's printer.
+
+## Restaurant logs and call center (owner, 2026-11-28, afternoon)
+
+From the server and till logs collected at the restaurant (`collect-logs.cmd`, 12:08):
+- **Till crash after a payment** (10:05 UTC, `crash-20261128.log`): clearing the cart reached a cart panel whose window
+  element was gone (`COMException` reading its `DataContext`); the view model outlives its views (one per user). The
+  cart panel, the pickup editor and their two call-center twins now subscribe only while on screen, read the view
+  model they subscribed to, and let go on a `COMException` instead of closing the station. Not reproducible in a
+  test (WinUI elements); both apps build.
+- **Driver statement empty:** the business day had never been closed since the start, so every order belonged to the
+  first day and the statement, opening on the PC's calendar date, found none. It opens on the business day in play
+  (Cairo's date when none is open); a picked date stays. `DriverStatementDateTests` (2). The owner was told to close
+  the day each night (the till's «إغلاق يوم العمل»).
+- **Driver custody limit switched off** (owner): `OperatingLimits:MaxDriverCustodyPiastres` 0; the rule stays, proven
+  with 1,500 ج in `OperatingLimitsTests`, and a new test checks the shipped setting is off.
+- The till no longer asks for the drawer float for a user who may not open a shift (refused at every sign-in).
+
+Call center, from the full-code review:
+- A kept reassignment is retried from the board's banner (it had a banner and no retry: the board froze).
+- A retry the server refuses can be let go («اتأكدت من الطابور - تجاهلها»): the server checks a request id first, so
+  a refused retry was not done.
+- A kept board command blocks locking and closing only for a user with `delivery_manage`; an order taker was locked
+  in with the tab hidden.
+- «قفل» closes the board's dialogs and clears every typed manager PIN, which the next user could otherwise spend.
+- Tests: `CallCenterDeliverySectionTests` +4; client 604/604, domain 665/665, `OperatingLimitsTests` 7/7; both
+  WinUI apps build.

@@ -17,6 +17,8 @@ public partial class CashierViewModel
     /// <summary>Offers the inherited float as the opening figure, or the configured float on an empty drawer.</summary>
     internal async Task OfferOpeningCashAsync(long configuredFloatPiastres)
     {
+        // Restaurant log 2026-11-28: a user who may not open a shift was refused this read at every sign-in.
+        if (!CanOpenShift) { OpeningInheritedNote = null; OpeningCashText = CashInput.Format(configuredFloatPiastres); return; }
         var left = await _session.Api.GetDrawerFloatAsync();
         if (left.Success && left.Value?.InheritedFloatPiastres is { } inherited)
         {

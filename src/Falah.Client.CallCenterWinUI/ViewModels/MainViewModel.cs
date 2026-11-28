@@ -94,7 +94,10 @@ public partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void Lock()
     {
-        if (!_session.HasUnresolvedOperation) ShowLogin();
+        if (_session.HasUnresolvedOperation) return;
+        // Review 2026-11-28: nothing the last user typed - a dialog, a manager's PIN - waits for the next one.
+        _session.DeliveryBoard.ClearForNextUser();
+        ShowLogin();
     }
 
     private void ShowLogin(string? errorMessage = null)
@@ -122,7 +125,7 @@ public partial class MainViewModel : ObservableObject
         Header.Refresh();
         // Built at every login, before anything else: a delivery command an earlier run left unanswered is read
         // back from disk here, and until it is retried the station cannot be locked.
-        _ = _session.DeliveryBoard;
+        _session.DeliveryBoard.RefreshPermissions();   // whether a kept command blocks the station follows this user
         OnPropertyChanged(nameof(CanSeeDelivery));
         Section = "desk";
         IsLoggedIn = true;

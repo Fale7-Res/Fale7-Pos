@@ -9,6 +9,7 @@ using Falah.Application.Shifts;
 using Falah.Application.Users;
 using Falah.Infrastructure.Persistence.Entities;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 /// <summary>
@@ -28,7 +29,12 @@ public class OperatingLimitsTests : IAsyncLifetime
     {
         // Owner, 2026-11-27: the restaurant switched the safe-drop warning off (0 in appsettings.json); the rule itself
         // is still proven here with the limit set back to the 3,000 ج it had.
-        _factory = new FalahApiFactory(configOverrides: new Dictionary<string, string?> { ["OperatingLimits:SafeDropWarningPiastres"] = "300000" });
+        // Owner, 2026-11-28: the driver custody limit is switched off too (0); its rule is proven with the 1,500 ج it had.
+        _factory = new FalahApiFactory(configOverrides: new Dictionary<string, string?>
+        {
+            ["OperatingLimits:SafeDropWarningPiastres"] = "300000",
+            ["OperatingLimits:MaxDriverCustodyPiastres"] = "150000",
+        });
         _client = _factory.CreateAuthenticatedClient();
         _cashierId = await _factory.SeedUserAsync("كاشير الاختبار", "cashier", "pos", "shifts_open_own", "shifts_blind_close", "safe_drop");
         _dispatcherId = await _factory.SeedUserAsync("موظف التوصيل", "dispatcher", "delivery_manage");
@@ -115,6 +121,16 @@ public class OperatingLimitsTests : IAsyncLifetime
     }
 
     // ---- Driver custody cap ----
+
+    [Fact]
+    public void The_restaurant_server_has_no_driver_custody_limit()
+    {
+        // Owner, 2026-11-28: «الرسالة دي تتشال». The server's own settings, nothing overridden: 0 switches it off
+        // (AssignDeliveryHandler checks the limit only when it is above 0).
+        using var factory = new FalahApiFactory();
+        var configuration = factory.Services.GetRequiredService<Microsoft.Extensions.Configuration.IConfiguration>();
+        Assert.Equal(0, Falah.Infrastructure.Settings.OperatingLimits.MaxDriverCustodyPiastres(configuration));
+    }
 
     private async Task<string> ReadyDeliveryAsync(string shiftId, long totalPiastres)
     {

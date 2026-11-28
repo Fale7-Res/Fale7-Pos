@@ -90,12 +90,26 @@ public partial class DriverStatementViewModel : ObservableObject
             OnPropertyChanged(p);
     }
 
+    private bool _dateResolved;
+
+    private async Task<DateTimeOffset> CurrentBusinessDateAsync()
+    {
+        var day = await _session.Api.GetCurrentBusinessDayAsync();
+        var date = day.Success && day.Value is { } d && DateOnly.TryParseExact(d.BusinessDate, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var parsed)
+            ? parsed : Falah.Domain.Common.BusinessClock.Today();
+        return new DateTimeOffset(date.ToDateTime(TimeOnly.MinValue));
+    }
+
     public async Task OpenAsync(DriverDto? driver = null)
     {
         IsOpen = true;
         Error = null;
         PrintMessage = null;
         SelectedFilter ??= Filters[0];
+        // Restaurant, 2026-11-28: the statement opened on the PC's calendar date and showed nothing - the orders belong to
+        // the business day they were sold in (a day still open from yesterday, or after midnight). It opens on the day in
+        // play (Cairo's date when none is open); a date the user picks afterwards stays.
+        if (!_dateResolved) { _dateResolved = true; BusinessDate = await CurrentBusinessDateAsync(); }
         if (Drivers.Count == 0)
         {
             var drivers = await _session.Api.GetAllDriversAsync();
