@@ -82,6 +82,10 @@ public sealed partial class ApiClient
     public Task<ApiResult<IReadOnlyList<DeliveryDto>>> GetDispatchBoardAsync(CancellationToken ct = default) =>
         ReadAsync<IReadOnlyList<DeliveryDto>>(() => _http.GetAsync("/api/delivery/board", ct), ct);
 
+    /// <summary>Owner, 2026-11-27: edit a delivery order before it leaves - same number, marked «معدّل».</summary>
+    public Task<ApiResult<AmendDeliveryOrderResult>> AmendDeliveryOrderAsync(AmendDeliveryOrderRequest request, CancellationToken ct = default) =>
+        SendAsync<AmendDeliveryOrderResult>(() => _http.PostAsJsonAsync("/api/orders/amend-delivery", request, ct), ct);
+
     public Task<ApiResult<CancelUndispatchedDeliveryResult>> CancelUndispatchedDeliveryAsync(CancelUndispatchedDeliveryRequest request, CancellationToken ct = default) =>
         SendAsync<CancelUndispatchedDeliveryResult>(() => _http.PostAsJsonAsync("/api/orders/cancel-undispatched-delivery", request, ct), ct);
 

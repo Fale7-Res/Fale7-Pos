@@ -316,11 +316,10 @@ public class CashierCorrectnessTests
         Assert.Null(vm.PostSaleNotice);
     }
 
-    // Independent audit 2026-11-23, F-07: with no card after a paid sale (owner, 2026-11-19) and the dialog's change
-    // row scrolled out of sight, the cashier never saw the change. The footer now keeps one quiet line - the order
-    // number and the change - until the next payment is opened.
+    // Owner, restaurant trial 2026-11-27: the line «آخر طلب #… — الباقي للعميل …» under the cart is not wanted (it
+    // replaced audit F-07's footer line of 2026-11-23). The change is read in the payment dialog before confirming.
     [Fact]
-    public async Task After_a_paid_sale_the_footer_says_the_order_number_and_the_change_until_the_next_payment()
+    public async Task After_a_paid_sale_the_footer_says_nothing_about_the_last_order()
     {
         var (vm, _) = Create(r => Task.FromResult(r.RequestUri!.AbsolutePath == "/api/orders/checkout"
             ? new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(
@@ -334,11 +333,6 @@ public class CashierCorrectnessTests
         await vm.SubmitPaymentCommand.ExecuteAsync(null);
 
         Assert.False(vm.HasCheckoutResult);
-        Assert.Contains("#0128", vm.LastSaleNote);
-        Assert.Contains("55.00", vm.LastSaleNote);
-
-        vm.Cart.Add(new CartLine { ProductId = "p", ProductName = "صنف", UnitPricePiastres = 4500 });
-        vm.OpenCheckoutCommand.Execute(null);
         Assert.Null(vm.LastSaleNote);
     }
 

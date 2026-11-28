@@ -155,7 +155,7 @@
      <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
      <Button x:Name="FooterCancelButton" Content="إلغاء الطلب" Style="{StaticResource GhostButtonStyle}" Foreground="{ThemeResource TextMutedBrush}" FontSize="13" MinHeight="44" HorizontalAlignment="Stretch" Command="{Binding RequestClearCartCommand}" IsEnabled="{Binding CanEditOperation}"/>
-     <!-- Audit 2026-11-23, F-07: the last paid sale's number and change, beside cancel, until the next payment opens. -->
+     <!-- Confirms an expense or a drawer movement beside cancel. After a sale it says nothing (owner, 2026-11-27). -->
      <TextBlock Grid.Column="1" Text="{Binding LastSaleNote}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"
                 TextAlignment="Left" TextWrapping="Wrap" Foreground="{ThemeResource BrandPrimaryBrush}"
                 AutomationProperties.AutomationId="Cart_LastSaleNote"

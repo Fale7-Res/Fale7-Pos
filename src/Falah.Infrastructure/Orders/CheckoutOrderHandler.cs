@@ -200,18 +200,7 @@ public sealed class CheckoutOrderHandler
         // Owner, 2026-11-25: a gift is earned by what the customer actually pays (with or without the delivery fee, as
         // the offer says) - the highest tier reached, its product and size, no more than its quantity. The gift lines
         // are 0, so they never count towards their own threshold.
-        foreach (var gift in resolvedItems.Where(r => r.GiftRule is not null).GroupBy(r => r.GiftRule!.Id))
-        {
-            var rule = gift.First().GiftRule!;
-            var basis = PricingRules.GiftBasis(rule, plan.PayableTotal, plan.DeliveryFee);
-            var tier = PricingRules.GiftTierFor(rule, basis)
-                ?? throw new DomainException($"الطلب ما وصلش لمبلغ هدية «{rule.Name}» ({rule.GiftTiers.Min(t => t.Threshold.Piastres) / 100m:0.##} ج). شيل الهدية.");
-            var lines = gift.Select(r => r.Item).ToList();
-            if (lines.Any(l => l.ProductId != tier.ProductId || (tier.VariantId is not null && l.VariantId != tier.VariantId)))
-                throw new DomainException($"هدية «{rule.Name}» للطلب ده {tier.Quantity} من صنف تاني - حدّث الهدية.");
-            if (lines.Sum(l => l.Quantity) > tier.Quantity)
-                throw new DomainException($"هدية «{rule.Name}» للطلب ده {tier.Quantity} بس.");
-        }
+        OrderOffers.AssertGiftsEarned(resolvedItems, plan.PayableTotal, plan.DeliveryFee);
 
         await using var transaction = await _db.Database.BeginTransactionAsync(ct);
         try
@@ -225,21 +214,7 @@ public sealed class CheckoutOrderHandler
                 throw new ShiftNotOpenException("يجب فتح وردية قبل تسجيل أي عملية بيع.");
             // Owner, 2026-11-25: an offer's daily / overall limit, counted inside the admission lock every sale takes,
             // so two tills cannot both sell its last pieces.
-            var limited = resolvedItems.Select(r => r.OfferRule ?? r.GiftRule).Where(r => r is { MaxPerDay: not null } or { MaxTotal: not null })
-                .DistinctBy(r => r!.Id).Select(r => r!).ToList();
-            if (limited.Count > 0)
-            {
-                var sold = await Falah.Infrastructure.Pricing.OfferUsage.SoldAsync(_db, limited, now0, ct);
-                foreach (var rule in limited)
-                {
-                    var here = resolvedItems.Where(r => (r.OfferRule ?? r.GiftRule)?.Id == rule.Id).Sum(r => r.Item.Quantity);
-                    var s = sold.GetValueOrDefault(rule.Id);
-                    if (rule.MaxPerDay is { } day && s.Today + here > day)
-                        throw new DomainException($"العرض «{rule.Name}» فاضل منه {Math.Max(0, day - s.Today)} قطعة النهارده بس.");
-                    if (rule.MaxTotal is { } total && s.Total + here > total)
-                        throw new DomainException($"العرض «{rule.Name}» فاضل منه {Math.Max(0, total - s.Total)} قطعة بس.");
-                }
-            }
+            await OrderOffers.AssertLimitsAsync(_db, resolvedItems, now0, ct);
             var saleKey = $"sale-{request.CheckoutRequestId}";
             if (!plan.DefersAllMoney)
             {
@@ -250,7 +225,9 @@ public sealed class CheckoutOrderHandler
 
             var sequence = await OrderSequenceService.AllocateNextAsync(_db, ct);
             var orderId = $"ord-{Guid.NewGuid():N}";
-            var orderNumber = FinancialRules.FormatOrderNumber(sequence);
+            // Owner, 2026-11-27: the printed number restarts (takeaway per shift, delivery per day); the sequence above
+            // stays the order's unique number.
+            var orderNumber = await OrderNumberAllocator.NextAsync(_db, orderType, request.ShiftId, businessDayId, ct);
             var now = DateTimeOffset.UtcNow;
 
             // Server-resolved, never trusted from the client (request.BusinessDayId is accepted on

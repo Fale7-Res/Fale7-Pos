@@ -499,8 +499,9 @@ public partial class CashierViewModel
 
         _reviewingExistingOrder = false;
         LastCheckoutResult = result.Value;
-        LastSaleNote = $"آخر طلب {Ltr(result.Value.OrderNumber)}"
-            + (result.Value.ChangeDuePiastres > 0 ? $" — الباقي للعميل {CashInput.Display(result.Value.ChangeDuePiastres)} ج" : "");
+        // Owner, restaurant trial 2026-11-27: no «آخر طلب … الباقي …» line under the cart after a sale; the change is
+        // read in the payment dialog before confirming. The line still confirms an expense or a drawer movement.
+        LastSaleNote = null;
         DrawerCashAlert = result.Value.DrawerCashAlert;
         IsCheckoutOpen = false;
         _prefilledTenderPiastres = null;

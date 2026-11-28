@@ -24,7 +24,7 @@ public static class OrderMapper
     public static OrderDetailsDto ToDto(OrderEntity order) => new(
         order.Id, order.OrderNumber, order.SequenceNumber, order.OrderType, order.PaymentMethod,
         order.Items.Select(i => new OrderItemDto(i.ProductName, i.VariantName, i.UnitPricePiastres, i.Quantity,
-            i.TotalPricePiastres, i.PriceRuleName, i.Notes)).ToList(),
+            i.TotalPricePiastres, i.PriceRuleName, i.Notes, i.ProductId, i.VariantId, i.PriceRuleId)).ToList(),
         order.SubtotalPiastres, order.TaxAmountPiastres, order.CompAmountPiastres, order.TotalPiastres,
         order.AmountPaidPiastres, order.ChangeDuePiastres, order.Status, order.IsPaid,
         order.ElectronicPaymentStatus, order.RefundAmountPiastres, order.CreatedAtUtc, order.CashierId,

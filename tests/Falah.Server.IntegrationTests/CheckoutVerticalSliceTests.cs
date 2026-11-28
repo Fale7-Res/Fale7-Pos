@@ -56,7 +56,7 @@ public class CheckoutVerticalSliceTests : IAsyncLifetime
         var result = await response.Content.ReadFromJsonAsync<CheckoutOrderResult>();
 
         Assert.False(result!.WasReplayed);
-        Assert.Equal("#0128", result.OrderNumber);
+        Assert.Equal("#1", result.OrderNumber);   // the shift's first takeaway (owner, 2026-11-27: numbers restart every shift)
         Assert.True(result.IsPaid);
 
         var movementCount = await _factory.QueryAsync(db => db.TreasuryMovements.CountAsync(m => m.ReferenceId == result.OrderId));

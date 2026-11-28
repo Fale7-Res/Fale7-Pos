@@ -100,6 +100,7 @@ builder.Services.AddScoped<RefundOrderHandler>();
 builder.Services.AddScoped<ConfirmElectronicPaymentHandler>();
 builder.Services.AddScoped<CancelPendingElectronicPaymentHandler>();
 builder.Services.AddScoped<CancelUndispatchedDeliveryHandler>();
+builder.Services.AddScoped<AmendDeliveryOrderHandler>();
 builder.Services.AddScoped<CollectPickupPaymentHandler>();
 builder.Services.AddScoped<HandOverPickupHandler>();
 builder.Services.AddScoped<OrderQueueQueryService>();
@@ -1805,6 +1806,20 @@ api.MapPost("/api/orders/cancel-undispatched-delivery", async (Falah.Application
     catch (InvalidOperationException ex) { return Results.NotFound(new { error = ex.Message }); }
 });
 
+// Owner, restaurant trial 2026-11-27: edit a cash-on-delivery order before it leaves - same number, marked «معدّل»; the
+// kitchens whose items changed and the editing station get a paper saying what changed.
+api.MapPost("/api/orders/amend-delivery", async (Falah.Application.Orders.AmendDeliveryOrderRequest request, AmendDeliveryOrderHandler handler, OrderAutoPrintService autoPrint, CancellationToken ct) =>
+{
+    try
+    {
+        var result = await handler.HandleAsync(request, ct);
+        var queued = await autoPrint.TryPrintAmendmentAsync(request, ct);
+        return Results.Ok(result with { PrintJobsQueued = queued });
+    }
+    catch (Falah.Domain.Common.DomainException ex) { return Results.UnprocessableEntity(new { error = ex.Message }); }
+    catch (InvalidOperationException ex) { return Results.NotFound(new { error = ex.Message }); }
+});
+
 // Workflow redesign (owner decision 2026-11-24): the live delivery and pickup queue, stages and next actions derived on
 // the server. It carries customers' names, phones and addresses: order-taking and dispatch stations only.
 app.MapGet("/api/orders/queue", async (OrderQueueQueryService query, HttpContext http, CancellationToken ct) =>
@@ -1987,8 +2002,13 @@ app.MapGet("/api/orders/{id}", async (string id, FalahDbContext db, HttpContext 
 app.MapGet("/api/orders/lookup", async (string orderNumber, FalahDbContext db, HttpContext http, CancellationToken ct) =>
 {
     if (RequireAnyPermission(http, "بيانات العملاء متاحة لمتلقي الطلبات فقط.", "pos", "delivery_manage") is { } refused) return refused;
-    var order = await db.Orders.AsNoTracking().Include(o => o.Items).FirstOrDefaultAsync(o => o.OrderNumber == orderNumber, ct);
-    // "128" / "0128" / "١٢٨" for #0128: matched on the order's unique sequence number.
+    // Owner, 2026-11-27: printed numbers restart (#1 every shift, د1 every day), so the same number is the newest order
+    // carrying it - the open shift's or day's. "5", "٥", "د 5" read as the ticket prints them.
+    var typedNumber = Falah.Domain.Orders.OrderNumbering.TryNormalize(orderNumber, out var normalized) ? normalized : orderNumber.Trim();
+    var order = await db.Orders.AsNoTracking().Include(o => o.Items)
+        .Where(o => o.OrderNumber == typedNumber || o.OrderNumber == orderNumber.Trim())
+        .OrderByDescending(o => o.CreatedAtUtc).FirstOrDefaultAsync(ct);
+    // Orders numbered before 2026-11-27 (#0128): "128" / "0128" / "١٢٨" matched on the unique sequence number.
     if (order is null && Falah.Domain.Orders.OrderNumberInput.TryParseSequence(orderNumber, out var sequence))
         order = await db.Orders.AsNoTracking().Include(o => o.Items)
             .Where(o => o.SequenceNumber == sequence).OrderByDescending(o => o.CreatedAtUtc).FirstOrDefaultAsync(ct);

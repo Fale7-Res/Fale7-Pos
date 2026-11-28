@@ -5,7 +5,11 @@
 /// this can ever mutate financial state.</summary>
 public sealed record OrderItemDto(
     string ProductName, string? VariantName, long UnitPricePiastres, int Quantity,
-    long TotalPricePiastres, string? PriceRuleName, string? Notes);
+    long TotalPricePiastres, string? PriceRuleName, string? Notes,
+    /// <summary>Owner, 2026-11-27: what an edit of a delivery order sends back for the lines it keeps.</summary>
+    string? ProductId = null, string? VariantId = null,
+    /// <summary>The offer or gift the line was sold under, sent back by an edit so the line keeps it.</summary>
+    string? PriceRuleId = null);
 
 public sealed record OrderDetailsDto(
     string Id, string OrderNumber, long SequenceNumber, string OrderType, string PaymentMethod,
@@ -38,6 +42,10 @@ public sealed record OrderDetailsDto(
     /// The till's order lookup offers the handover while it is null (audit 2026-11-25, G1).</summary>
     public DateTimeOffset? HandedOverAtUtc { get; init; }
     public string? HandedOverBy { get; init; }
+
+    /// <summary>Owner, 2026-11-27: when a delivery order was last edited before it left (same number, «معدّل»).
+    /// Null for an order never edited.</summary>
+    public DateTimeOffset? AmendedAtUtc { get; init; }
 }
 
 public sealed record OrderSplitPaymentDto(string Method, long AmountPiastres);

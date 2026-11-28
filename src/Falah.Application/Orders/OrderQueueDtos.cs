@@ -24,7 +24,10 @@ public sealed record QueueOrderDto(
     string? ElectronicPaymentStatus, bool AwaitingCollection,
     /// <summary>A second, optional step beside the main one - today only "print_kitchen", offered while the kitchen
     /// paper has not reached the printer. It never holds the order back: the main step stays available.</summary>
-    string? SecondaryAction = null, string? SecondaryActionLabel = null);
+    string? SecondaryAction = null, string? SecondaryActionLabel = null,
+    /// <summary>Owner, 2026-11-27: a cash-on-delivery order still at the restaurant can be edited (same number);
+    /// IsAmended once it was - the card says «معدّل».</summary>
+    bool CanEdit = false, bool IsAmended = false);
 
 /// <summary>Owner, 2026-11-25 («ترحيل»): clears the queue's screen for the next shift. Every order of the chosen kinds
 /// taken up to now whose cycle has finished leaves the queue; one still in progress stays until it finishes and then

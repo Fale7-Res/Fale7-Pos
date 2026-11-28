@@ -429,6 +429,39 @@ public static class PrintRules
         return ticket with { Lines = lines };
     }
 
+    /// <summary>
+    /// Owner, restaurant trial 2026-11-27: a delivery order edited before it left prints again under the same number,
+    /// opened by «#n — معدّل» and the lines that changed (زيادة / إلغاء), then the order as it now stands - so the
+    /// kitchen makes the difference, not a second order. Every physical piece gets the banner, like a reprint's.
+    /// </summary>
+    public static ComposedTicket MarkAsAmended(ComposedTicket ticket, IReadOnlyList<Falah.Domain.Orders.AmendmentChange> changes)
+    {
+        var banner = AmendedBanner(ticket.OrderNumber, changes).ToList();
+        var lines = new List<TicketElement>();
+        var startOfPiece = true;
+        foreach (var element in ticket.Lines)
+        {
+            if (startOfPiece) { lines.AddRange(banner); startOfPiece = false; }
+            lines.Add(element);
+            if (element is TicketCut) startOfPiece = true;
+        }
+        if (lines.Count == 0) lines.AddRange(banner);
+        return ticket with { Lines = lines };
+    }
+
+    private static IEnumerable<TicketElement> AmendedBanner(string orderNumber, IReadOnlyList<Falah.Domain.Orders.AmendmentChange> changes)
+    {
+        yield return TicketLayout.CenteredLine($"{orderNumber} — معدّل", bold: true, size: TicketTextSize.Title);
+        foreach (var change in changes.OrderByDescending(c => c.QuantityDelta > 0))
+        {
+            var what = change.VariantName is { Length: > 0 } v ? $"{change.ProductName} - {v}" : change.ProductName;
+            var note = change.Notes is { Length: > 0 } n ? $" ({n})" : "";
+            yield return new TicketText($"{(change.QuantityDelta > 0 ? "زيادة" : "إلغاء")}: {Math.Abs(change.QuantityDelta)} × {what}{note}",
+                Bold: true, Align: TicketAlign.Start, Size: TicketTextSize.Large);
+        }
+        yield return TicketLayout.ThinRule();
+    }
+
     private static IEnumerable<TicketElement> ReprintBanner(DateTimeOffset reprintedAtUtc, string byUserName)
     {
         yield return TicketLayout.CenteredLine("إعادة طباعة", bold: true, size: TicketTextSize.Title);

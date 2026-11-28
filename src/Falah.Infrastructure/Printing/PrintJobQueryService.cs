@@ -153,7 +153,9 @@ public sealed class PrintJobQueryService
         // A shift or expense slip describes no order, so it never touches the order composition below.
         // Owner, 2026-11-24: the pickup's handover receipt is an order paper - composed below as the customer's copy.
         var isPickupReceipt = job.DocumentKind == nameof(PrintDocumentKind.PickupReceipt);
-        if (job.DocumentKind is { } kindName && kindName != nameof(PrintDocumentKind.Order) && !isPickupReceipt)
+        // Owner, 2026-11-27: an edited delivery order's paper is the order as it now stands, opened by what changed.
+        var isAmendment = job.DocumentKind == nameof(PrintDocumentKind.OrderAmendment);
+        if (job.DocumentKind is { } kindName && kindName != nameof(PrintDocumentKind.Order) && !isPickupReceipt && !isAmendment)
         {
             var slip = Enum.Parse<PrintDocumentKind>(kindName) switch
             {
@@ -190,6 +192,25 @@ public sealed class PrintJobQueryService
             PrintRoute.DriverDispatch => await ComposeDriverDispatchAsync(job, order, orderType, cashier?.Name ?? order.CashierId, ticketItems, ct),
             _ => throw new InvalidOperationException($"مسار طباعة غير معروف: {route}"),
         };
+
+        if (isAmendment)
+        {
+            var requestId = job.CreateRequestId.StartsWith("amend-", StringComparison.Ordinal) ? job.CreateRequestId["amend-".Length..] : job.CreateRequestId;
+            var audit = await _db.AuditEvents.AsNoTracking().FirstOrDefaultAsync(a => a.Id == Falah.Infrastructure.Orders.AmendDeliveryOrderHandler.AuditId(requestId), ct);
+            // Review 2026-11-28: from the lines before this edit to the order as it prints - a later edit made while
+            // this paper waited is in it too (OrderAutoPrintService queues no second paper for this printer then).
+            var current = order.Items.Select(i => new AmendmentLine(i.ProductName, i.VariantName, i.Notes, i.Quantity, i.PreparationStation)).ToList();
+            var changes = Falah.Infrastructure.Orders.AmendDeliveryOrderHandler.ReadLines(audit) is { } lines
+                ? OrderAmendment.ForStation(OrderAmendment.Diff(lines.Before, current), route is PrintRoute.Charcoal or PrintRoute.Grill ? route.ToString() : null)
+                : Array.Empty<AmendmentChange>();
+            composed = PrintRules.MarkAsAmended(composed, changes);
+        }
+        else if (orderType == OrderType.Delivery && await _db.DeliveryEvents.AsNoTracking()
+                     .AnyAsync(e => e.OrderId == order.Id && e.Type == Falah.Infrastructure.Orders.AmendDeliveryOrderHandler.EventType, ct))
+        {
+            // Any later paper of an edited order - the driver's, a reprint - says so too.
+            composed = PrintRules.MarkAsAmended(composed, Array.Empty<AmendmentChange>());
+        }
 
         // PRT-0008 (owner decision 2026-11-22): "عدد نسخ الإيصال" - the till receipt's first print comes out
         // as that many copies, cut apart. A reprint or an automatic retry is one copy, marked as such.

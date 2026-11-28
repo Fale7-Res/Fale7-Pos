@@ -42,6 +42,8 @@ public static class PermissionCatalog
         new("settings_manage", "settings"),
         new("delivery_manage", "delivery"),
         new("delivery_override", "delivery"),
+        // Owner, 2026-11-27: edit a cash-on-delivery order before it leaves (AmendDeliveryOrderHandler); without it, a manager's PIN.
+        new("delivery_edit", "delivery"),
         new("delivery_settlement_approve", "delivery"),
         new("reports_view", "reports"),
         new("users_manage", "users"),

@@ -20,10 +20,11 @@ public sealed class InventoryDeductionService
 
     public async Task DeductForOrderAsync(
         string orderId, string orderType, IReadOnlyList<MenuPricingService.ResolvedItem> items,
-        string createdBy, DateTimeOffset nowUtc, CancellationToken ct)
+        string createdBy, DateTimeOffset nowUtc, CancellationToken ct, bool includePackaging = true)
     {
         await Falah.Infrastructure.Inventory.InventoryWriteLock.AcquireAsync(_db, ct);
-        await DeductOrderPackagingAsync(orderId, orderType, createdBy, nowUtc, ct);
+        // An amended delivery order (owner, 2026-11-27) re-deducts its lines only: the bag left with the original order.
+        if (includePackaging) await DeductOrderPackagingAsync(orderId, orderType, createdBy, nowUtc, ct);
 
         var recipeIds = items.Where(i => i.RecipeId is not null).Select(i => i.RecipeId!).Distinct().ToList();
         if (recipeIds.Count == 0) return;

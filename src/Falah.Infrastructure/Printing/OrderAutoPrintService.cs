@@ -106,6 +106,65 @@ public sealed class OrderAutoPrintService
         }
     }
 
+    /// <summary>Owner, 2026-11-27: an edited delivery order prints again, marked «معدّل», at every kitchen whose items
+    /// changed and at the editing station (its own copy) - composed from the amendment's before/after lines. Keyed on
+    /// the edit's request id, so a retried edit queues nothing twice. Never fails the edit; a missing paper stays
+    /// printable from Order Lookup.</summary>
+    public async Task<bool> TryPrintAmendmentAsync(AmendDeliveryOrderRequest request, CancellationToken ct = default)
+    {
+        try
+        {
+            var settings = await _settings.GetAsync(ct);
+            var audit = await _db.AuditEvents.AsNoTracking().FirstOrDefaultAsync(a => a.Id == Falah.Infrastructure.Orders.AmendDeliveryOrderHandler.AuditId(request.RequestId), ct);
+            if (Falah.Infrastructure.Orders.AmendDeliveryOrderHandler.ReadLines(audit) is not { } lines) return false;
+            var changes = Falah.Domain.Orders.OrderAmendment.Diff(lines.Before, lines.After);
+            var routes = new List<string>();
+            if (settings.AutoPrintPreparationTicket)
+                routes.AddRange(changes.Select(c => c.PreparationStation).Where(s => s is "Charcoal" or "Grill").Distinct()!);
+            if (settings.AutoPrintReceipt)
+                routes.Add(request.CustomerPrintRoute is "CallCenter" ? "CallCenter" : "Receipt");
+            if (routes.Count == 0) return true;
+
+            var order = await _db.Orders.AsNoTracking().Where(o => o.Id == request.OrderId).Select(o => new { o.OrderNumber }).FirstAsync(ct);
+            var actor = await _db.Users.AsNoTracking().Where(u => u.Id == request.ActorUserId).Select(u => u.Name).FirstOrDefaultAsync(ct);
+            var createRequestId = $"amend-{request.RequestId}";
+            var existing = (await _db.PrintJobs.AsNoTracking().Where(j => j.CreateRequestId == createRequestId).Select(j => j.Route).ToListAsync(ct)).ToHashSet();
+            // Review 2026-11-28: a paper of this order still waiting for its printer - never tried, never taken by an
+            // agent - is composed when it prints, from the order as it then stands: the order's first ticket comes
+            // out with the new items (marked «معدّل»), an earlier edit's paper with every change since. A second paper
+            // for that printer would tell the kitchen the difference twice.
+            var amendmentKind = nameof(Falah.Domain.Printing.PrintDocumentKind.OrderAmendment);
+            var orderKind = nameof(Falah.Domain.Printing.PrintDocumentKind.Order);
+            var waiting = (await _db.PrintJobs.AsNoTracking()
+                .Where(j => j.OrderId == request.OrderId && j.CreateRequestId != createRequestId && !j.IsReprint
+                    && j.Status == nameof(Falah.Domain.Printing.PrintJobStatus.Pending) && j.ClaimedBy == null && j.AttemptCount == 0
+                    && (j.DocumentKind == null || j.DocumentKind == orderKind || j.DocumentKind == amendmentKind))
+                .Select(j => j.Route).ToListAsync(ct)).ToHashSet();
+            foreach (var route in routes.Where(r => !existing.Contains(r) && !waiting.Contains(r)))
+            {
+                _db.PrintJobs.Add(new Falah.Infrastructure.Persistence.Entities.PrintJobEntity
+                {
+                    Id = $"printjob-{createRequestId}-{route}", CreateRequestId = createRequestId, OrderId = request.OrderId, OrderNumber = order.OrderNumber,
+                    Route = route, Status = nameof(Falah.Domain.Printing.PrintJobStatus.Pending), AttemptCount = 0, IsReprint = false,
+                    CreatedBy = actor ?? request.ActorUserId, CreatedAtUtc = DateTimeOffset.UtcNow,
+                    DocumentKind = nameof(Falah.Domain.Printing.PrintDocumentKind.OrderAmendment),
+                });
+            }
+            try { await _db.SaveChangesAsync(ct); }
+            catch (DbUpdateException)
+            {
+                // Queued by a retried edit arriving at the same instant is not a failure.
+                if (!await _db.PrintJobs.AsNoTracking().AnyAsync(j => j.CreateRequestId == createRequestId, ct)) throw;
+            }
+            return true;
+        }
+        catch (Exception ex)
+        {
+            _log.LogError(ex, "Printing the amended order failed for order {OrderId}; the edit itself is unaffected.", request.OrderId);
+            return false;
+        }
+    }
+
     /// <returns>True when the tickets were queued, or when the restaurant has deliberately turned
     /// automatic printing off. False only when something actually failed - the caller passes that
     /// on to the station so a missing ticket is visible rather than silent.</returns>

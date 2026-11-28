@@ -1,0 +1,92 @@
+<UserControl x:Class="Falah.Client.CallCenterWinUI.Views.DeliveryEditView"
+             x:Name="Root"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:Falah.Client.CallCenterWinUI.Controls"
+             FlowDirection="RightToLeft">
+    <!-- Owner, restaurant trial 2026-11-27: edit a cash-on-delivery order still at the restaurant - same number,
+         marked «معدّل». Its own file: one templated region per file (the XamlCompiler crash DeliveryModalsView notes). -->
+    <Grid Background="{ThemeResource OverlayBrush}" Visibility="{Binding IsEditOpen, Converter={StaticResource BoolToVisibleConverter}}">
+        <Border Background="{ThemeResource CardBackgroundBrush}" CornerRadius="20" Padding="24" Width="640" MaxHeight="780"
+                HorizontalAlignment="Center" VerticalAlignment="Center">
+            <Grid RowSpacing="12">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <controls:ModalHeaderView Title="{Binding EditTitle}" CloseCommand="{Binding CloseEditCommand}"/>
+
+                <TextBox Grid.Row="1" Header="زوّد صنف" PlaceholderText="اكتب اسم الصنف..." MinHeight="44" IsEnabled="{Binding CanChangeEdit}"
+                         AutomationProperties.AutomationId="Edit_Search" AutomationProperties.Name="البحث عن صنف للإضافة"
+                         Text="{Binding EditDraft.Search, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                <ScrollViewer Grid.Row="2" MaxHeight="200" VerticalScrollBarVisibility="Auto">
+                    <ItemsControl ItemsSource="{Binding EditDraft.Results}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" MinHeight="44" Margin="0,2"
+                                        Style="{StaticResource SecondaryButtonStyle}" AutomationProperties.Name="{Binding Display}"
+                                        Command="{Binding ElementName=Root, Path=DataContext.EditAddCommand}" CommandParameter="{Binding}">
+                                    <Grid ColumnSpacing="12">
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <TextBlock Text="{Binding Display}" Style="{StaticResource BodyText}" TextWrapping="Wrap"/>
+                                        <TextBlock Grid.Column="1" Text="{Binding PriceDisplay}" Style="{StaticResource BodyText}" FontWeight="SemiBold"/>
+                                    </Grid>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+
+                <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto">
+                    <ItemsControl ItemsSource="{Binding EditDraft.Lines}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Grid ColumnSpacing="8" Padding="0,6" BorderBrush="{ThemeResource CardBorderBrush}" BorderThickness="0,0,0,1">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Display}" Style="{StaticResource BodyText}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                        <TextBlock Text="{Binding Notes}" Style="{StaticResource CaptionText}" Foreground="{ThemeResource TextMutedBrush}"
+                                                   Visibility="{Binding HasNotes, Converter={StaticResource BoolToVisibleConverter}}"/>
+                                    </StackPanel>
+                                    <Button Grid.Column="1" Content="−" MinWidth="44" MinHeight="44" Style="{StaticResource SecondaryButtonStyle}"
+                                            AutomationProperties.Name="أقل" IsEnabled="{Binding ElementName=Root, Path=DataContext.CanChangeEdit}" Command="{Binding ElementName=Root, Path=DataContext.EditDecreaseCommand}" CommandParameter="{Binding}"/>
+                                    <TextBlock Grid.Column="2" Text="{Binding Quantity}" MinWidth="28" TextAlignment="Center" VerticalAlignment="Center"
+                                               Style="{StaticResource BodyText}" FontWeight="Bold"/>
+                                    <Button Grid.Column="3" Content="+" MinWidth="44" MinHeight="44" Style="{StaticResource SecondaryButtonStyle}"
+                                            AutomationProperties.Name="أكتر" IsEnabled="{Binding ElementName=Root, Path=DataContext.CanChangeEdit}" Command="{Binding ElementName=Root, Path=DataContext.EditIncreaseCommand}" CommandParameter="{Binding}"/>
+                                    <TextBlock Grid.Column="4" Text="{Binding LineTotalDisplay}" MinWidth="64" TextAlignment="Center" VerticalAlignment="Center"
+                                               Style="{StaticResource BodyText}"/>
+                                    <Button Grid.Column="5" Content="شيل" MinHeight="44" Style="{StaticResource SecondaryButtonStyle}"
+                                            AutomationProperties.Name="شيل الصنف" IsEnabled="{Binding ElementName=Root, Path=DataContext.CanChangeEdit}" Command="{Binding ElementName=Root, Path=DataContext.EditRemoveCommand}" CommandParameter="{Binding}"/>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+
+                <TextBlock Grid.Row="4" Style="{StaticResource BodyText}" TextWrapping="Wrap">
+                    <Run Text="الأصناف (بأسعار المنيو، واللي عليه عرض بسعره): "/><Run Text="{Binding EditDraft.ItemsDisplay}" FontWeight="Bold"/>
+                    <Run Text=" — الحساب النهائي بيتحسب لما تحفظ."/>
+                </TextBlock>
+                <PasswordBox Grid.Row="5" PlaceholderText="رمز المدير" MinHeight="44" IsEnabled="{Binding CanEditAction}"
+                             AutomationProperties.AutomationId="Edit_ManagerPin" AutomationProperties.Name="رمز المدير لاعتماد التعديل"
+                             Visibility="{Binding EditAsksForPin, Converter={StaticResource BoolToVisibleConverter}}"
+                             Password="{Binding EditManagerPin, Mode=TwoWay}"/>
+                <TextBlock Grid.Row="6" Text="{Binding EditError}" Foreground="{ThemeResource DangerBrush}" FontWeight="SemiBold"
+                           TextWrapping="Wrap" TextAlignment="Center"
+                           Visibility="{Binding EditError, Converter={StaticResource NullToCollapsedConverter}}"/>
+                <Grid Grid.Row="7" ColumnSpacing="10">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                    <Button Content="حفظ التعديل" MinHeight="52" HorizontalAlignment="Stretch" Style="{StaticResource CtaButtonStyle}"
+                            AutomationProperties.AutomationId="Edit_Save" Command="{Binding SaveEditCommand}"/>
+                    <Button Grid.Column="1" Content="رجوع" MinHeight="52" HorizontalAlignment="Stretch" Style="{StaticResource SecondaryButtonStyle}"
+                            AutomationProperties.AutomationId="Edit_Back" Command="{Binding CloseEditCommand}"/>
+                </Grid>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

@@ -60,7 +60,7 @@ public sealed class TillTradingDayFindingsTests
     // U11: after a sale the menu search kept its word ("فلافل"), so the next customer's order started on a filtered
     // menu - even after a lock and another cashier's login.
     [Fact]
-    public async Task A_completed_sale_clears_the_menu_search_and_the_footer_keeps_the_order_number_left_to_right()
+    public async Task A_completed_sale_clears_the_menu_search()
     {
         var vm = Till(r => Task.FromResult(r.RequestUri!.AbsolutePath == "/api/orders/checkout"
             ? Json("""{"orderId":"o1","orderNumber":"#0130","sequenceNumber":130,"totalPiastres":4500,"amountPaidPiastres":5000,"changeDuePiastres":500,"status":"completed","isPaid":true,"electronicPaymentStatus":null,"wasReplayed":false,"printJobsQueued":true}""")
@@ -73,8 +73,8 @@ public sealed class TillTradingDayFindingsTests
         await vm.SubmitPaymentCommand.ExecuteAsync(null);
 
         Assert.Equal("", vm.SearchQuery);
-        // U10: "#0130" inside Arabic text rendered as "0130#"; the number is isolated left-to-right.
-        Assert.Contains(Lrm + "#0130" + Lrm, vm.LastSaleNote);
+        // The footer's «آخر طلب» line is gone (owner, 2026-11-27) - see CashierCorrectnessTests.
+        Assert.Null(vm.LastSaleNote);
     }
 
     // U9 / U20: a transfer NOT received showed a green tick; a cancelled order showed a green tick; a transfer

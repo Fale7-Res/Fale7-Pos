@@ -905,3 +905,56 @@ Details: `docs/FINAL_RUNTIME_LOGGING_REPORT.md` §8 and `docs/HOW_TO_COLLECT_RUN
   activating it from the taskbar brings it back full screen (`StationWindow.MinimizeToTaskbar` / `Restored`).
   «خروج» still closes. Checked on the built cashier: minimized (iconic), restored to the full screen with no
   caption; screenshot of the PIN screen with both buttons. Client 579/579.
+
+## Restaurant trial requests (owner, 2026-11-27)
+
+The first day of the trial at the restaurant brought four requests (a fifth, "a strange glitch", waits for the new logs).
+- **Order numbers restart:** takeaway counts from **#1 in every shift**; delivery orders keep their own count for the
+  whole business day, **د1, د2 …**, and restart with the next day (the letter keeps a delivery from being taken for the
+  takeaway with the same number). Cashier and call center share the counters. The order's sequence number stays
+  unique for everything else; `OrderNumberAllocator` counts under an exclusive application lock on the shift / day, so
+  two tills never get one number. Lookup reads "5", "٥", "د 5" as the ticket prints them and finds the open shift's /
+  day's order; numbers printed before (#0128) are still found. No schema change. `OrderNumberingTests` (5), domain
+  `OrderNumberingTests`.
+- **No safe-drop warning:** `OperatingLimits:SafeDropWarningPiastres` is 0 in `appsettings.json` (the rule stays,
+  proven with the old 3,000 ج in `OperatingLimitsTests`; a new test checks the shipped setting gives no warning).
+- **No «آخر طلب … الباقي …» line under the cart** after a sale; the change is read in the payment dialog. The line still
+  confirms an expense or a drawer movement.
+- **Edit a delivery order before it leaves, same number, marked «معدّل»:** «تعديل الأوردر» on the queue card (both
+  apps) for a cash-on-delivery order still New/Preparing/Ready with nothing collected, no comp, same business day.
+  A dialog shows its lines; items are added from the menu (search) or taken off; «حفظ التعديل» sends the whole list
+  (`POST /api/orders/amend-delivery`, `AmendDeliveryOrderHandler`). Items, total and stock follow (old lines'
+  ingredients back, new ones taken, the bag untouched); fee, discount and tax snapshot stay. The kitchens whose items
+  changed and the editing station get a paper «د12 — معدّل» with زيادة / إلغاء lines and the order as it now stands
+  (`PrintDocumentKind.OrderAmendment`); later papers of the order say «معدّل» too. New permission **`delivery_edit`**
+  («تعديل أوردر الدليفري»): with it no PIN; without it a manager's PIN. Audit keeps the lines before and after.
+  `DeliveryAmendmentTests` (8), `OrderAmendmentTests`, `OrderEditDraftTests`, `DeliveryEditClientTests`.
+  **Run on screen** (built cashier against a test server on an isolated database, dropped after): queue card «د1»,
+  «تعديل الأوردر» → dialog with its lines → Cola taken off, a kofta sandwich added → «د1 معدّل», 150.00 ج, message
+  «اتعدّل الأوردر د1»; amendment jobs queued for الشواية and the cashier's copy. The call center has the same
+  view-model and dialog; built, not run on screen.
+
+Verification: domain 664/664, client 589/589. Full integration suite on a copy of this tree (2026-11-27 21:09-23:37):
+1212/1213; the one failure was `SlipPrintingAndReprintTests.An_employee_advance_paid_from_the_drawer_lowers_the_expected_cash`,
+a `NullReferenceException` inside `FileSystemWatcher.Dispose` while the test host shut down (after the test's own
+checks). Its class re-run: 10/10. The amendment paper has not yet been printed on a real printer.
+
+**Review fixes to the edit (2026-11-28, from the full-code review):**
+- A kept line keeps its offer or gift: the order's lines carry `PriceRuleId` (`OrderItemDto`), the dialog sends it back
+  and shows the offer's name; a line added from the menu is its own line at the menu price. The server re-checks a kept
+  gift against the new total and an offer's daily / overall limit for the pieces the edit adds (`OrderOffers`, shared
+  with checkout). Before, every kept offer line was charged at the full price and a gift at its price.
+- The discount stays in pounds; an edit that takes items off and pushes it past the Settings limit is refused unless a
+  manager makes it.
+- A paper of the order still waiting for its printer (never tried, not taken by an agent) prints the order as it then
+  stands; no second paper is queued for that printer. An edit paper lists every change from the lines before its edit
+  to the order as it prints, so two edits while it waits come out on one paper. Before, the kitchen could be told the
+  difference twice.
+- A request id that edited another order is refused instead of replayed.
+- Clients: after a lost answer the draft is locked and «حفظ» sends the same edit again (same request id, same lines);
+  a definite answer frees it and the next save is a new request. Before, a changed draft got the first edit's success.
+  Not kept on disk: no money moves on an edit, and the queue shows whether it went through. The 30-second refresh
+  pauses while the dialog is open.
+- Tests: `DeliveryAmendmentTests` 15/15 (7 new), `OrderEditDraftTests` +1, `DeliveryEditClientTests` +2; client
+  592/592, domain 664/664; neighbours (offers, menu pricing, checkout, print jobs, slips, pickup handover, numbering,
+  delivery cancel) 72/72; both WinUI clients build.

@@ -93,11 +93,16 @@ public sealed class OrderQueueQueryService
 
         var queue = new List<QueueOrderDto>();
         var ordersById = deliveryOrders.ToDictionary(o => o.Id);
+        var deliveryOrderIdList = deliveryOrders.Select(o => o.Id).ToList();
+        var amended = deliveryOrderIdList.Count == 0 ? new HashSet<string>()
+            : (await _db.DeliveryEvents.AsNoTracking().Where(e => deliveryOrderIdList.Contains(e.OrderId) && e.Type == AmendDeliveryOrderHandler.EventType)
+                .Select(e => e.OrderId).Distinct().ToListAsync(ct)).ToHashSet();
         foreach (var delivery in deliveries)
         {
             if (!ordersById.TryGetValue(delivery.OrderId, out var order)) continue;   // a cancelled order's leftover row
             queue.Add(ForDelivery(order, delivery, printed.Contains(order.Id),
-                delivery.DriverId is { } id ? drivers.GetValueOrDefault(id) ?? delivery.DriverNameAtHandover : null));
+                delivery.DriverId is { } id ? drivers.GetValueOrDefault(id) ?? delivery.DriverNameAtHandover : null)
+                with { IsAmended = amended.Contains(order.Id) });
         }
         foreach (var pickup in pickups) queue.Add(ForPickup(pickup, printed.Contains(pickup.Id)));
 
@@ -148,7 +153,9 @@ public sealed class OrderQueueQueryService
             CancelNeedsAdmin: kitchenPrinted, KitchenPrinted: kitchenPrinted,
             delivery.Id, delivery.Status, delivery.DriverId, driverName, collect, needsRefund, attention,
             order.CreatedAtUtc, order.RequestedPickupAtUtc, null, order.ElectronicPaymentStatus, order.AwaitingCollection,
-            printMissing ? "print_kitchen" : null, printMissing ? "اطبع ورقة المطبخ" : null);
+            printMissing ? "print_kitchen" : null, printMissing ? "اطبع ورقة المطبخ" : null,
+            // The same conditions AmendDeliveryOrderHandler checks; the server decides again when it is pressed.
+            CanEdit: atRestaurant && payment == "cash_on_delivery" && order.CompAmountPiastres == 0 && order.RefundAmountPiastres == 0);
     }
 
     internal static QueueOrderDto ForPickup(OrderEntity order, bool kitchenPrinted)

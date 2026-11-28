@@ -13,7 +13,13 @@ public static class OrderReadProjection
             : (await db.DriverCustodies.AsNoTracking().Where(c => ids.Contains(c.OrderId) && c.Status == "Settled")
                 .Select(c => new { c.OrderId, c.CollectedPiastres }).ToListAsync(ct))
                 .GroupBy(c => c.OrderId).ToDictionary(g => g.Key, g => g.Max(c => c.CollectedPiastres));
+        var deliveryIds = orders.Where(o => o.OrderType == "delivery").Select(o => o.Id).ToList();
+        var amended = deliveryIds.Count == 0 ? new Dictionary<string, DateTimeOffset>()
+            : (await db.DeliveryEvents.AsNoTracking().Where(e => deliveryIds.Contains(e.OrderId) && e.Type == AmendDeliveryOrderHandler.EventType)
+                .Select(e => new { e.OrderId, e.CreatedAtUtc }).ToListAsync(ct))
+                .GroupBy(e => e.OrderId).ToDictionary(g => g.Key, g => g.Max(e => e.CreatedAtUtc));
         return orders.Select(o => OrderMapper.ToDto(o) with {
+            AmendedAtUtc = amended.TryGetValue(o.Id, out var at) ? at : null,
             CustomerFundsCollected = o.IsPaid || o.OrderType == "delivery" && o.PaymentMethod == "cash"
                 && o.TotalPiastres > 0 && settlements.GetValueOrDefault(o.Id) >= o.TotalPiastres,
             AwaitingCollection = o.AwaitingCollection && o.Status != "cancelled",

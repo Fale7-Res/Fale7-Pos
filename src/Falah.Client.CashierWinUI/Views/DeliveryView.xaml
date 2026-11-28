@@ -70,7 +70,14 @@
                             <StackPanel Spacing="6">
                                 <Grid ColumnSpacing="8">
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                    <TextBlock Text="{Binding OrderNumber}" FontSize="18" FontWeight="Bold" Foreground="{ThemeResource TextPrimaryBrush}"/>
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <TextBlock Text="{Binding OrderNumber}" FontSize="18" FontWeight="Bold" Foreground="{ThemeResource TextPrimaryBrush}"/>
+                                        <!-- Owner, 2026-11-27: edited before it left - same number. -->
+                                        <Border Background="{ThemeResource WarningBrush}" CornerRadius="6" Padding="6,1" VerticalAlignment="Center"
+                                                Visibility="{Binding IsAmended, Converter={StaticResource BoolToVisibleConverter}}">
+                                            <TextBlock Text="معدّل" FontSize="12" FontWeight="Bold" Foreground="{ThemeResource AccentTextBrush}" AutomationProperties.AutomationId="Queue_Amended"/>
+                                        </Border>
+                                    </StackPanel>
                                     <TextBlock Grid.Column="1" Text="{Binding StageLabel}" Style="{StaticResource CaptionText}" FontWeight="SemiBold"
                                                VerticalAlignment="Center" TextWrapping="Wrap" Foreground="{ThemeResource BrandPrimaryBrush}"/>
                                     <TextBlock Grid.Column="2" Text="{Binding ElapsedDisplay}" Style="{StaticResource CaptionText}" VerticalAlignment="Center"
@@ -104,6 +111,11 @@
                                             Visibility="{Binding CanCancel, Converter={StaticResource BoolToVisibleConverter}}"
                                             Command="{Binding ElementName=Root, Path=DataContext.OpenQueueCancelCommand}" CommandParameter="{Binding}"/>
                                 </Grid>
+                                <!-- Owner, 2026-11-27: add or take off items before it leaves with a driver; it keeps its number. -->
+                                <Button Content="تعديل الأوردر" MinHeight="40" HorizontalAlignment="Stretch" Style="{StaticResource SecondaryButtonStyle}"
+                                        AutomationProperties.AutomationId="Queue_Edit" AutomationProperties.Name="تعديل الأوردر"
+                                        Visibility="{Binding CanEdit, Converter={StaticResource BoolToVisibleConverter}}"
+                                        Command="{Binding ElementName=Root, Path=DataContext.OpenEditCommand}" CommandParameter="{Binding}"/>
                                 <!-- The kitchen paper never reached the printer: send it again; the main step above stays available. -->
                                 <Button Content="{Binding SecondaryActionLabel}" MinHeight="40" HorizontalAlignment="Stretch" Style="{StaticResource SecondaryButtonStyle}"
                                         AutomationProperties.Name="{Binding SecondaryActionLabel}"
@@ -232,6 +244,7 @@
         </Border>
 
         <views:DeliveryModalsView Grid.Row="0" Grid.RowSpan="2"/>
+        <views:DeliveryEditView Grid.Row="0" Grid.RowSpan="2"/>
 
         <!-- Declared last so the directory layers above the board and its dispatch modals. -->
         <views:DeliveryDirectoryView Grid.Row="0" Grid.RowSpan="2" DataContext="{Binding Directory}"/>

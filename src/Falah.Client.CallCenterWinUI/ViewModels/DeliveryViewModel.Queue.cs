@@ -54,6 +54,9 @@ public partial class DeliveryViewModel
         public bool HasNextAction => Order.NextAction is not null and not ("collect" or "hand_over");
         public bool IsAtTheTill => Order.NextAction is "collect" or "hand_over";
         public bool CanCancel => Order.CanCancel;
+        /// <summary>Owner, 2026-11-27: a cash-on-delivery order still at the restaurant is edited, keeping its number.</summary>
+        public bool CanEdit => Order.CanEdit;
+        public bool IsAmended => Order.IsAmended;
         public string? SecondaryActionLabel => Order.SecondaryActionLabel;
         public bool HasSecondaryAction => Order.SecondaryAction is not null;
         public string CancelLabel => Order.CancelNeedsAdmin ? "إلغاء (رمز المدير)" : "إلغاء الطلب";

@@ -1,0 +1,363 @@
+namespace Falah.Server.IntegrationTests;
+
+using System.Net;
+using System.Net.Http.Json;
+using Falah.Application.Approvals;
+using Falah.Application.Orders;
+using Falah.Application.Shifts;
+using Falah.Infrastructure.Printing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Xunit;
+
+/// <summary>
+/// Owner, restaurant trial 2026-11-27: a cash-on-delivery order not yet handed to a driver can be edited - items added
+/// or taken off - and keeps its number, marked «معدّل». The kitchen gets a ticket saying what changed. Whoever holds
+/// «delivery_edit» edits directly; anyone else needs a manager's PIN.
+/// </summary>
+public class DeliveryAmendmentTests : IAsyncLifetime
+{
+    private FalahApiFactory _factory = default!;
+    private HttpClient _client = default!;
+    private string _cashierId = default!;
+    private string _clerkId = default!;
+    private string _managerId = default!;
+    private string _shiftId = default!;
+    private string _kofta = default!, _pepsi = default!, _shishMeal = default!;
+
+    public async Task InitializeAsync()
+    {
+        _factory = new FalahApiFactory();
+        _client = _factory.CreateAuthenticatedClient();
+        _cashierId = await _factory.SeedUserAsync("كاشير الاختبار", "cashier", "pos", "shifts_open_own", "shifts_blind_close", "delivery_edit");
+        _clerkId = await _factory.SeedUserAsync("موظف بدون صلاحية", "cashier", "pos");
+        _managerId = await _factory.SeedUserAsync("المدير", "manager", "all");
+        await _factory.SeedOpenBusinessDayWithFundedMainAsync();
+        await _factory.SeedDeliveryServiceAsync("svc-1", 0, "توصيل سريع");
+        _kofta = await _factory.SeedProductAsync(10_000, "كفتة", sendToGrill: true);
+        _pepsi = await _factory.SeedProductAsync(2_000, "بيبسي");
+        _shishMeal = await _factory.SeedProductAsync(19_000, "وجبة شيش", sendToGrill: true);
+        await _factory.QueryAsync(async db =>
+        {
+            foreach (var p in await db.Products.Where(p => p.Id == _kofta || p.Id == _shishMeal).ToListAsync()) p.PreparationStation = "Charcoal";
+            return await db.SaveChangesAsync();
+        });
+        _shiftId = (await (await _client.PostAsJsonAsync("/api/shifts/open",
+            new OpenShiftRequest($"open-{Guid.NewGuid():N}", "صباحية", _cashierId, 50_000))).Content.ReadFromJsonAsync<OpenShiftResult>())!.ShiftId;
+    }
+
+    public Task DisposeAsync() { _factory.Dispose(); return Task.CompletedTask; }
+
+    private static CheckoutItemRequest Line(string productId, int quantity = 1) => new(productId, null, quantity, null, null);
+
+    private async Task<CheckoutOrderResult> OrderAsync(string paymentMethod = "cash", params CheckoutItemRequest[] items)
+    {
+        var total = 0L;   // a prepaid transfer pays the whole order; cash on delivery pays nothing now
+        if (paymentMethod != "cash")
+            total = await _factory.QueryAsync(async db => (await db.Products.Where(p => items.Select(i => i.ProductId).Contains(p.Id)).ToListAsync())
+                .Sum(p => p.BasePricePiastres * items.Where(i => i.ProductId == p.Id).Sum(i => i.Quantity)));
+        var response = await _client.PostAsJsonAsync("/api/orders/checkout", new CheckoutOrderRequest(
+            CheckoutRequestId: $"req-{Guid.NewGuid():N}", CashierId: _cashierId, ShiftId: _shiftId, OrderType: "delivery", PaymentMethod: paymentMethod,
+            Items: items, DiscountPiastres: 0, DeliveryFeePiastres: 0, CompAmountPiastres: 0, CompApprovalId: null, CompApproverUserId: null, CompReason: null,
+            AmountPaidPiastres: total, SplitPayments: null, WalletProvider: null, TableNumber: null, CustomerName: "أحمد", CustomerPhone: "01012345678",
+            DeliveryAddress: null, DeliveryArea: "المنطقة أ", BusinessDayId: null, DeliveryStreet: "شارع النصر", DeliveryServiceId: "svc-1",
+            DeliveryServiceName: "توصيل سريع", CustomerPrintRoute: "Receipt"));
+        response.EnsureSuccessStatusCode();
+        return (await response.Content.ReadFromJsonAsync<CheckoutOrderResult>())!;
+    }
+
+    private Task<HttpResponseMessage> AmendAsync(string actorId, string orderId, CheckoutItemRequest[] items, string? requestId = null,
+        string? approvalId = null, string? approverId = null) =>
+        _factory.PostAsSessionOfAsync(_client, actorId, "/api/orders/amend-delivery", new AmendDeliveryOrderRequest(
+            requestId ?? $"amend-{Guid.NewGuid():N}", orderId, items, actorId, approvalId, approverId, "Receipt"));
+
+    private Task<OrderDetailsDto> ReadOrderAsync(string orderId) =>
+        _client.GetFromJsonAsync<OrderDetailsDto>($"/api/orders/{orderId}")!;
+
+    [Fact]
+    public async Task An_edit_keeps_the_number_changes_the_items_and_the_total_and_marks_the_order_amended()
+    {
+        var order = await OrderAsync("cash", Line(_kofta), Line(_pepsi));
+        Assert.Equal(12_000, order.TotalPiastres);
+
+        var response = await AmendAsync(_cashierId, order.OrderId, new[] { Line(_kofta), Line(_shishMeal) });
+        response.EnsureSuccessStatusCode();
+        var result = (await response.Content.ReadFromJsonAsync<AmendDeliveryOrderResult>())!;
+
+        Assert.Equal(order.OrderNumber, result.OrderNumber);
+        Assert.Equal(29_000, result.TotalPiastres);
+        var saved = await ReadOrderAsync(order.OrderId);
+        Assert.Equal(order.OrderNumber, saved.OrderNumber);
+        Assert.Equal(29_000, saved.TotalPiastres);
+        Assert.Equal(new[] { "كفتة", "وجبة شيش" }, saved.Items.Select(i => i.ProductName).OrderBy(n => n == "كفتة" ? 0 : 1));
+        Assert.NotNull(saved.AmendedAtUtc);
+        Assert.Equal("New", await _factory.QueryAsync(db => db.Deliveries.Where(d => d.OrderId == order.OrderId).Select(d => d.Status).SingleAsync()));
+    }
+
+    /// <summary>The order's papers came out of their printers (an agent printed them).</summary>
+    private Task MarkPrintedAsync(string orderId) => _factory.QueryAsync(async db =>
+    {
+        foreach (var job in await db.PrintJobs.Where(j => j.OrderId == orderId).ToListAsync()) { job.Status = "Succeeded"; job.AttemptCount = 1; }
+        return await db.SaveChangesAsync();
+    });
+
+    private async Task<List<string>> TicketAsync(string jobId)
+    {
+        using var scope = _factory.Services.CreateScope();
+        var tickets = scope.ServiceProvider.GetRequiredService<PrintJobQueryService>();
+        // A text line's text, or a table row's cells joined.
+        return (await tickets.ComposeTicketContentAsync(jobId)).Lines
+            .Select(l => l.Text ?? string.Join(" ", l.Cells?.Select(c => c.Text) ?? Array.Empty<string>())).ToList();
+    }
+
+    private static async Task RefusedAsync(HttpResponseMessage response, string contains)
+    {
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
+        Assert.Contains(contains, await response.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task The_kitchen_gets_a_ticket_marked_amended_with_what_was_added_and_taken_off()
+    {
+        var order = await OrderAsync("cash", Line(_kofta), Line(_pepsi));
+        await MarkPrintedAsync(order.OrderId);
+        (await AmendAsync(_cashierId, order.OrderId, new[] { Line(_kofta), Line(_shishMeal) })).EnsureSuccessStatusCode();
+
+        var jobs = await _factory.QueryAsync(db => db.PrintJobs.Where(j => j.OrderId == order.OrderId && j.DocumentKind == "OrderAmendment").ToListAsync());
+        Assert.Equal(new[] { "Charcoal", "Receipt" }, jobs.Select(j => j.Route).OrderBy(r => r));
+
+        using var scope = _factory.Services.CreateScope();
+        var tickets = scope.ServiceProvider.GetRequiredService<PrintJobQueryService>();
+        var kitchen = (await tickets.ComposeTicketContentAsync(jobs.Single(j => j.Route == "Charcoal").Id)).Lines.Select(l => l.Text ?? "").ToList();
+        Assert.Equal($"{order.OrderNumber} — معدّل", kitchen.First(t => t.Length > 0));
+        Assert.Contains(kitchen, t => t.StartsWith("زيادة") && t.Contains("وجبة شيش"));
+        Assert.DoesNotContain(kitchen, t => t.Contains("بيبسي"));   // not the charcoal kitchen's item
+        var stationCopy = (await tickets.ComposeTicketContentAsync(jobs.Single(j => j.Route == "Receipt").Id)).Lines.Select(l => l.Text ?? "").ToList();
+        Assert.Contains(stationCopy, t => t.StartsWith("إلغاء") && t.Contains("بيبسي"));
+    }
+
+    [Fact]
+    public async Task Without_the_permission_a_managers_pin_is_needed()
+    {
+        var order = await OrderAsync("cash", Line(_kofta));
+
+        var refused = await AmendAsync(_clerkId, order.OrderId, new[] { Line(_kofta, 2) });
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, refused.StatusCode);
+        Assert.Equal(10_000, (await ReadOrderAsync(order.OrderId)).TotalPiastres);
+
+        var approval = (await (await _factory.PostAsSessionOfAsync(_client, _clerkId, "/api/approvals/issue",
+            new IssueManagerApprovalRequest(_factory.PinFor(_managerId), "delivery_edit", "تعديل أوردر"))).Content.ReadFromJsonAsync<IssueManagerApprovalResult>())!.ApprovalId;
+        (await AmendAsync(_clerkId, order.OrderId, new[] { Line(_kofta, 2) }, approvalId: approval, approverId: _managerId)).EnsureSuccessStatusCode();
+        Assert.Equal(20_000, (await ReadOrderAsync(order.OrderId)).TotalPiastres);
+    }
+
+    [Fact]
+    public async Task An_order_already_with_its_driver_cannot_be_edited()
+    {
+        var order = await OrderAsync("cash", Line(_kofta));
+        await _factory.QueryAsync(async db =>
+        {
+            (await db.Deliveries.SingleAsync(d => d.OrderId == order.OrderId)).Status = "OutForDelivery";
+            return await db.SaveChangesAsync();
+        });
+
+        var response = await AmendAsync(_cashierId, order.OrderId, new[] { Line(_kofta, 2) });
+
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
+        Assert.Equal(10_000, (await ReadOrderAsync(order.OrderId)).TotalPiastres);
+    }
+
+    [Fact]
+    public async Task A_prepaid_order_cannot_be_edited()
+    {
+        var order = await OrderAsync("instapay", Line(_kofta));
+
+        var response = await AmendAsync(_cashierId, order.OrderId, new[] { Line(_kofta, 2) });
+
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task A_retried_edit_is_applied_once()
+    {
+        var order = await OrderAsync("cash", Line(_kofta), Line(_pepsi));
+        await MarkPrintedAsync(order.OrderId);
+        var requestId = $"amend-{Guid.NewGuid():N}";
+
+        (await AmendAsync(_cashierId, order.OrderId, new[] { Line(_kofta) }, requestId)).EnsureSuccessStatusCode();
+        var again = await AmendAsync(_cashierId, order.OrderId, new[] { Line(_kofta) }, requestId);
+        again.EnsureSuccessStatusCode();
+
+        Assert.True((await again.Content.ReadFromJsonAsync<AmendDeliveryOrderResult>())!.WasReplayed);
+        Assert.Equal(1, await _factory.QueryAsync(db => db.DeliveryEvents.CountAsync(e => e.OrderId == order.OrderId && e.Type == "amended")));
+        // Only the Pepsi was taken off - no kitchen's item - so only the station's own copy prints, once.
+        Assert.Equal(1, await _factory.QueryAsync(db => db.PrintJobs.CountAsync(j => j.OrderId == order.OrderId && j.DocumentKind == "OrderAmendment")));
+    }
+
+    [Fact]
+    public async Task The_queue_offers_the_edit_while_the_order_is_at_the_restaurant_and_says_when_it_was_edited()
+    {
+        var order = await OrderAsync("cash", Line(_kofta), Line(_pepsi));
+        var before = (await _client.GetFromJsonAsync<List<QueueOrderDto>>("/api/orders/queue"))!.Single(q => q.OrderId == order.OrderId);
+        Assert.True(before.CanEdit);
+        Assert.False(before.IsAmended);
+        var lines = (await ReadOrderAsync(order.OrderId)).Items;
+        Assert.Contains(lines, i => i.ProductId == _kofta);   // what the edit screen sends back for the kept lines
+
+        (await AmendAsync(_cashierId, order.OrderId, new[] { Line(_kofta) })).EnsureSuccessStatusCode();
+        Assert.True((await _client.GetFromJsonAsync<List<QueueOrderDto>>("/api/orders/queue"))!.Single(q => q.OrderId == order.OrderId).IsAmended);
+
+        await _factory.QueryAsync(async db =>
+        {
+            (await db.Deliveries.SingleAsync(d => d.OrderId == order.OrderId)).Status = "OutForDelivery";
+            return await db.SaveChangesAsync();
+        });
+        Assert.False((await _client.GetFromJsonAsync<List<QueueOrderDto>>("/api/orders/queue"))!.Single(q => q.OrderId == order.OrderId).CanEdit);
+    }
+
+    [Fact]
+    public async Task Stock_follows_the_edit_without_counting_the_kept_items_twice()
+    {
+        var (productId, _, inventoryItemId) = await _factory.SeedProductWithRecipeAsync(10_000, 100);
+        var order = await OrderAsync("cash", Line(productId, 2));
+
+        (await AmendAsync(_cashierId, order.OrderId, new[] { Line(productId, 1) })).EnsureSuccessStatusCode();
+
+        var net = await _factory.QueryAsync(async db =>
+        {
+            var moves = await db.StockMovements.Where(m => m.InventoryItemId == inventoryItemId && m.ReferenceId == order.OrderId).ToListAsync();
+            return moves.Where(m => m.Direction == "Out").Sum(m => m.QuantityMilliUnits) - moves.Where(m => m.Direction == "In").Sum(m => m.QuantityMilliUnits);
+        });
+        Assert.Equal(100, net);
+    }
+
+    // ---- review 2026-11-28 ----
+
+    private async Task<string> SeedRuleAsync(Action<Falah.Infrastructure.Persistence.Entities.PriceRuleEntity> shape)
+    {
+        var id = $"rule-{Guid.NewGuid():N}";
+        await _factory.QueryAsync(async db =>
+        {
+            var rule = new Falah.Infrastructure.Persistence.Entities.PriceRuleEntity { Id = id, Name = "عرض الاختبار", Active = true };
+            shape(rule);
+            db.PriceRules.Add(rule);
+            return await db.SaveChangesAsync();
+        });
+        return id;
+    }
+
+    [Fact]
+    public async Task A_kept_line_keeps_the_offer_it_was_sold_under()
+    {
+        var offer = await _factory.SeedPriceRuleAsync(_kofta, 6_000);
+        var order = await OrderAsync("cash", new CheckoutItemRequest(_kofta, null, 1, offer, null), Line(_pepsi));
+        Assert.Equal(8_000, order.TotalPiastres);
+        var kept = (await ReadOrderAsync(order.OrderId)).Items.Single(i => i.ProductId == _kofta);
+        Assert.Equal(offer, kept.PriceRuleId);   // what the edit screen sends back
+
+        var response = await AmendAsync(_cashierId, order.OrderId, new[] { new CheckoutItemRequest(_kofta, null, 1, kept.PriceRuleId, null), Line(_shishMeal) });
+
+        response.EnsureSuccessStatusCode();
+        Assert.Equal(25_000, (await response.Content.ReadFromJsonAsync<AmendDeliveryOrderResult>())!.TotalPiastres);   // 60 + 190, not 100 + 190
+    }
+
+    [Fact]
+    public async Task A_gift_stays_free_while_the_order_still_earns_it_and_is_refused_once_it_does_not()
+    {
+        var fries = await _factory.SeedProductAsync(5_000, "بطاطس");
+        var gift = await SeedRuleAsync(r =>
+        {
+            r.Kind = "OrderGift";
+            r.GiftTiers.Add(new() { Id = $"tier-{Guid.NewGuid():N}", PriceRuleId = r.Id, ThresholdPiastres = 10_000, ProductId = _pepsi, Quantity = 1 });
+        });
+        var giftLine = new CheckoutItemRequest(_pepsi, null, 1, gift, null);
+        var order = await OrderAsync("cash", Line(_kofta), giftLine);
+        Assert.Equal(10_000, order.TotalPiastres);
+
+        var kept = await AmendAsync(_cashierId, order.OrderId, new[] { Line(_kofta), Line(_shishMeal), giftLine });
+        kept.EnsureSuccessStatusCode();
+        Assert.Equal(29_000, (await kept.Content.ReadFromJsonAsync<AmendDeliveryOrderResult>())!.TotalPiastres);
+
+        await RefusedAsync(await AmendAsync(_cashierId, order.OrderId, new[] { Line(fries), giftLine }), "ما وصلش لمبلغ هدية");
+        Assert.Equal(29_000, (await ReadOrderAsync(order.OrderId)).TotalPiastres);
+    }
+
+    [Fact]
+    public async Task An_edit_cannot_pass_an_offers_daily_limit_but_may_keep_what_the_order_has()
+    {
+        var offer = await SeedRuleAsync(r =>
+        {
+            r.FixedPricePiastres = 6_000; r.MaxPerDay = 2;
+            r.Products.Add(new() { PriceRuleId = r.Id, ProductId = _kofta });
+        });
+        var order = await OrderAsync("cash", new CheckoutItemRequest(_kofta, null, 2, offer, null));
+
+        await RefusedAsync(await AmendAsync(_cashierId, order.OrderId, new[] { new CheckoutItemRequest(_kofta, null, 3, offer, null) }), "فاضل منه");
+
+        var kept = await AmendAsync(_cashierId, order.OrderId, new[] { new CheckoutItemRequest(_kofta, null, 2, offer, null), Line(_pepsi) });
+        kept.EnsureSuccessStatusCode();
+        Assert.Equal(14_000, (await kept.Content.ReadFromJsonAsync<AmendDeliveryOrderResult>())!.TotalPiastres);
+    }
+
+    [Fact]
+    public async Task Taking_items_off_cannot_push_the_discount_past_the_managers_limit()
+    {
+        var order = await OrderAsync("cash", Line(_kofta, 5));
+        await _factory.QueryAsync(async db =>
+        {
+            var o = await db.Orders.SingleAsync(x => x.Id == order.OrderId);
+            o.DiscountPiastres = 5_000; o.TaxableBasePiastres = 45_000; o.TotalPiastres = 45_000;   // 10%: within the limit
+            return await db.SaveChangesAsync();
+        });
+
+        await RefusedAsync(await AmendAsync(_cashierId, order.OrderId, new[] { Line(_kofta, 1) }), "محتاج مدير");   // 50 of 100
+        Assert.Equal(45_000, (await ReadOrderAsync(order.OrderId)).TotalPiastres);
+
+        (await AmendAsync(_cashierId, order.OrderId, new[] { Line(_kofta, 6) })).EnsureSuccessStatusCode();         // adding is fine
+        var byManager = await AmendAsync(_managerId, order.OrderId, new[] { Line(_kofta, 1) });
+        byManager.EnsureSuccessStatusCode();
+        Assert.Equal(5_000, (await byManager.Content.ReadFromJsonAsync<AmendDeliveryOrderResult>())!.TotalPiastres);
+    }
+
+    [Fact]
+    public async Task While_the_first_kitchen_ticket_still_waits_it_prints_the_edited_order_and_no_second_paper_is_queued()
+    {
+        var order = await OrderAsync("cash", Line(_kofta));
+        var first = await _factory.QueryAsync(db => db.PrintJobs.SingleAsync(j => j.OrderId == order.OrderId && j.Route == "Charcoal"));
+        Assert.Equal("Pending", first.Status);
+
+        (await AmendAsync(_cashierId, order.OrderId, new[] { Line(_kofta), Line(_shishMeal) })).EnsureSuccessStatusCode();
+
+        Assert.False(await _factory.QueryAsync(db => db.PrintJobs.AnyAsync(j => j.OrderId == order.OrderId && j.Route == "Charcoal" && j.DocumentKind == "OrderAmendment")));
+        var ticket = await TicketAsync(first.Id);
+        Assert.Contains(ticket, t => t.Contains("وجبة شيش"));
+        Assert.Contains(ticket, t => t.Contains("معدّل"));
+    }
+
+    [Fact]
+    public async Task Two_edits_while_the_edit_paper_waits_print_once_with_both_changes()
+    {
+        var order = await OrderAsync("cash", Line(_kofta));
+        await MarkPrintedAsync(order.OrderId);
+
+        (await AmendAsync(_cashierId, order.OrderId, new[] { Line(_kofta), Line(_shishMeal) })).EnsureSuccessStatusCode();
+        (await AmendAsync(_cashierId, order.OrderId, new[] { Line(_kofta, 2), Line(_shishMeal) })).EnsureSuccessStatusCode();
+
+        var paper = await _factory.QueryAsync(db => db.PrintJobs.SingleAsync(j => j.OrderId == order.OrderId && j.Route == "Charcoal" && j.DocumentKind == "OrderAmendment"));
+        var ticket = await TicketAsync(paper.Id);
+        Assert.Contains(ticket, t => t.StartsWith("زيادة") && t.Contains("وجبة شيش"));
+        Assert.Contains(ticket, t => t.StartsWith("زيادة") && t.Contains("كفتة"));
+    }
+
+    [Fact]
+    public async Task A_request_id_that_edited_another_order_is_refused()
+    {
+        var first = await OrderAsync("cash", Line(_kofta));
+        var second = await OrderAsync("cash", Line(_kofta));
+        var requestId = $"amend-{Guid.NewGuid():N}";
+        (await AmendAsync(_cashierId, first.OrderId, new[] { Line(_kofta, 2) }, requestId)).EnsureSuccessStatusCode();
+
+        await RefusedAsync(await AmendAsync(_cashierId, second.OrderId, new[] { Line(_kofta, 3) }, requestId), "أوردر تاني");
+        Assert.Equal(10_000, (await ReadOrderAsync(second.OrderId)).TotalPiastres);
+    }
+}

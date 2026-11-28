@@ -40,6 +40,7 @@ public partial class UsersViewModel : ObservableObject
             "purchasing_manage" => "إدارة المشتريات", "suppliers_manage" => "إدارة الموردين", "inventory_manage" => "إدارة المخزون",
             "menu_manage" => "إدارة القائمة", "offers_manage" => "إدارة العروض", "settings_manage" => "إدارة الإعدادات",
             "delivery_manage" => "إدارة التوصيل", "delivery_override" => "تجاوز قيود التوصيل",
+            "delivery_edit" => "تعديل أوردر الدليفري",
             "delivery_settlement_approve" => "اعتماد تسوية عهدة السائق", "reports_view" => "عرض التقارير",
             "users_manage" => "إدارة المستخدمين", "audit_view" => "عرض سجل المراجعة", "employees_manage" => "إدارة الموظفين",
             "employees_ledger" => "حسابات الموظفين", "attendance_manage" => "إدارة الحضور", "payroll_approve" => "اعتماد الرواتب",

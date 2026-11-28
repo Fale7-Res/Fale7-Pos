@@ -26,7 +26,9 @@ public class OperatingLimitsTests : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
-        _factory = new FalahApiFactory();
+        // Owner, 2026-11-27: the restaurant switched the safe-drop warning off (0 in appsettings.json); the rule itself
+        // is still proven here with the limit set back to the 3,000 ج it had.
+        _factory = new FalahApiFactory(configOverrides: new Dictionary<string, string?> { ["OperatingLimits:SafeDropWarningPiastres"] = "300000" });
         _client = _factory.CreateAuthenticatedClient();
         _cashierId = await _factory.SeedUserAsync("كاشير الاختبار", "cashier", "pos", "shifts_open_own", "shifts_blind_close", "safe_drop");
         _dispatcherId = await _factory.SeedUserAsync("موظف التوصيل", "dispatcher", "delivery_manage");
@@ -65,6 +67,30 @@ public class OperatingLimitsTests : IAsyncLifetime
         _factory.QueryAsync(db => db.AuditEvents.CountAsync(a => a.Id.StartsWith("audit-drawer-over-limit-")));
 
     // ---- Safe-drop warning ----
+
+    [Fact]
+    public async Task The_restaurant_server_gives_no_safe_drop_warning_however_full_the_drawer()
+    {
+        // Owner, 2026-11-27: «مش عايز رسالة العد 3000». The server's own settings, nothing overridden.
+        using var factory = new FalahApiFactory();
+        var client = factory.CreateAuthenticatedClient();
+        var cashierId = await factory.SeedUserAsync("كاشير", "cashier", "pos", "shifts_open_own", "shifts_blind_close");
+        await factory.SeedOpenBusinessDayWithFundedMainAsync();
+        var shiftId = (await (await client.PostAsJsonAsync("/api/shifts/open",
+            new OpenShiftRequest($"open-{Guid.NewGuid():N}", "صباحية", cashierId, 50_000))).Content.ReadFromJsonAsync<OpenShiftResult>())!.ShiftId;
+        var productId = await factory.SeedProductAsync(500_000);
+
+        var response = await client.PostAsJsonAsync("/api/orders/checkout", new CheckoutOrderRequest(
+            CheckoutRequestId: $"req-{Guid.NewGuid():N}", CashierId: cashierId, ShiftId: shiftId, OrderType: "takeaway", PaymentMethod: "cash",
+            Items: new[] { new CheckoutItemRequest(productId, null, 1, null, null) },
+            DiscountPiastres: 0, DeliveryFeePiastres: 0, CompAmountPiastres: 0, CompApprovalId: null, CompApproverUserId: null, CompReason: null,
+            AmountPaidPiastres: 500_000, SplitPayments: null, WalletProvider: null, TableNumber: null, CustomerName: null, CustomerPhone: null,
+            DeliveryAddress: null, DeliveryArea: null, BusinessDayId: null));
+        response.EnsureSuccessStatusCode();
+
+        Assert.Null((await response.Content.ReadFromJsonAsync<CheckoutOrderResult>())!.DrawerCashAlert);   // 5,500 in the drawer
+        Assert.Equal(0, await factory.QueryAsync(db => db.AuditEvents.CountAsync(a => a.Id.StartsWith("audit-drawer-over-limit-"))));
+    }
 
     [Fact]
     public async Task Passing_the_safe_drop_limit_warns_the_till_and_records_the_crossing_once()
