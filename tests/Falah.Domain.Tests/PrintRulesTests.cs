@@ -383,14 +383,15 @@ public class PrintRulesTests
         var (_, detail) = SplitCashier(ticket);
         var rows = detail.OfType<TicketRow>().ToList();
 
-        var header = rows.Single(r => r.Cells.Count == 3 && r.Cells[0].Text == "الصنف");
-        Assert.Equal(new[] { "الصنف", "الكمية", "السعر" }, header.Cells.Select(c => c.Text));
+        // Owner, 2026-11-28: the quantity first, then the item, then the price.
+        var header = rows.Single(r => r.Cells.Count == 3 && r.Cells[1].Text == "الصنف");
+        Assert.Equal(new[] { "الكمية", "الصنف", "السعر" }, header.Cells.Select(c => c.Text));
 
         var itemRows = rows.Where(r => r.Cells.Count == 3 && r != header).ToList();
         Assert.Equal(2, itemRows.Count);
         Assert.All(itemRows, r => Assert.Equal(TicketTextSize.Large, r.Size));
         // The product name takes the widest share of the row.
-        Assert.All(itemRows, r => Assert.Equal(r.Cells.Max(c => c.WidthPercent), r.Cells[0].WidthPercent));
+        Assert.All(itemRows, r => Assert.Equal(r.Cells.Max(c => c.WidthPercent), r.Cells[1].WidthPercent));
 
         var total = rows.Single(r => r.Cells.Count == 2 && r.Cells[0].Text == "الإجمالي الكلي");
         Assert.True(total.Cells[0].Bold && total.Cells[1].Bold);
@@ -545,9 +546,9 @@ public class PrintRulesTests
         var rows = detail.OfType<TicketRow>().Where(r => r.Cells.Count == 3).ToList();
 
         var header = rows[0];
-        Assert.Equal(new[] { "الصنف", "الكمية", "السعر" }, header.Cells.Select(c => c.Text));
+        Assert.Equal(new[] { "الكمية", "الصنف", "السعر" }, header.Cells.Select(c => c.Text));
         Assert.All(rows, r => Assert.Equal(3, r.Cells.Count));
-        Assert.Contains(rows, r => r.Cells[0].Text == "شاورما فراخ - جامبو");
+        Assert.Contains(rows, r => r.Cells[1].Text == "شاورما فراخ - جامبو");
         Assert.DoesNotContain(TextOf(detail), l => l == "الحجم");
     }
 

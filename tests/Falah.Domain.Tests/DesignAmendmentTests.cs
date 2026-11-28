@@ -31,9 +31,10 @@ public class DesignAmendmentTests
 
     private static void AssertBoxedItemGrid(ComposedTicket t)
     {
-        var header = t.Lines.OfType<TicketRow>().Single(r => r.Cells.Count >= 3 && r.Cells[0].Text == "الصنف");
+        // Owner, 2026-11-28: the quantity is the first column now; the item is wherever its column is.
+        var header = t.Lines.OfType<TicketRow>().Single(r => r.Cells.Count >= 3 && r.Cells.Any(c => c.Text == "الصنف"));
         Assert.True(header.Boxed);
-        var kofta = t.Lines.OfType<TicketRow>().Single(r => r.Cells.Count >= 3 && r.Cells[0].Text.StartsWith("كفتة"));
+        var kofta = t.Lines.OfType<TicketRow>().Single(r => r.Cells.Count >= 3 && r.Cells.Any(c => c.Text.StartsWith("كفتة")));
         Assert.True(kofta.Boxed);
         var index = t.Lines.ToList().IndexOf(kofta);
         var note = Assert.IsType<TicketRow>(t.Lines[index + 1]);

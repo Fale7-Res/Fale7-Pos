@@ -93,7 +93,7 @@ public static class BitmapTicketRenderer
             var codes = new List<QrPlacement>();
             var logos = new List<LogoPlacement>();
             using var bmp = RenderSegment(segment, paperWidthDots, marginDots, inverted, codes, logos);
-            WriteRaster(stream, bmp, thickenStrokes, inverted, codes, logos);
+            WriteRaster(stream, bmp, ThickensStrokes(thickenStrokes), inverted, codes, logos);
             stream.Write(FeedBeforeCut);
             stream.Write(new byte[] { 0x1D, 0x56, 0x00 }); // GS V 0 - full cut
         }
@@ -156,6 +156,11 @@ public static class BitmapTicketRenderer
 
     /// <summary>True on a station without Dubai; the agent says so once at start.</summary>
     public static bool UsesFallbackFaces => Faces.IsFallback;
+
+    /// <summary>Owner, 2026-11-28 (chose «Dubai without thickening» from rendered samples): the strokes are thickened
+    /// only for the fallback faces, whose thin strokes the thickening was made for; Dubai prints as drawn. Pending a
+    /// paper test at the restaurant: if Dubai comes out faint there, this is the one line to change back.</summary>
+    public static bool ThickensStrokes(bool configured) => configured && Faces.IsFallback;
 
     private static (string, string, bool) ResolveInstalledFaces()
     {

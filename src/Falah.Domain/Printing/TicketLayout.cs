@@ -22,9 +22,11 @@ internal static class TicketLayout
 
     // Unpriced station table (charcoal, grill) - the price column's share is given back to the
     // item name, which is what a cook actually reads.
-    private const int StationItem = 55;
-    private const int StationVariant = 27;
-    private const int StationQty = 18;
+    // Owner, 2026-11-28: the rows are large now; the item name takes the room (quantity as narrow as the cashier
+    // table's, whose «الكمية» caption never breaks).
+    private const int StationItem = 58;
+    private const int StationVariant = 26;
+    private const int StationQty = 16;
 
     /// <summary>Shown when an item has no variant. A dash states "nothing here"; an empty cell
     /// reads as a rendering fault.</summary>
@@ -113,11 +115,12 @@ internal static class TicketLayout
 
     /// <summary>Column captions a size down from the rows beneath them - they label the table, they
     /// are not part of it. The table is a ruled grid (Amendment 1).</summary>
+    /// <remarks>Owner, 2026-11-28: the quantity first (at the reading edge), then the item, then the price.</remarks>
     internal static TicketElement CashierItemHeader() =>
         new TicketRow(new[]
         {
-            new TicketCell("الصنف", CashItem, Bold: true),
             new TicketCell("الكمية", CashQty, TicketAlign.Center, Bold: true),
+            new TicketCell("الصنف", CashItem, Bold: true),
             new TicketCell("السعر", CashPrice, TicketAlign.End, Bold: true),
         }, Boxed: true);
 
@@ -126,9 +129,9 @@ internal static class TicketLayout
     internal static TicketElement CashierItemRow(TicketItem item) =>
         new TicketRow(new[]
         {
+            new TicketCell(item.Quantity.ToString(), CashQty, TicketAlign.Center, Bold: true),
             new TicketCell(string.IsNullOrWhiteSpace(item.VariantName)
                 ? item.ProductName : $"{item.ProductName} - {item.VariantName}", CashItem, Bold: true),
-            new TicketCell(item.Quantity.ToString(), CashQty, TicketAlign.Center, Bold: true),
             new TicketCell(TicketFormat.Amount(item.TotalPrice), CashPrice, TicketAlign.End),
         }, TicketTextSize.Large, Boxed: true);
 
@@ -162,6 +165,17 @@ internal static class TicketLayout
         yield return new TicketText(title, Bold: true, Align: TicketAlign.Center, Size: TicketTextSize.Title);
         if (orderNumber is not null)
             foreach (var element in LargeOrderNumber(orderNumber)) yield return element;
+        yield return new TicketRule(TicketRuleStyle.Heavy);
+    }
+
+    /// <summary>Owner, 2026-11-28: the top of a prep paper (the kitchens', the order taken by phone) was too big. The
+    /// paper's name a size down, the number a size down and without its «رقم الطلب» caption - still the largest
+    /// thing on the paper - so the items get the room.</summary>
+    internal static IEnumerable<TicketElement> PrepHeader(string restaurantName, string title, string orderNumber)
+    {
+        yield return new TicketText(restaurantName, Bold: true, Align: TicketAlign.Center);
+        yield return new TicketText(title, Bold: true, Align: TicketAlign.Center, Size: TicketTextSize.Large);
+        yield return new TicketText(orderNumber, Bold: true, Align: TicketAlign.Center, Size: TicketTextSize.Title);
         yield return new TicketRule(TicketRuleStyle.Heavy);
     }
 
@@ -202,37 +216,39 @@ internal static class TicketLayout
             new TicketCell(amount, 40, TicketAlign.End, bold),
         }, size, FitStart: true);
 
+    /// <remarks>Owner, 2026-11-28: the quantity first (at the reading edge), then the item, its size, then the price.</remarks>
     internal static TicketElement ItemTableHeader(bool withPrice) => withPrice
         ? new TicketRow(new[]
         {
+            new TicketCell("الكمية", ColQty, TicketAlign.Center, Bold: true),
             new TicketCell("الصنف", ColItem, Bold: true),
             new TicketCell("الحجم", ColVariant, Bold: true),
-            new TicketCell("الكمية", ColQty, TicketAlign.Center, Bold: true),
             new TicketCell("السعر", ColPrice, TicketAlign.End, Bold: true),
         }, Boxed: true)
         : new TicketRow(new[]
         {
+            new TicketCell("الكمية", StationQty, TicketAlign.Center, Bold: true),
             new TicketCell("الصنف", StationItem, Bold: true),
             new TicketCell("الحجم", StationVariant, Bold: true),
-            new TicketCell("الكمية", StationQty, TicketAlign.Center, Bold: true),
         }, Boxed: true);
 
     /// <summary>Quantity is bold and centred while the price is plain and edge-aligned, so the two
-    /// numbers on a row can never be read as each other.</summary>
+    /// numbers on a row can never be read as each other. A prep paper's table (no price) is the largest part of the
+    /// paper, in regular weight with only the quantity bold (owner, 2026-11-28: big, but not heavy).</summary>
     internal static TicketElement ItemRow(TicketItem item, bool withPrice) => withPrice
         ? new TicketRow(new[]
         {
+            new TicketCell(item.Quantity.ToString(), ColQty, TicketAlign.Center, Bold: true),
             new TicketCell(item.ProductName, ColItem),
             new TicketCell(VariantOf(item), ColVariant),
-            new TicketCell(item.Quantity.ToString(), ColQty, TicketAlign.Center, Bold: true),
             new TicketCell(TicketFormat.Amount(item.TotalPrice), ColPrice, TicketAlign.End),
         }, Boxed: true)
         : new TicketRow(new[]
         {
+            new TicketCell(item.Quantity.ToString(), StationQty, TicketAlign.Center, Bold: true),
             new TicketCell(item.ProductName, StationItem),
             new TicketCell(VariantOf(item), StationVariant),
-            new TicketCell(item.Quantity.ToString(), StationQty, TicketAlign.Center, Bold: true),
-        }, Boxed: true);
+        }, TicketTextSize.Large, Boxed: true);
 
     internal static string VariantOf(TicketItem item) =>
         string.IsNullOrWhiteSpace(item.VariantName) ? NoValue : item.VariantName!;
@@ -243,7 +259,7 @@ internal static class TicketLayout
     internal static IEnumerable<TicketElement> ItemAnnotations(TicketItem item, bool withPriceRule)
     {
         if (!string.IsNullOrWhiteSpace(item.Notes))
-            yield return GridNote($"ملاحظات: {item.Notes}", bold: true);
+            yield return withPriceRule ? GridNote($"ملاحظات: {item.Notes}", bold: true) : GridNote($"ملاحظات: {item.Notes}", size: TicketTextSize.Large);
         if (withPriceRule && OfferNote(item) is { } offer)
             yield return GridNote(offer);
     }

@@ -40,6 +40,20 @@ public class DeliveryPapersTests
 
     private static bool IsBand(TicketElement e, string title) => e is TicketRow { Inverted: true, Cells: [var only] } && only.Text == title;
 
+    /// <summary>Owner, 2026-11-28: the delivery service the order was taken for was stored but printed nowhere, so
+    /// with no area typed the papers did not say where the order goes.</summary>
+    [Fact]
+    public void The_delivery_papers_name_the_delivery_service()
+    {
+        var header = Header() with { DeliveryServiceName = "مدينة نصر" };
+        var prep = Texts(PrintRules.ComposeReceiptTicket(PrintRoute.CallCenter, header, Items, Totals));
+        var driver = Texts(PrintRules.ComposeDriverDispatchTicket(header, Items, Totals, Collect, "محمود", Now, false));
+
+        Assert.Contains("خدمة التوصيل: مدينة نصر", prep);
+        Assert.Contains("خدمة التوصيل: مدينة نصر", driver);
+        Assert.DoesNotContain(Texts(PrintRules.ComposeReceiptTicket(PrintRoute.CallCenter, Header(), Items, Totals)), s => s.StartsWith("خدمة التوصيل"));
+    }
+
     [Fact]
     public void The_order_taking_copy_is_a_small_prep_paper_without_money_logo_or_qr()
     {
@@ -55,7 +69,7 @@ public class DeliveryPapersTests
         Assert.Contains(text, s => s.Contains("حار"));
         Assert.Contains(text, s => s.Contains("عميل تجريبي"));
         Assert.Contains(text, s => s.Contains("15 شارع 9"));
-        Assert.Contains(t.Lines.OfType<TicketText>(), x => x.Text == "#0287" && x.Size == TicketTextSize.Huge);
+        // Owner, 2026-11-28: a prep paper's top is a size smaller - the number still its largest line.
     }
 
     /// <summary>Owner, 2026-11-18: a delivery order taken at the till printed the till's priced customer

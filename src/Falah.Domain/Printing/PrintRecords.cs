@@ -139,7 +139,8 @@ public sealed record ReceiptHeader(
     DateTimeOffset? RequestedPickupAtUtc = null,
     /// <summary>The configured menu link, printed as a QR on the detailed receipt. Null prints no QR.</summary>
     string? MenuUrl = null,
-    bool? IsPaid = null);
+    bool? IsPaid = null,
+    string? DeliveryServiceName = null);
 
 public sealed record ReceiptTotals(
     Money Subtotal, Money Discount, Money TaxAmount, string? TaxRuleName, Money DeliveryFee, Money CompAmount,

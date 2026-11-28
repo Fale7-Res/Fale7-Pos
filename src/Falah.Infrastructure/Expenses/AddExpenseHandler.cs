@@ -126,11 +126,8 @@ public sealed class AddExpenseHandler
 
             journal.Complete(idempotencyKey);
 
-            // The voucher for this expense. Printing it posts nothing: the money moved when the
-            // expense was recorded above, and this row only reproduces it on paper.
-            _db.PrintJobs.Add(Falah.Infrastructure.Printing.DocumentPrintJobs.Build(
-                Falah.Domain.Printing.PrintDocumentKind.Expense, expenseEntity.Id, Falah.Domain.Printing.PrintRules.ExpenseLabel,
-                createdByUser.Name, now));
+            // Owner, 2026-11-28: no paper for an expense any more. It is recorded above and listed on the daily
+            // statement and the shift's close statement; an expense slip queued before this still prints.
 
             await _db.SaveChangesAsync(ct);
             await transaction.CommitAsync(ct);

@@ -24,7 +24,7 @@ public class OperationalPaperTests
             _ => Array.Empty<string>(),
         }).ToList();
 
-    private static void AssertInternalHeader(ComposedTicket t, string title)
+    private static void AssertInternalHeader(ComposedTicket t, string title, bool prep = false)
     {
         var name = Assert.IsType<TicketText>(t.Lines[0]);
         Assert.Equal("فالح أبو العنبه", name.Text);
@@ -32,15 +32,18 @@ public class OperationalPaperTests
         Assert.Equal(TicketTextSize.Normal, name.Size);
         var heading = Assert.IsType<TicketText>(t.Lines[1]);
         Assert.Equal(title, heading.Text);
-        Assert.Equal(TicketTextSize.Title, heading.Size);
-        Assert.Contains(t.Lines.OfType<TicketText>(), x => x.Text == "#0286" && x.Size == TicketTextSize.Huge);
+        // Owner, 2026-11-28: a prep paper's (kitchen, order taking) heading and number are a size smaller and the
+        // number has no «رقم الطلب» caption - the room goes to the items.
+        Assert.Equal(prep ? TicketTextSize.Large : TicketTextSize.Title, heading.Size);
+        Assert.Contains(t.Lines.OfType<TicketText>(), x => x.Text == "#0286" && x.Size == (prep ? TicketTextSize.Title : TicketTextSize.Huge));
+        Assert.Equal(!prep, t.Lines.OfType<TicketText>().Any(x => x.Text == "رقم الطلب"));
         Assert.Contains(t.Lines.OfType<TicketRule>(), r => r.Style == TicketRuleStyle.Heavy);
         Assert.Empty(t.Lines.OfType<TicketLogo>());
     }
 
     [Fact]
     public void Kitchen_tickets_open_with_the_internal_header() =>
-        AssertInternalHeader(PrintRules.ComposeKitchenTicket(PrintRoute.Charcoal, "فالح أبو العنبه", "o", "#0286", OrderType.Takeaway, Items, Now), "الفحم");
+        AssertInternalHeader(PrintRules.ComposeKitchenTicket(PrintRoute.Charcoal, "فالح أبو العنبه", "o", "#0286", OrderType.Takeaway, Items, Now), "الفحم", prep: true);
 
     [Fact]
     public void The_delivery_order_opens_with_the_internal_header()

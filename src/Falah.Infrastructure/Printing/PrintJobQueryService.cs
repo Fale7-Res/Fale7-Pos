@@ -376,7 +376,9 @@ public sealed class PrintJobQueryService
             Footer: settings.ReceiptFooter,
             RequestedPickupAtUtc: order.RequestedPickupAtUtc,
             MenuUrl: settings.MenuUrl,
-            IsPaid: order.IsPaid);
+            IsPaid: order.IsPaid,
+            // Owner, 2026-11-28: the delivery service the order was taken for, printed on the delivery papers.
+            DeliveryServiceName: orderType == OrderType.Delivery ? order.DeliveryServiceName : null);
         var totals = new ReceiptTotals(
             Money.FromPiastres(order.SubtotalPiastres), Money.FromPiastres(order.DiscountPiastres),
             Money.FromPiastres(order.TaxAmountPiastres), order.TaxRuleName, Money.FromPiastres(order.DeliveryFeePiastres),
@@ -401,7 +403,8 @@ public sealed class PrintJobQueryService
             settings.Phone1, settings.Phone2, settings.ComplaintsPhone,
             ElectronicPaymentPending: order.ElectronicPaymentStatus == "pending",
             Footer: settings.ReceiptFooter,
-            RequestedPickupAtUtc: order.RequestedPickupAtUtc);
+            RequestedPickupAtUtc: order.RequestedPickupAtUtc,
+            DeliveryServiceName: orderType == OrderType.Delivery ? order.DeliveryServiceName : null);
         var totals = new ReceiptTotals(
             Money.FromPiastres(order.SubtotalPiastres), Money.FromPiastres(order.DiscountPiastres),
             Money.FromPiastres(order.TaxAmountPiastres), order.TaxRuleName, Money.FromPiastres(order.DeliveryFeePiastres),

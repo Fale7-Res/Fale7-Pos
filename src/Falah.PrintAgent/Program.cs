@@ -112,7 +112,8 @@ if (testPrint)
         new TicketText($"المسار: {options.Route}"),
         new TicketText($"الترميز: {options.TextEncoding}"),
         new TicketText($"وضع الصورة: {(options.RenderAsImage ? "مفعل" : "غير مفعل")}"),
-        new TicketText($"تغليظ الحروف: {(options.ThickenStrokes ? "مفعل" : "غير مفعل")}"),
+        new TicketText($"تغليظ الحروف: {(OperatingSystem.IsWindows() && BitmapTicketRenderer.ThickensStrokes(options.ThickenStrokes) ? "مفعل" : "غير مفعل")}"),
+        new TicketText($"الخط: {(OperatingSystem.IsWindows() && !BitmapTicketRenderer.UsesFallbackFaces ? "Dubai" : "احتياطي (Dubai مش متسطّب)")}"),
         new TicketText("١٢٣٤٥٦٧٨٩٠ - 1234567890"),
         new TicketText("<<< آخر سطر - يجب أن يظهر كاملاً >>>", Bold: true),
     });

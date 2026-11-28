@@ -151,15 +151,31 @@ public class SlipPrintingAndReprintTests : IAsyncLifetime
 
     // ---- Expense voucher ----
 
+    /// <summary>Owner, 2026-11-28: no paper for an expense any more - recording one queues nothing.</summary>
     [Fact]
-    public async Task Recording_an_expense_queues_one_voucher_and_printing_it_moves_no_money()
+    public async Task Recording_an_expense_queues_no_paper()
     {
         var shiftId = await OpenShiftAsync($"open-{Guid.NewGuid():N}");
         var expense = await (await _client.PostAsJsonAsync("/api/expenses", new AddExpenseRequest(
             $"exp-{Guid.NewGuid():N}", shiftId, "مستلزمات تشغيل", 16_000, "شراء أدوات", "tre-drawer", _cashierId, null, null)))
             .Content.ReadFromJsonAsync<AddExpenseResult>();
 
-        var job = Assert.Single(await JobsAsync(expense!.ExpenseId));
+        Assert.Empty(await JobsAsync(expense!.ExpenseId));
+    }
+
+    /// <summary>An expense slip still prints when asked for (a reprint, or one queued before the change), and
+    /// printing it moves no money.</summary>
+    [Fact]
+    public async Task An_expense_slip_asked_for_prints_and_moves_no_money()
+    {
+        var shiftId = await OpenShiftAsync($"open-{Guid.NewGuid():N}");
+        var expense = await (await _client.PostAsJsonAsync("/api/expenses", new AddExpenseRequest(
+            $"exp-{Guid.NewGuid():N}", shiftId, "مستلزمات تشغيل", 16_000, "شراء أدوات", "tre-drawer", _cashierId, null, null)))
+            .Content.ReadFromJsonAsync<AddExpenseResult>();
+        (await _client.PostAsJsonAsync("/api/print-jobs/reprint-document",
+            new ReprintDocumentRequest($"rp-{Guid.NewGuid():N}", "Expense", expense!.ExpenseId, _managerId, "نسخة للمراجعة"))).EnsureSuccessStatusCode();
+
+        var job = Assert.Single(await JobsAsync(expense.ExpenseId));
         var text = await TicketTextAsync(job.Id);
         Assert.Contains("مصروف", text);
         Assert.Contains("160 ج", text);

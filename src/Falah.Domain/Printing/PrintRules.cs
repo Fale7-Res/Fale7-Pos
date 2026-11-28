@@ -43,10 +43,10 @@ public static class PrintRules
         var stationItems = items.Where(i => i.PreparationStation == route.ToString()).ToList();
         var stationName = route == PrintRoute.Charcoal ? "الفحم" : "الجريل";
 
-        var lines = TicketLayout.InternalHeader(restaurantName, stationName, orderNumber).ToList();
-        // Type and time share one line (paper redesign 2026-11-17): the larger typeface must not make
-        // the ticket a station reads at a glance any longer than it was.
-        lines.Add(TicketLayout.SlipLine(DescribeOrderType(orderType), FormatCairo(createdAtUtc), bold: true));
+        var lines = TicketLayout.PrepHeader(restaurantName, stationName, orderNumber).ToList();
+        // Type and time share one line (paper redesign 2026-11-17), in body size (owner, 2026-11-28: the room goes
+        // to the items).
+        lines.Add(TicketLayout.SlipLine(DescribeOrderType(orderType), FormatCairo(createdAtUtc), bold: true, size: TicketTextSize.Normal));
 
         // The one thing a prep station needs that the order type alone does not tell it: an order
         // booked for later must not be cooked now. Bold because it changes what the station does.
@@ -96,7 +96,7 @@ public static class PrintRules
     /// The unconfirmed-transfer warning stays: it tells the staff something, it is not a figure.</summary>
     private static ComposedTicket ComposeCallCenterPrepTicket(ReceiptHeader header, IReadOnlyList<TicketItem> items)
     {
-        var lines = TicketLayout.InternalHeader(header.RestaurantName, "تحضير طلب", header.OrderNumber).ToList();
+        var lines = TicketLayout.PrepHeader(header.RestaurantName, "تحضير طلب", header.OrderNumber).ToList();
         if (header.ElectronicPaymentPending)
         {
             // Owner, 2026-11-17: the prep paper prints at once even when preparation is held for an
@@ -104,12 +104,14 @@ public static class PrintRules
             lines.Add(TicketLayout.SectionBand("لا يُحضَّر قبل تأكيد التحويل"));
             lines.Add(new TicketText("غير مدفوع - في انتظار تأكيد التحويل", Bold: true, Align: TicketAlign.Center));
         }
-        lines.Add(TicketLayout.SlipLine(DescribeOrderType(header.OrderType), FormatCairo(header.CreatedAtUtc), bold: true));
+        // In body size (owner, 2026-11-28: the room goes to the items).
+        lines.Add(TicketLayout.SlipLine(DescribeOrderType(header.OrderType), FormatCairo(header.CreatedAtUtc), bold: true, size: TicketTextSize.Normal));
         if (DescribeRequestedPickup(header.RequestedPickupAtUtc) is { } wanted)
             lines.Add(new TicketText(wanted, Bold: true));
         if (!string.IsNullOrWhiteSpace(header.CustomerName)) lines.Add(TicketLayout.Field("العميل", header.CustomerName!));
         if (header.OrderType == OrderType.Delivery)
         {
+            if (!string.IsNullOrWhiteSpace(header.DeliveryServiceName)) lines.Add(new TicketText($"خدمة التوصيل: {header.DeliveryServiceName!.Trim()}", Bold: true));
             if (!string.IsNullOrWhiteSpace(header.DeliveryArea)) lines.Add(TicketLayout.Field("المنطقة", header.DeliveryArea!));
             if (!string.IsNullOrWhiteSpace(header.DeliveryAddress)) lines.Add(TicketLayout.Field("العنوان", header.DeliveryAddress!));
         }
@@ -142,6 +144,7 @@ public static class PrintRules
         lines.Add(TicketLayout.SlipLine("وقت الإسناد", FormatCairo(assignedAtUtc)));
         if (!string.IsNullOrWhiteSpace(header.CustomerName)) lines.Add(TicketLayout.Field("العميل", header.CustomerName!));
         if (!string.IsNullOrWhiteSpace(delivery.CustomerPhone)) lines.Add(TicketLayout.Field("الهاتف", TicketFormat.Code(delivery.CustomerPhone!)));
+        if (!string.IsNullOrWhiteSpace(header.DeliveryServiceName)) lines.Add(new TicketText($"خدمة التوصيل: {header.DeliveryServiceName!.Trim()}", Bold: true));
         if (!string.IsNullOrWhiteSpace(header.DeliveryArea)) lines.Add(TicketLayout.Field("المنطقة", header.DeliveryArea!));
         if (!string.IsNullOrWhiteSpace(header.DeliveryAddress)) lines.Add(TicketLayout.Field("العنوان", header.DeliveryAddress!));
 
@@ -284,6 +287,7 @@ public static class PrintRules
 
         if (!string.IsNullOrWhiteSpace(header.CustomerName)) lines.Add(new TicketText($"العميل: {header.CustomerName}", Bold: true));
         if (!string.IsNullOrWhiteSpace(delivery.CustomerPhone)) lines.Add(new TicketText($"الهاتف: {delivery.CustomerPhone}", Bold: true));
+        if (!string.IsNullOrWhiteSpace(header.DeliveryServiceName)) lines.Add(new TicketText($"خدمة التوصيل: {header.DeliveryServiceName!.Trim()}", Bold: true));
         if (!string.IsNullOrWhiteSpace(header.DeliveryArea)) lines.Add(TicketLayout.Field("المنطقة", header.DeliveryArea!));
         if (!string.IsNullOrWhiteSpace(header.DeliveryAddress)) lines.Add(TicketLayout.Field("العنوان", header.DeliveryAddress!));
 

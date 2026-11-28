@@ -982,3 +982,23 @@ The owner wants no extra pages: the permissions have to work from the till.
 - **On screen** (built cashier, test server on a throwaway database, dropped after): signed in as the demo manager,
   the open-shift card shows «إغلاق يوم العمل» under «فتح الوردية»; signed in as a cashier without the permission,
   only «فتح الوردية». The close and reopen dialogs themselves were not driven on screen (the run stopped there).
+
+## Printed papers (owner, 2026-11-28)
+
+Decided on rendered samples (the production composer and the print agent's own raster renderer, decoded to images),
+before any code changed.
+- **No expense slip.** Recording an expense queues no paper; the daily statement's «إعادة طباعة» for an expense is
+  gone. The expense is recorded and listed as before; a slip queued before this, or asked for again, still prints.
+- **Quantity first** in every item table (takeaway receipt, driver's paper, prep papers): الكمية، الصنف، (الحجم)، السعر.
+- **Prep papers** (the kitchens' and «تحضير طلب»): the top a size smaller (title Large, number Title, no «رقم الطلب»
+  caption), type/time and customer lines in body size, the item rows large in regular weight with only the quantity
+  bold, the notes large. Column widths 16/58/26 so no word breaks.
+- **Delivery service printed.** «خدمة التوصيل: …» on «تحضير طلب», the driver's paper and the delivery order paper; the
+  order stored it (`DeliveryServiceName`) but no paper printed it, so with no area typed nothing said where it went.
+- **Font: Dubai without stroke thickening** (sample «ج»). The agent thickens strokes only on the fallback faces
+  (`BitmapTicketRenderer.ThickensStrokes`); the restaurant's server PC has no Dubai, so `Falah-Font\install-font.cmd`
+  on the drive installs it and restarts the print agents. Pending a paper test there: if Dubai prints faint, that one
+  line goes back.
+- Tests: domain 665/665 (6 layout tests updated to the approved order and sizes; `DeliveryPapersTests` +1), client
+  598/598, `SlipPrintingAndReprintTests` (no paper on an expense; an expense slip asked for still prints and moves no
+  money). Not yet printed on the restaurant's printer.
