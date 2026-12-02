@@ -13,6 +13,17 @@ public static class OrderNumbering
     public static string Format(OrderType type, long number) =>
         type == OrderType.Delivery ? $"{DeliveryPrefix}{number}" : $"#{number}";
 
+    /// <summary>The count a printed number carries - 5 for «#5», 12 for «د12», 128 for the older «#0128»; 0 for anything else. The next
+    /// number of a shift (or day) is the highest one already issued plus one: counting the orders instead repeats a number once an order
+    /// moves between shifts (an unpaid pickup collected in a later shift keeps the number it was given).</summary>
+    public static long NumberOf(string? orderNumber)
+    {
+        if (string.IsNullOrWhiteSpace(orderNumber)) return 0;
+        var text = orderNumber.Trim().TrimStart('#');
+        if (text.StartsWith(DeliveryPrefix, StringComparison.Ordinal)) text = text.Substring(DeliveryPrefix.Length);
+        return long.TryParse(text, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var n) ? n : 0;
+    }
+
     /// <summary>What a person typed - "5", "#5", "٥", "د5", "د 5", "د٥" - as the number printed on the ticket.</summary>
     public static bool TryNormalize(string? typed, out string orderNumber)
     {

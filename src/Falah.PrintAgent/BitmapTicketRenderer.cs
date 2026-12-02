@@ -411,6 +411,11 @@ public static class BitmapTicketRenderer
                 case TicketLogo:
                     break; // no embedded logo: print the ticket without it
 
+                case TicketOrderIcon:
+                    measured.Add(new Measured(element, 82, null, null, 0));
+                    totalHeight += 82 + LineGap;
+                    break;
+
                 case TicketText text:
                 {
                     // White text on black is always bold: heat from the surrounding black dots
@@ -504,6 +509,10 @@ public static class BitmapTicketRenderer
                         logos.Add(new LogoPlacement(left + (contentWidth - LogoDots) / 2, (int)Math.Round(y)));
                         break;
 
+                    case TicketOrderIcon icon:
+                        DrawOrderIcon(g, icon.Kind, left + (contentWidth - 112) / 2, (int)Math.Round(y));
+                        break;
+
                     case TicketRow row:
                     {
                         var next = index + 1 < measured.Count ? measured[index + 1].Element as TicketRow : null;
@@ -550,6 +559,44 @@ public static class BitmapTicketRenderer
             if (item.CellFonts is { } fonts) foreach (var f in fonts) f.Dispose();
         }
         return bmp;
+    }
+
+    /// <summary>Small hand-drawn pictograms, centered and rendered as solid black primitives so
+    /// they stay crisp on a monochrome thermal head. The Arabic order label remains immediately below.</summary>
+    private static void DrawOrderIcon(Graphics g, TicketOrderIconKind kind, int left, int top)
+    {
+        using var outline = new Pen(Color.Black, 4) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round };
+        using var detail = new Pen(Color.Black, 3) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round };
+        g.SmoothingMode = SmoothingMode.None;
+        if (kind == TicketOrderIconKind.Delivery)
+        {
+            // Scooter: two wheels, frame/seat and handlebar, plus a delivery box.
+            g.DrawEllipse(outline, left + 12, top + 52, 24, 24);
+            g.DrawEllipse(outline, left + 76, top + 52, 24, 24);
+            g.DrawLine(outline, left + 24, top + 62, left + 48, top + 62);
+            g.DrawLine(outline, left + 48, top + 62, left + 66, top + 48);
+            g.DrawLine(outline, left + 48, top + 62, left + 39, top + 45);
+            g.DrawLine(outline, left + 37, top + 45, left + 56, top + 45);
+            g.DrawLine(outline, left + 64, top + 49, left + 78, top + 61);
+            g.DrawLine(detail, left + 66, top + 48, left + 72, top + 34);
+            g.DrawLine(detail, left + 68, top + 34, left + 80, top + 34);
+            g.DrawRectangle(outline, left + 48, top + 8, 48, 31);
+            g.DrawLine(detail, left + 72, top + 9, left + 72, top + 38);
+        }
+        else
+        {
+            // Restaurant pickup: shop front, striped awning, doorway and counter.
+            g.DrawLine(outline, left + 16, top + 30, left + 30, top + 8);
+            g.DrawLine(outline, left + 30, top + 8, left + 82, top + 8);
+            g.DrawLine(outline, left + 82, top + 8, left + 96, top + 30);
+            g.DrawRectangle(outline, left + 20, top + 29, 72, 46);
+            g.DrawLine(outline, left + 15, top + 30, left + 97, top + 30);
+            g.DrawLine(detail, left + 36, top + 30, left + 36, top + 44);
+            g.DrawLine(detail, left + 56, top + 30, left + 56, top + 44);
+            g.DrawLine(detail, left + 76, top + 30, left + 76, top + 44);
+            g.DrawRectangle(detail, left + 31, top + 53, 18, 22);
+            g.DrawRectangle(detail, left + 61, top + 52, 20, 13);
+        }
     }
 
     /// <summary>A heading printed white inside a rounded black pill, centred in the content box and

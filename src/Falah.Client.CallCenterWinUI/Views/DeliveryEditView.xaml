@@ -39,6 +39,37 @@
                 </ScrollViewer>
 
                 <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto">
+                    <StackPanel Spacing="10">
+                    <StackPanel Spacing="10" Visibility="{Binding IsPickupEdit, Converter={StaticResource InverseBoolToVisibleConverter}}">
+                    <TextBlock Text="بيانات التوصيل" Style="{StaticResource BodyText}" FontWeight="Bold"/>
+                    <Grid ColumnSpacing="8" RowSpacing="6">
+                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <TextBox Header="المنطقة" MaxLength="160" MinHeight="44" IsEnabled="{Binding CanChangeEdit}"
+                                 AutomationProperties.Name="منطقة التوصيل"
+                                 Text="{Binding EditDraft.DeliveryArea, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                        <TextBox Grid.Column="1" Header="الشارع" MaxLength="160" MinHeight="44" IsEnabled="{Binding CanChangeEdit}"
+                                 AutomationProperties.Name="شارع التوصيل"
+                                 Text="{Binding EditDraft.DeliveryStreet, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                        <TextBox Grid.Row="1" Header="العمارة" MaxLength="120" MinHeight="44" IsEnabled="{Binding CanChangeEdit}"
+                                 Text="{Binding EditDraft.DeliveryBuilding, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                        <TextBox Grid.Row="1" Grid.Column="1" Header="الدور" MaxLength="40" MinHeight="44" IsEnabled="{Binding CanChangeEdit}"
+                                 Text="{Binding EditDraft.DeliveryFloor, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                        <TextBox Grid.Row="2" Header="الشقة" MaxLength="40" MinHeight="44" IsEnabled="{Binding CanChangeEdit}"
+                                 Text="{Binding EditDraft.DeliveryApartment, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                        <TextBox Grid.Row="2" Grid.Column="1" Header="علامة مميزة" MaxLength="160" MinHeight="44" IsEnabled="{Binding CanChangeEdit}"
+                                 Text="{Binding EditDraft.DeliveryLandmark, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                    </Grid>
+                    <ComboBox Header="خدمة التوصيل ورسومها" MinHeight="44" IsEnabled="{Binding CanChangeEdit}"
+                              ItemsSource="{Binding EditDraft.DeliveryServices}" DisplayMemberPath="PickerLabel"
+                              SelectedValuePath="Id" SelectedValue="{Binding EditDraft.DeliveryServiceId, Mode=TwoWay}"
+                              AutomationProperties.Name="خدمة التوصيل ورسومها"/>
+                    <TextBlock Style="{StaticResource BodyText}"><Run Text="رسوم الخدمة المحددة: "/><Run Text="{Binding EditDraft.DeliveryFeeDisplay}"/></TextBlock>
+                    <TextBox Header="ملاحظات التوصيل" PlaceholderText="تفاصيل تساعد السائق يوصل" MaxLength="500"
+                             MinHeight="64" AcceptsReturn="True" TextWrapping="Wrap" IsEnabled="{Binding CanChangeEdit}"
+                             Text="{Binding EditDraft.DeliveryNotes, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                    </StackPanel>
+                    <TextBlock Text="الأصناف" Style="{StaticResource BodyText}" FontWeight="Bold"/>
                     <ItemsControl ItemsSource="{Binding EditDraft.Lines}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
@@ -49,8 +80,10 @@
                                     </Grid.ColumnDefinitions>
                                     <StackPanel VerticalAlignment="Center">
                                         <TextBlock Text="{Binding Display}" Style="{StaticResource BodyText}" FontWeight="SemiBold" TextWrapping="Wrap"/>
-                                        <TextBlock Text="{Binding Notes}" Style="{StaticResource CaptionText}" Foreground="{ThemeResource TextMutedBrush}"
-                                                   Visibility="{Binding HasNotes, Converter={StaticResource BoolToVisibleConverter}}"/>
+                                        <TextBox Header="ملاحظات للمطبخ" PlaceholderText="مثال: بدون بصل" MaxLength="500"
+                                                 MinHeight="44" AcceptsReturn="True" TextWrapping="Wrap"
+                                                 IsEnabled="{Binding ElementName=Root, Path=DataContext.CanChangeEdit}"
+                                                 Text="{Binding Notes, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
                                     </StackPanel>
                                     <Button Grid.Column="1" Content="−" MinWidth="44" MinHeight="44" Style="{StaticResource SecondaryButtonStyle}"
                                             AutomationProperties.Name="أقل" IsEnabled="{Binding ElementName=Root, Path=DataContext.CanChangeEdit}" Command="{Binding ElementName=Root, Path=DataContext.EditDecreaseCommand}" CommandParameter="{Binding}"/>
@@ -66,12 +99,18 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
+                    </StackPanel>
                 </ScrollViewer>
 
-                <TextBlock Grid.Row="4" Style="{StaticResource BodyText}" TextWrapping="Wrap">
+                <StackPanel Grid.Row="4" Spacing="4">
+                <TextBlock Style="{StaticResource BodyText}" TextWrapping="Wrap">
                     <Run Text="الأصناف (بأسعار المنيو، واللي عليه عرض بسعره): "/><Run Text="{Binding EditDraft.ItemsDisplay}" FontWeight="Bold"/>
                     <Run Text=" — الحساب النهائي بيتحسب لما تحفظ."/>
                 </TextBlock>
+                <TextBlock Text="الطلب مدفوع: لا يمكن تخفيض الإجمالي. أي زيادة ستُحصّل عند الاستلام."
+                           Style="{StaticResource CaptionText}" Foreground="{ThemeResource WarningBrush}"
+                           Visibility="{Binding IsPaidPickupEdit, Converter={StaticResource BoolToVisibleConverter}}"/>
+                </StackPanel>
                 <PasswordBox Grid.Row="5" PlaceholderText="رمز المدير" MinHeight="44" IsEnabled="{Binding CanEditAction}"
                              AutomationProperties.AutomationId="Edit_ManagerPin" AutomationProperties.Name="رمز المدير لاعتماد التعديل"
                              Visibility="{Binding EditAsksForPin, Converter={StaticResource BoolToVisibleConverter}}"

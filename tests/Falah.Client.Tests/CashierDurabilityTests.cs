@@ -178,6 +178,48 @@ public sealed class CashierDurabilityTests : IDisposable
         Assert.Null(_store.Load("cashier.shift-close.actor"));
     }
 
+    // Audit 2026-12-02: a receiver is named when cash is handed over. A shift that counted no cash (call center, card only) hands nothing over and
+    // closes without one; requiring it kept such a shift open whenever no manager could be chosen.
+    [Fact]
+    public async Task A_shift_that_counted_no_cash_closes_without_naming_a_receiver()
+    {
+        CloseShiftRequest? sent = null;
+        var vm = new CashierViewModel(Session(async request =>
+        {
+            if (request.RequestUri!.AbsolutePath == "/api/shifts/prepare-close")
+                return Json("""{"shiftId":"shift","expectedCashPiastres":0,"actualCashPiastres":0,"differencePiastres":0,"requiresManagerApproval":false}""");
+            sent = await request.Content!.ReadFromJsonAsync<CloseShiftRequest>();
+            return Json("""{"shiftId":"shift","status":"Closed","expectedCashPiastres":0,"actualCashPiastres":0,"differencePiastres":0,"wasReplayed":false}""");
+        }), new HeaderViewModel());
+        vm.CloseShiftActualCashText = "0";
+        await vm.PrepareCloseShiftCommand.ExecuteAsync(null);
+
+        await vm.ConfirmCloseShiftCommand.ExecuteAsync(null);
+
+        Assert.Null(vm.CloseShiftError);
+        Assert.NotNull(sent);
+        Assert.Equal(0, sent!.ActualCashCountedPiastres);
+        Assert.Null(sent.HandoverReceiverUserId);
+    }
+
+    // Audit 2026-12-02: an expense filed under a category that is no longer on the list could only be re-saved as «أخرى» (the server refuses the old
+    // one), and the dialog changed it without saying so.
+    [Theory]
+    [InlineData("تصنيف قديم", true)]
+    [InlineData("أخرى", false)]
+    public void Editing_an_expense_says_when_its_old_category_will_become_other(string category, bool noted)
+    {
+        var vm = new CashierViewModel(Session(_ => Task.FromResult(Json("{}"))), new HeaderViewModel());
+
+        vm.OpenEditExpenseCommand.Execute(new Falah.Application.Expenses.ExpenseDto(
+            "exp-1", category, 5_000, "وصف", "shift", true, "tre-drawer", "actor", "2026-12-02", DateTimeOffset.UtcNow));
+
+        Assert.True(vm.IsEditExpenseOpen);
+        Assert.Equal("أخرى", vm.EditExpenseCategory);
+        Assert.Equal(noted, vm.EditExpenseCategoryNote is not null);
+        if (noted) Assert.Contains(category, vm.EditExpenseCategoryNote);
+    }
+
     // ---------- Drawer money commands (expense, safe drop, cash in/out, opening the drawer) ----------
 
     [Fact]

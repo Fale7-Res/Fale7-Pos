@@ -135,9 +135,14 @@ def audit(project):
                     f"{name}:{line}  <{elem}> uses '{key}' whose TargetType is {targets[key]} -> runtime crash"
                 )
 
+        # A key defined in this very file (a Grid.Resources / UserControl.Resources entry) counts as defined for the uses AFTER it:
+        # a StaticResource must come after its definition in document order.
+        local_first = {}
+        for km in re.finditer(r'x:Key="([A-Za-z0-9_]+)"', s):
+            local_first.setdefault(km.group(1), km.start())
         for m in re.finditer(r'\{StaticResource ([A-Za-z0-9_]+)\}', s):
             key = m.group(1)
-            if key not in defined:
+            if key not in defined and not (key in local_first and local_first[key] < m.start()):
                 line = s[: m.start()].count("\n") + 1
                 problems.append(f"{name}:{line}  undefined resource key '{key}'")
 

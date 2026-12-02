@@ -27,7 +27,6 @@ public partial class CashierViewModel
     private async Task OpenPendingTransferAsync(PendingTransferDto? transfer)
     {
         if (transfer is null) return;
-        OrderLookupNumber = transfer.OrderNumber;
-        await SearchOrderAsync();
+        await OpenOrderByIdAsync(transfer.OrderId, transfer.OrderNumber);
     }
 }

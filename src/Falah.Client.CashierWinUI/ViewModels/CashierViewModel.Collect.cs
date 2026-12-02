@@ -48,7 +48,8 @@ public partial class CashierViewModel
         OnPropertyChanged(nameof(CanCollectPickup));
         if (_pendingCollect is not null) return;
         CollectMethod = "cash";
-        CollectAmountText = order is { AwaitingCollection: true } ? CashInput.Format(order.TotalPiastres) : "";
+        CollectAmountText = order is { AwaitingCollection: true }
+            ? CashInput.Format(Math.Max(0, order.TotalPiastres - Math.Max(0, order.AmountPaidPiastres - order.ChangeDuePiastres))) : "";
         CollectError = null;
         CancelPickupReason = CancelPickupManagerPin = "";
         CancelPickupPrepared = true;
@@ -69,8 +70,7 @@ public partial class CashierViewModel
     private async Task OpenAwaitingPickupAsync(AwaitingPickupDto? pickup)
     {
         if (pickup is null) return;
-        OrderLookupNumber = pickup.OrderNumber;
-        await SearchOrderAsync();
+        await OpenOrderByIdAsync(pickup.OrderId, pickup.OrderNumber);
     }
 
     [RelayCommand]
@@ -84,8 +84,9 @@ public partial class CashierViewModel
             if (_pendingCollect is not null) { await CompleteCollectAsync(_pendingCollect, true); return; }
             if (OrderLookupResult is not { AwaitingCollection: true } order) return;
             if (_session.ShiftId is not { } shiftId) { CollectError = "افتح وردية الأول عشان تحصّل."; return; }
-            long amount = order.TotalPiastres;
-            if (CollectMethod == "cash" && (!CashInput.TryParse(CollectAmountText, out amount) || amount < order.TotalPiastres))
+            var balanceDue = Math.Max(0, order.TotalPiastres - Math.Max(0, order.AmountPaidPiastres - order.ChangeDuePiastres));
+            long amount = balanceDue;
+            if (CollectMethod == "cash" && (!CashInput.TryParse(CollectAmountText, out amount) || amount < balanceDue))
             { CollectError = "المبلغ المستلم أقل من إجمالي الطلب."; return; }
             var request = new CollectPickupPaymentRequest(_collectRequestId, order.Id, _session.CurrentUser!.Id, shiftId,
                 CollectMethod, amount);

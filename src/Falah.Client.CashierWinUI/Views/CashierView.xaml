@@ -88,6 +88,7 @@
                     <StackPanel Orientation="Horizontal" Spacing="10">
                         <Button Content="البحث عن طلب" MinHeight="44" Style="{StaticResource SecondaryButtonStyle}" Command="{Binding OpenOrderLookupCommand}"/>
                         <Button Content="مصروف" MinHeight="44" Style="{StaticResource SecondaryButtonStyle}" Command="{Binding OpenAddExpenseCommand}"/>
+                        <Button Content="مصروفاتي" MinHeight="44" Style="{StaticResource SecondaryButtonStyle}" Command="{Binding OpenShiftExpensesCommand}"/>
                     <Button AutomationProperties.Name="عمليات الكاشير" x:Name="CashierOperationsButton" MinHeight="44" AutomationProperties.AutomationId="CashierOperationsButton" Style="{StaticResource GhostButtonStyle}">
                         <StackPanel Orientation="Horizontal" Spacing="6">
                             <FontIcon Glyph="&#xE713;" FontSize="14"/>
@@ -96,6 +97,7 @@
                         <Button.Flyout>
                             <MenuFlyout Placement="BottomEdgeAlignedRight">
                                 <MenuFlyoutItem AutomationProperties.AutomationId="Op_Expense" Text="تسجيل مصروف من الدرج" Command="{Binding OpenAddExpenseCommand}"/>
+                                <MenuFlyoutItem AutomationProperties.AutomationId="Op_ExpenseHistory" Text="مصروفات الوردية الحالية" Command="{Binding OpenShiftExpensesCommand}"/>
                                 <!-- Owner 2026-11-23: «إيداع بالخزنة (Safe Drop)» removed from the cashier's menu. The dialog stays so a safe drop
                                      left unresolved by a crash still reopens and can be settled (CashierViewModel.Durability). -->
                                 <MenuFlyoutItem AutomationProperties.AutomationId="Op_CashIn" Text="إيداع نقدي في الدرج" Command="{Binding OpenCashMovementCommand}" CommandParameter="cash_in"/>
@@ -342,9 +344,8 @@
                         <Border Background="{ThemeResource NeutralBackgroundBrush}" BorderBrush="{ThemeResource CardBorderBrush}" BorderThickness="1" CornerRadius="16" Padding="16">
                             <StackPanel Spacing="8">
                                 <TextBlock Text="التسليم" FontWeight="Bold" Foreground="{ThemeResource TextPrimaryBrush}"/>
-                                <TextBox Header="عهدة تُترك في الدرج للوردية التالية (ج)" IsEnabled="{Binding CanEditOperation}"
-                                         AutomationProperties.Name="عهدة تُترك في الدرج للوردية التالية" AutomationProperties.AutomationId="CloseShift_Retained"
-                                         Text="{Binding CloseShiftRetainedText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" InputScope="Number"/>
+                                <TextBlock Text="المدير يستلم كامل الدرج، ويصرف فكة جديدة للوردية التالية." TextWrapping="Wrap"
+                                           Foreground="{ThemeResource TextMutedBrush}"/>
                                 <Grid ColumnSpacing="8">
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                                     <TextBlock Grid.Column="0" Text="يُسلَّم للمسؤول:" FontWeight="Bold" HorizontalAlignment="Right"/>
@@ -380,6 +381,117 @@
                         </Grid>
               </StackPanel>
               </Grid></Border>
+        </Grid>
+
+        <!-- Cashier read-only view of drawer expenses in their active shift. -->
+        <Grid Background="{ThemeResource OverlayBrush}" Visibility="{Binding IsExpenseListOpen, Converter={StaticResource BoolToVisibleConverter}}">
+            <Border Background="{ThemeResource CardBackgroundBrush}" CornerRadius="24" Padding="24" Width="720" MaxHeight="760"
+                    HorizontalAlignment="Center" VerticalAlignment="Center">
+                <Grid RowSpacing="12">
+                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                    <controls:ModalHeaderView Title="مصروفات الوردية الحالية" CloseCommand="{Binding CloseShiftExpensesCommand}"/>
+                    <Border Grid.Row="1" Background="{ThemeResource WarningBackgroundBrush}" CornerRadius="10" Padding="12"
+                            Visibility="{Binding HasPendingExpenseMutation, Converter={StaticResource BoolToVisibleConverter}}">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <TextBlock Text="{Binding PendingExpenseMutationLabel}" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                            <Button Content="إعادة المحاولة للتحقق" MinHeight="44" Style="{StaticResource PrimaryButtonStyle}"
+                                    AutomationProperties.AutomationId="ExpenseMutation_Retry" Command="{Binding RetryPendingExpenseMutationCommand}"/>
+                        </StackPanel>
+                    </Border>
+                    <ProgressRing Grid.Row="2" IsActive="{Binding IsLoadingShiftExpenses}" Width="36" Height="36"
+                                  HorizontalAlignment="Center" VerticalAlignment="Center"
+                                  Visibility="{Binding IsLoadingShiftExpenses, Converter={StaticResource BoolToVisibleConverter}}"/>
+                    <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto"
+                                  Visibility="{Binding IsLoadingShiftExpenses, Converter={StaticResource InverseBoolToVisibleConverter}}">
+                        <ItemsControl ItemsSource="{Binding ShiftExpenses}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid ColumnSpacing="12" Padding="8,10" BorderBrush="{ThemeResource CardBorderBrush}" BorderThickness="0,0,0,1">
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <StackPanel Spacing="3">
+                                            <TextBlock Text="{Binding Category}" FontWeight="Bold" Style="{StaticResource BodyText}"/>
+                                            <TextBlock Text="{Binding Description}" TextWrapping="Wrap" Style="{StaticResource CaptionText}"/>
+                                            <TextBlock Text="{Binding CreatedAtUtc, Converter={StaticResource LocalTimestampConverter}}"
+                                                       Style="{StaticResource CaptionText}" Foreground="{ThemeResource TextMutedBrush}"/>
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="1" Text="{Binding AmountPiastres, Converter={StaticResource PiastresToDisplayConverter}}"
+                                                   FontWeight="Bold" FontSize="16" VerticalAlignment="Center"/>
+                                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center"
+                                                    Visibility="{Binding AmountPiastres, Converter={StaticResource PositiveAmountToVisibleConverter}}">
+                                            <Button Content="تعديل" MinHeight="44" Style="{StaticResource SecondaryButtonStyle}"
+                                                    AutomationProperties.AutomationId="Expense_Edit"
+                                                    Visibility="{Binding DataContext.CanManageExpenseEdits, ElementName=Root, Converter={StaticResource BoolToVisibleConverter}}"
+                                                    Command="{Binding ElementName=Root, Path=DataContext.OpenEditExpenseCommand}" CommandParameter="{Binding}"/>
+                                            <Button Content="حذف" MinHeight="44" Style="{StaticResource SecondaryButtonStyle}" Foreground="{ThemeResource DangerBrush}"
+                                                    AutomationProperties.AutomationId="Expense_Delete"
+                                                    Visibility="{Binding DataContext.CanManageExpenseDeletes, ElementName=Root, Converter={StaticResource BoolToVisibleConverter}}"
+                                                    Command="{Binding ElementName=Root, Path=DataContext.OpenDeleteExpenseCommand}" CommandParameter="{Binding}"/>
+                                        </StackPanel>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                    <TextBlock Grid.Row="3" Text="لا توجد مصروفات مسجلة في الوردية الحالية."
+                               Style="{StaticResource MutedText}" TextAlignment="Center"
+                               Visibility="{Binding HasNoShiftExpenses, Converter={StaticResource BoolToVisibleConverter}}"/>
+                    <TextBlock Grid.Row="4" Text="{Binding ShiftExpensesError}" Foreground="{ThemeResource DangerBrush}" TextWrapping="Wrap"
+                               Visibility="{Binding ShiftExpensesError, Converter={StaticResource NullToCollapsedConverter}}"/>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <Grid Background="{ThemeResource OverlayBrush}" Visibility="{Binding IsEditExpenseOpen, Converter={StaticResource BoolToVisibleConverter}}">
+            <Border Background="{ThemeResource CardBackgroundBrush}" CornerRadius="20" Padding="24" Width="500" MaxHeight="680"
+                    HorizontalAlignment="Center" VerticalAlignment="Center">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Spacing="12">
+                        <controls:ModalHeaderView Title="تعديل المصروف" CloseCommand="{Binding CloseEditExpenseCommand}"/>
+                        <TextBlock Text="{Binding EditExpenseTarget.Description}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                        <ComboBox Header="الفئة" ItemsSource="{Binding ExpenseCategoryOptions}"
+                                  SelectedItem="{Binding EditExpenseCategory, Mode=TwoWay}" IsEnabled="{Binding CanChangeExpenseEdit}"/>
+                        <TextBlock Text="{Binding EditExpenseCategoryNote}" TextWrapping="Wrap" Style="{StaticResource CaptionText}"
+                                   Foreground="{ThemeResource WarningTextBrush}" AutomationProperties.AutomationId="EditExpense_CategoryNote"
+                                   Visibility="{Binding EditExpenseCategoryNote, Converter={StaticResource NullToCollapsedConverter}}"/>
+                        <TextBox Header="المبلغ بالجنيه" InputScope="Number" Text="{Binding EditExpenseAmountText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                 IsEnabled="{Binding CanChangeExpenseEdit}"/>
+                        <TextBox Header="بيان المصروف" MaxLength="1000" Text="{Binding EditExpenseDescription, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                 IsEnabled="{Binding CanChangeExpenseEdit}"/>
+                        <TextBox Header="سبب التعديل (إلزامي)" MaxLength="500" Text="{Binding EditExpenseReason, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                 IsEnabled="{Binding CanChangeExpenseEdit}" TextWrapping="Wrap" AcceptsReturn="True"/>
+                        <TextBlock Text="{Binding EditExpenseError}" Foreground="{ThemeResource DangerBrush}" TextWrapping="Wrap"
+                                   Visibility="{Binding EditExpenseError, Converter={StaticResource NullToCollapsedConverter}}"/>
+                        <Button Content="حفظ التعديل" MinHeight="48" Style="{StaticResource CtaButtonStyle}"
+                                AutomationProperties.AutomationId="Expense_Edit_Save" Command="{Binding SubmitExpenseEditCommand}"/>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+        </Grid>
+
+        <Grid Background="{ThemeResource OverlayBrush}" Visibility="{Binding IsDeleteExpenseOpen, Converter={StaticResource BoolToVisibleConverter}}">
+            <Border Background="{ThemeResource CardBackgroundBrush}" CornerRadius="20" Padding="24" Width="500" MaxHeight="680"
+                    HorizontalAlignment="Center" VerticalAlignment="Center">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Spacing="12">
+                        <controls:ModalHeaderView Title="حذف المصروف نهائيًا" CloseCommand="{Binding CloseDeleteExpenseCommand}"/>
+                        <TextBlock TextWrapping="Wrap" FontWeight="SemiBold">
+                            <Run Text=""/><Run Text="{Binding DeleteExpenseTarget.Description}"/><Run Text=" — "/>
+                            <Run Text="{Binding DeleteExpenseTarget.AmountPiastres, Converter={StaticResource PiastresToDisplayConverter}}"/>
+                        </TextBlock>
+                        <TextBlock Text="اختر ما حدث للمبلغ. لا يمكن حذف مصروف خرج من الدرج ولم يعد." TextWrapping="Wrap" Style="{StaticResource MutedText}"/>
+                        <RadioButton GroupName="ExpenseDeleteDisposition" Content="المبلغ لم يخرج من الحساب أصلًا"
+                                     IsChecked="{Binding IsDeleteExpenseNotPaid, Mode=TwoWay}"/>
+                        <RadioButton GroupName="ExpenseDeleteDisposition" Content="المبلغ خرج ثم عاد كاملًا إلى الحساب"
+                                     IsChecked="{Binding IsDeleteExpenseCashReturned, Mode=TwoWay}"/>
+                        <TextBox Header="سبب الحذف (إلزامي)" MaxLength="500" Text="{Binding DeleteExpenseReason, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                 IsEnabled="{Binding CanEditOperation}" TextWrapping="Wrap" AcceptsReturn="True"/>
+                        <TextBlock Text="{Binding DeleteExpenseError}" Foreground="{ThemeResource DangerBrush}" TextWrapping="Wrap"
+                                   Visibility="{Binding DeleteExpenseError, Converter={StaticResource NullToCollapsedConverter}}"/>
+                        <Button Content="تأكيد الحذف النهائي" MinHeight="48" Style="{StaticResource CtaButtonStyle}"
+                                AutomationProperties.AutomationId="Expense_Delete_Confirm" Command="{Binding SubmitExpenseDeleteCommand}"/>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
         </Grid>
 
         <!-- ================= ADD EXPENSE MODAL ================= -->

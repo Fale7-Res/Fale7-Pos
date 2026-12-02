@@ -35,7 +35,7 @@ public sealed partial class CartPanelView : UserControl
     {
         // Reflow controls into explicit cells on short, scaled POS displays. Financial rows
         // remain separate; the cart's star row retains space instead of being squeezed to zero.
-        var compact = availableHeight < 520;
+        var compact = availableHeight < 1080;
         OrderTypeSegments.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
         CompactOrderTypeButton.Visibility = compact ? Visibility.Visible : Visibility.Collapsed;
         foreach (var child in FooterGrid.Children.OfType<TextBlock>())

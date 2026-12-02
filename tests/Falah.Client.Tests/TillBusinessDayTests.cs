@@ -102,6 +102,54 @@ public sealed class TillBusinessDayTests : IDisposable
         return (session, server);
     }
 
+    // Owner, 2026-12-02: each thing that keeps the day open has a button to the screen that resolves it.
+    [Fact]
+    public async Task What_keeps_the_day_open_has_a_button_to_its_screen_and_the_dialog_steps_aside()
+    {
+        var (session, _) = Station("pos", "shifts_open_own", "business_day_close");
+        var opened = new List<(string, string?)>();
+        session.NavigateToScreen = (key, intent) => { opened.Add((key, intent)); return true; };
+        var day = new TillBusinessDayViewModel(session);
+        await day.OpenCloseDayCommand.ExecuteAsync(null);
+
+        var row = Assert.Single(day.BlockerRows);          // the shift still open
+        Assert.True(row.HasAction);
+        day.ResolveBlockerCommand.Execute(row);
+
+        Assert.Equal(new (string, string?)[] { ("shifts", null) }, opened);
+        Assert.False(day.IsOpen);
+    }
+
+    [Fact]
+    public void A_pending_transfer_button_asks_the_till_itself_to_show_the_pending_transfers()
+    {
+        var (session, _) = Station("pos", "business_day_close");
+        var opened = new List<string>();
+        session.NavigateToScreen = (key, _) => { opened.Add(key); return true; };
+        var day = new TillBusinessDayViewModel(session);
+        var asked = new List<string>();
+        day.PendingRequested += intent => asked.Add(intent);
+
+        day.ResolveBlockerCommand.Execute(BlockerRow.For(new("PENDING_ELECTRONIC_PAYMENT", "order", "o1", "تحويل إنستاباي لسه ما اتأكدش")));
+
+        Assert.Equal(new[] { BlockerRow.PendingTransfers }, asked);
+        Assert.Empty(opened);                              // the till is the screen - nothing else opens
+    }
+
+    [Fact]
+    public async Task A_screen_that_cannot_be_opened_says_so_and_the_dialog_stays()
+    {
+        var (session, _) = Station("pos", "shifts_open_own", "business_day_close");
+        session.NavigateToScreen = (_, _) => false;
+        var day = new TillBusinessDayViewModel(session);
+        await day.OpenCloseDayCommand.ExecuteAsync(null);
+
+        day.ResolveBlockerCommand.Execute(Assert.Single(day.BlockerRows));
+
+        Assert.Contains("مش مسموحلك", day.Error);
+        Assert.True(day.IsOpen);
+    }
+
     [Fact]
     public async Task With_the_permission_the_till_closes_the_day_once_nothing_keeps_it_open_and_the_checklist_is_ticked()
     {

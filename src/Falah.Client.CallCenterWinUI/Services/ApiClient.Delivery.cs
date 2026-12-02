@@ -9,6 +9,11 @@ namespace Falah.Client.CallCenterWinUI.Services;
 /// them (owner request 2026-11-24). Same endpoints, same request ids; the server decides every permission.</summary>
 public sealed partial class ApiClient
 {
+    public Task<ApiResult<CallCenterShiftSummaryDto>> GetCallCenterShiftSummaryAsync(
+        string shiftId, string actorUserId, CancellationToken ct = default) =>
+        SendAsync<CallCenterShiftSummaryDto>(() => _http.GetAsync(
+            $"/api/orders/call-center-summary?shiftId={Uri.EscapeDataString(shiftId)}&actorUserId={Uri.EscapeDataString(actorUserId)}", ct), ct);
+
     /// <summary>A read: nothing on the server can have changed, so a failure says to try again, not to verify.</summary>
     private static async Task<ApiResult<T>> ReadAsync<T>(Func<Task<HttpResponseMessage>> send, CancellationToken ct)
     {

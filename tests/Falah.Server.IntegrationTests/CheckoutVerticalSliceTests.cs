@@ -64,6 +64,28 @@ public class CheckoutVerticalSliceTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Call_center_shift_summary_totals_only_this_operators_non_cancelled_orders()
+    {
+        foreach (var amount in new long[] { 10_000, 5_000 })
+        {
+            var request = await CashOrder($"summary-{Guid.NewGuid():N}", amount);
+            (await _client.PostAsJsonAsync("/api/orders/checkout", request)).EnsureSuccessStatusCode();
+        }
+
+        var response = await _client.GetAsync($"/api/orders/call-center-summary?shiftId={Uri.EscapeDataString(_shiftId)}&actorUserId={Uri.EscapeDataString(_cashierId)}");
+        response.EnsureSuccessStatusCode();
+        var summary = await response.Content.ReadFromJsonAsync<CallCenterShiftSummaryDto>();
+
+        Assert.NotNull(summary);
+        Assert.Equal(_shiftId, summary!.ShiftId);
+        Assert.Equal(2, summary.OrderCount);
+        Assert.Equal(0, summary.DeliveryOrderCount);
+        Assert.Equal(0, summary.PickupOrderCount);
+        Assert.Equal(0, summary.CancelledOrderCount);
+        Assert.Equal(15_000, summary.RegisteredOrderValuePiastres);
+    }
+
+    [Fact]
     public async Task Retrying_the_exact_same_checkout_request_sequentially_never_creates_a_second_order()
     {
         var requestId = $"req-{Guid.NewGuid():N}";

@@ -100,11 +100,9 @@ public class CustomerPaperTests
     }
 
     [Fact]
-    public void Kitchen_and_slips_carry_no_logo()
+    public void Kitchen_tickets_carry_no_logo()
     {
         var kitchen = PrintRules.ComposeKitchenTicket(PrintRoute.Charcoal, "فالح", "ord-1", "#0286", OrderType.Takeaway, Items, Now);
-        var expense = PrintRules.ComposeExpenseTicket(new ExpenseSlipInfo("فالح", null, "e1", Now, Money.FromEgp(300), "تشغيل", "ثلج", "أحمد", "الدرج", null));
         Assert.Empty(kitchen.Lines.OfType<TicketLogo>());
-        Assert.Empty(expense.Lines.OfType<TicketLogo>());
     }
 }

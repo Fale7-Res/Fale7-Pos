@@ -33,8 +33,6 @@ public class SlipPaperTests
     [Fact]
     public void Slips_open_with_the_internal_header()
     {
-        AssertInternalHeader(PrintRules.ComposeExpenseTicket(new ExpenseSlipInfo("فالح أبو العنبه", "ألذ سندوتش", "e1", Now,
-            Money.FromEgp(300), "تشغيل", "ثلج", "أحمد", "الدرج", null)), "مصروف");
         AssertInternalHeader(PrintRules.ComposeShiftCloseStatement(Statement()), "إغلاق وتسليم وردية");
         var totals = DriverStatementRules.Totals(Array.Empty<DriverStatementOrder>());
         AssertInternalHeader(PrintRules.ComposeDriverStatement("فالح أبو العنبه", "ألذ سندوتش", "محمود", new DateOnly(2026, 11, 17), null,

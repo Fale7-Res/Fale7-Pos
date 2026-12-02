@@ -15,11 +15,16 @@ public sealed partial class ShellView : UserControl
 
     private ShellViewModel? _viewModel;
     private readonly List<(string GroupKey, Button Button, IReadOnlyList<string> Screens)> _navButtons = new();
+    private Border? _queueBadge;
+    private readonly DispatcherTimer _queueRefreshTimer = new() { Interval = TimeSpan.FromSeconds(30) };
 
     public ShellView()
     {
         InitializeComponent();
         DataContextChanged += (_, _) => AttachViewModel();
+        _queueRefreshTimer.Tick += async (_, _) => { if (_viewModel is { } vm) await vm.RefreshQueueBadgeAsync(); };
+        Loaded += async (_, _) => { _queueRefreshTimer.Start(); if (_viewModel is { } vm) await vm.RefreshQueueBadgeAsync(); };
+        Unloaded += (_, _) => _queueRefreshTimer.Stop();
     }
 
     private void AttachViewModel()
@@ -34,6 +39,7 @@ public sealed partial class ShellView : UserControl
         _viewModel.PropertyChanged += OnViewModelPropertyChanged;
         ApplyCurrentPage();
         ApplySelectedItem();
+        _ = _viewModel.RefreshQueueBadgeAsync();
     }
 
     /// <summary>Builds the bar directly in C#, one button per permitted group. Permissions are fixed
@@ -63,6 +69,17 @@ public sealed partial class ShellView : UserControl
             FontSize = 14,
         });
         content.Children.Add(new TextBlock { Text = group.Label, FontSize = 13, VerticalAlignment = VerticalAlignment.Center });
+        if (group.Items.Any(i => i.Key == "delivery"))
+        {
+            _queueBadge = new Border
+            {
+                Background = (Brush)global::Microsoft.UI.Xaml.Application.Current.Resources["BrandPrimaryBrush"],
+                CornerRadius = new CornerRadius(9), Padding = new Thickness(6, 1, 6, 1),
+                VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Collapsed,
+                Child = new TextBlock { FontSize = 11, FontWeight = Microsoft.UI.Text.FontWeights.Bold },
+            };
+            content.Children.Add(_queueBadge);
+        }
 
         // A group holding several screens opens a menu; one holding a single screen goes straight
         // there. A chevron appears only where there is actually something to expand.
@@ -105,7 +122,20 @@ public sealed partial class ShellView : UserControl
             case nameof(ShellViewModel.SelectedItem):
                 ApplySelectedItem();
                 break;
+            case nameof(ShellViewModel.QueueBadgeText):
+            case nameof(ShellViewModel.QueueHasOverdue):
+                ApplyQueueBadge();
+                break;
         }
+    }
+
+    private void ApplyQueueBadge()
+    {
+        if (_queueBadge?.Child is not TextBlock text || _viewModel is null) return;
+        text.Text = _viewModel.QueueBadgeText;
+        _queueBadge.Visibility = string.IsNullOrEmpty(text.Text) ? Visibility.Collapsed : Visibility.Visible;
+        _queueBadge.Background = (Brush)global::Microsoft.UI.Xaml.Application.Current.Resources[
+            _viewModel.QueueHasOverdue ? "DangerBrush" : "BrandPrimaryBrush"];
     }
 
     /// <summary>Same manual content-swap pattern as MainWindow.xaml.cs's ApplyCurrentView - WinUI's

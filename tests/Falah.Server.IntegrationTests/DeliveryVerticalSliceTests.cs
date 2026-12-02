@@ -511,6 +511,21 @@ public class DeliveryVerticalSliceTests : IAsyncLifetime
         Assert.DoesNotContain("DriverDispatch", routes);   // the customer's receipt waits for the driver
     }
 
+    // Owner, 2026-12-02: the order-taking (prep) paper names the customer's phone.
+    [Fact]
+    public async Task The_order_taking_paper_of_a_delivery_carries_the_customers_phone()
+    {
+        var shiftId = await OpenShiftAsync();
+        var order = await CheckoutDeliveryOrderAsync(shiftId, 15000);        // the customer's phone is 01000000000
+
+        var job = await _factory.QueryAsync(db => db.PrintJobs.FirstAsync(j => j.OrderId == order.OrderId && (j.Route == "CallCenter" || j.Route == "Receipt")));
+        var content = await (await GetTicketContentAsync(job.Id)).Content.ReadFromJsonAsync<Falah.Application.Printing.ComposedTicketDto>();
+        var text = string.Join(" | ", content!.Lines.SelectMany(TicketDtoText.Of));
+
+        Assert.Contains("الهاتف", text);
+        Assert.Contains("01000000000", text);
+    }
+
     [Fact]
     public async Task At_pickup_the_driver_paper_is_the_one_new_paper_and_no_delivery_order_ticket_appears()
     {
@@ -556,6 +571,70 @@ public class DeliveryVerticalSliceTests : IAsyncLifetime
         Assert.Contains("01000000000", text);
         Assert.Contains("المطلوب تحصيله", text); // cash-on-delivery order
         Assert.DoesNotContain("إعادة إسناد", text); // the first dispatch is never marked
+    }
+
+    // ---- Owner, 2026-12-02: the driver's paper can be printed again ----
+
+    private Task<HttpResponseMessage> ReprintDriverPaperAsync(string orderId, bool isReprint = true) =>
+        _factory.PostAsSessionOfAsync(_client, _managerId, $"/api/orders/{orderId}/print-jobs", new Falah.Application.Printing.CreatePrintJobsRequest(
+            $"rp-{Guid.NewGuid():N}", orderId, "DriverDispatch", IsReprint: isReprint, ActorUserId: _managerId, IncludeKitchenRoutes: false, Reason: "السائق وقّع الورقة"));
+
+    [Fact]
+    public async Task The_drivers_paper_can_be_printed_again_and_carries_no_reprint_or_reassignment_mark()
+    {
+        var shiftId = await OpenShiftAsync();
+        var order = await CheckoutDeliveryOrderAsync(shiftId, 15000);
+        var deliveryId = await GetDeliveryIdForOrderAsync(order.OrderId);
+        await MarkReadyAsync(deliveryId);
+        (await AssignAsync(deliveryId, await CreateDriverAsync("سائق الإعادة"))).EnsureSuccessStatusCode();
+        var original = await _factory.QueryAsync(db => db.PrintJobs.SingleAsync(j => j.OrderId == order.OrderId && j.Route == "DriverDispatch"));
+
+        var response = await ReprintDriverPaperAsync(order.OrderId);
+        response.EnsureSuccessStatusCode();
+
+        var jobs = await _factory.QueryAsync(db => db.PrintJobs.Where(j => j.OrderId == order.OrderId && j.Route == "DriverDispatch").ToListAsync());
+        Assert.Equal(2, jobs.Count);
+        var reprint = Assert.Single(jobs, j => j.IsReprint);
+        var content = await (await GetTicketContentAsync(reprint.Id)).Content.ReadFromJsonAsync<Falah.Application.Printing.ComposedTicketDto>();
+        var text = string.Join("\n", content!.Lines.SelectMany(TicketDtoText.Of));
+        // Owner, 2026-12-02: the same paper - no «إعادة طباعة» on it (every other paper printed again says so at the top).
+        Assert.DoesNotContain("إعادة طباعة", text);
+        Assert.Contains("سائق الإعادة", text);
+        Assert.Contains("المطلوب تحصيله", text);
+        Assert.DoesNotContain("إعادة إسناد", text);   // printing it again is not assigning it again
+        // The first paper is the same as before: still not marked.
+        var first = string.Join("\n", (await (await GetTicketContentAsync(original.Id)).Content.ReadFromJsonAsync<Falah.Application.Printing.ComposedTicketDto>())!
+            .Lines.SelectMany(TicketDtoText.Of));
+        Assert.DoesNotContain("إعادة إسناد", first);
+        Assert.DoesNotContain("إعادة طباعة", first);
+    }
+
+    [Fact]
+    public async Task The_drivers_paper_cannot_be_printed_again_before_a_driver_has_the_order()
+    {
+        var shiftId = await OpenShiftAsync();
+        var order = await CheckoutDeliveryOrderAsync(shiftId, 15000);
+
+        var response = await ReprintDriverPaperAsync(order.OrderId);
+
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
+        Assert.Contains("مفيهوش سائق", await response.Content.ReadAsStringAsync());
+        Assert.Equal(0, await _factory.QueryAsync(db => db.PrintJobs.CountAsync(j => j.OrderId == order.OrderId && j.Route == "DriverDispatch")));
+    }
+
+    [Fact]
+    public async Task The_drivers_paper_is_not_a_first_print_that_can_be_asked_for()
+    {
+        var shiftId = await OpenShiftAsync();
+        var order = await CheckoutDeliveryOrderAsync(shiftId, 15000);
+        var deliveryId = await GetDeliveryIdForOrderAsync(order.OrderId);
+        await MarkReadyAsync(deliveryId);
+        (await AssignAsync(deliveryId, await CreateDriverAsync("سائق"))).EnsureSuccessStatusCode();
+
+        var response = await ReprintDriverPaperAsync(order.OrderId, isReprint: false);
+
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
+        Assert.Equal(1, await _factory.QueryAsync(db => db.PrintJobs.CountAsync(j => j.OrderId == order.OrderId && j.Route == "DriverDispatch")));
     }
 
     /// <summary>Paper redesign Amendment 2 (owner, 2026-11-17): the driver's paper is the delivery

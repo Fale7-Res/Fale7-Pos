@@ -17,7 +17,7 @@
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
             <StackPanel Spacing="4">
-                <TextBlock Text="الطلبات" Style="{StaticResource PageTitleText}"/>
+                <TextBlock Text="سجل الطلبات" Style="{StaticResource PageTitleText}"/>
                 <TextBlock Text="سجل الطلبات وتفاصيلها" Style="{StaticResource PageSubtitleText}"/>
             </StackPanel>
             <Button AutomationProperties.Name="تحديث" Grid.Column="1" MinHeight="44" VerticalAlignment="Center" Style="{StaticResource SecondaryButtonStyle}"

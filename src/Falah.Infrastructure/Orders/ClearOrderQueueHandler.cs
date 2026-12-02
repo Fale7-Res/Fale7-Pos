@@ -38,7 +38,7 @@ public sealed class ClearOrderQueueHandler
             ?? throw new InvalidOperationException("المستخدم غير موجود.");
         var actorPolicy = OrderMapper.ToActor(actor);
         if (!AuthorizationPolicy.HasPermission(actorPolicy, "pos") && !AuthorizationPolicy.HasPermission(actorPolicy, "delivery_manage"))
-            throw new DomainException("ليس لديك صلاحية ترحيل الطابور.");
+            throw new DomainException("ليس لديك صلاحية ترحيل قائمة الانتظار.");
 
         var kinds = new List<string>();
         if (request.Deliveries) kinds.Add("delivery");
@@ -54,7 +54,7 @@ public sealed class ClearOrderQueueHandler
             var label = kind == "delivery" ? "التوصيل" : "الاستلام من الفرع";
             _auditLog.Append(new AuditEvent(
                 AuditId(request.RequestId, kind), actor.Id, actor.Name, actor.Role,
-                $"ترحيل طابور {label}", OrderQueueQueryService.ClearCategory,
+                $"ترحيل قائمة الانتظار {label}", OrderQueueQueryService.ClearCategory,
                 $"اتشال من الواجهة {removed} طلب خلص، وفضل {kept} لسه شغال (الطلبات ما اتمسحتش)",
                 "normal", now, NewValue: $"{removed}|{kept}", OperationId: request.RequestId, ReferenceId: kind));
         }

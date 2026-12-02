@@ -1,4 +1,5 @@
-﻿using Falah.Client.CashierWinUI.Services;
+﻿using System.Collections.ObjectModel;
+using Falah.Client.CashierWinUI.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Falah.Application.CashDrawer;
@@ -252,7 +253,10 @@ public partial class CashierViewModel
 
     [ObservableProperty] private bool _isOrderLookupOpen;
     [ObservableProperty] private string _orderLookupNumber = "";
-    [ObservableProperty] private OrderDetailsDto? _orderLookupResult;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(CanReprintDriverPaper))] private OrderDetailsDto? _orderLookupResult;
+
+    /// <summary>Owner, 2026-12-02: a delivery order's driver paper can be printed again from here (the server says if no driver is assigned yet).</summary>
+    public bool CanReprintDriverPaper => string.Equals(OrderLookupResult?.OrderType, "delivery", StringComparison.OrdinalIgnoreCase);
     [ObservableProperty] private string? _orderLookupError;
     [ObservableProperty] private bool _isSearchingOrder;
     [ObservableProperty] private string? _reprintStatusMessage;
@@ -269,7 +273,18 @@ public partial class CashierViewModel
         OrderLookupResult = null;
         OrderLookupError = null;
         ReprintStatusMessage = null;
+        ClearOrderMatches();
         IsOrderLookupOpen = true;
+    }
+
+    /// <summary>Owner, 2026-12-02: opened from a close blocker or a treasury number - the order lookup with the pending transfers or the
+    /// awaiting pickups already loaded, so confirming, cancelling or collecting is one tap away.</summary>
+    public async Task ShowPendingAsync(string intent)
+    {
+        OpenOrderLookup();
+        if (!IsOrderLookupOpen) return;
+        if (intent == BlockerRow.PendingTransfers) await LoadPendingTransfersAsync();
+        else if (intent == BlockerRow.AwaitingPickups) await LoadAwaitingPickupsAsync();
     }
 
     [RelayCommand]
@@ -289,9 +304,61 @@ public partial class CashierViewModel
         OrderLookupError = null;
         OrderLookupResult = null;
         ReprintStatusMessage = null;
+        ClearOrderMatches();
         try
         {
-            var result = await _session.Api.LookupOrderByNumberAsync(OrderLookupNumber.Trim());
+            // Owner, 2026-12-02: the printed number restarts every shift, so «177» can be two orders (yesterday's transfer nobody confirmed
+            // and today's sale). When it is more than one, the cashier chooses - the newest is not always the one being looked for.
+            var typed = OrderLookupNumber.Trim();
+            var matches = await _session.Api.LookupOrderMatchesAsync(typed);
+            if (matches.Success && matches.Value is { Count: > 1 } many)
+            {
+                foreach (var m in many) OrderLookupMatches.Add(m);
+                OnPropertyChanged(nameof(HasOrderMatches));
+                OrderLookupError = $"فيه {many.Count} طلب بنفس الرقم ده. اختار الطلب اللي عايزه.";
+                return;
+            }
+            var result = await _session.Api.LookupOrderByNumberAsync(typed);
+            if (!result.Success || result.Value is null)
+            {
+                OrderLookupError = result.Error ?? "لم يتم العثور على الطلب.";
+                return;
+            }
+            OrderLookupResult = result.Value;
+        }
+        finally
+        {
+            IsSearchingOrder = false;
+        }
+    }
+
+    /// <summary>The orders one typed number can mean, when it is more than one.</summary>
+    public ObservableCollection<OrderMatchDto> OrderLookupMatches { get; } = new();
+    public bool HasOrderMatches => OrderLookupMatches.Count > 0;
+
+    private void ClearOrderMatches()
+    {
+        OrderLookupMatches.Clear();
+        OnPropertyChanged(nameof(HasOrderMatches));
+    }
+
+    [RelayCommand]
+    private Task OpenOrderMatchAsync(OrderMatchDto? match) => match is null ? Task.CompletedTask : OpenOrderByIdAsync(match.OrderId, match.OrderNumber);
+
+    /// <summary>Opens one order by its id - exact. The lists of pending transfers and awaiting pickups use this: they name an order, and
+    /// looking it up again by its printed number opened the newest order with that number, which could be another one.</summary>
+    private async Task OpenOrderByIdAsync(string orderId, string orderNumber)
+    {
+        if (_pendingReprint is not null || IsOperationBusy) return;
+        OrderLookupNumber = orderNumber;
+        IsSearchingOrder = true;
+        OrderLookupError = null;
+        OrderLookupResult = null;
+        ReprintStatusMessage = null;
+        ClearOrderMatches();
+        try
+        {
+            var result = await _session.Api.GetOrderAsync(orderId);
             if (!result.Success || result.Value is null)
             {
                 OrderLookupError = result.Error ?? "لم يتم العثور على الطلب.";
@@ -306,7 +373,12 @@ public partial class CashierViewModel
     }
 
     [RelayCommand]
-    private async Task ReprintOrderAsync()
+    private Task ReprintOrderAsync() => ReprintAsync("Receipt", "إعادة طباعة إيصال طلب");
+
+    [RelayCommand]
+    private Task ReprintDriverPaperAsync() => ReprintAsync("DriverDispatch", "إعادة طباعة ورقة السائق");
+
+    private async Task ReprintAsync(string route, string reason)
     {
         // Reprint deliberately mints a fresh RequestId per press (each press is a legitimate,
         // independent reprint - print jobs are never deduplicated against each other the way a
@@ -324,15 +396,15 @@ public partial class CashierViewModel
             if (_pendingReprint is null)
             {
                 string? error;
-                (approvalId, approverId, error) = await ReprintApproval.ResolveAsync(_session, ReprintManagerPin, "إعادة طباعة إيصال طلب");
+                (approvalId, approverId, error) = await ReprintApproval.ResolveAsync(_session, ReprintManagerPin, reason);
                 if (error is not null) { ReprintStatusMessage = error; return; }
             }
-            // Receipt only. Reprinting a customer's copy must not send the order to the kitchen
+            // One paper only: the customer's receipt or the driver's paper. Reprinting must not send the order to the kitchen
             // again - a second Charcoal/Grill ticket is an order to cook the food twice.
             var request = _pendingReprint ?? new CreatePrintJobsRequest(
-                RequestId: $"rp-{Guid.NewGuid():N}", OrderId: OrderLookupResult.Id, CustomerRoute: "Receipt",
+                RequestId: $"rp-{Guid.NewGuid():N}", OrderId: OrderLookupResult.Id, CustomerRoute: route,
                 IsReprint: true, ActorUserId: _session.CurrentUser!.Id, IncludeKitchenRoutes: false,
-                ManagerApprovalId: approvalId, ManagerApproverUserId: approverId);
+                Reason: reason, ManagerApprovalId: approvalId, ManagerApproverUserId: approverId);
             var wasUnresolved = _pendingReprint is not null;
             _pendingReprint = request; RefreshOperationState();
             var result = await _session.Api.CreatePrintJobsAsync(request.OrderId, request);

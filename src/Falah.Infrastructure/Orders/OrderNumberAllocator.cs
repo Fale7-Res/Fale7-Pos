@@ -31,9 +31,11 @@ internal static class OrderNumberAllocator
         if (result.Value is not int code || code < 0)
             throw new DomainException("الطلب ما اتسجلش علشان جهاز تاني بيسجّل طلب في نفس اللحظة. أعد المحاولة.");
 
-        var count = delivery
-            ? await db.Orders.CountAsync(o => o.BusinessDayId == businessDayId && o.OrderType == deliveryWire, ct)
-            : await db.Orders.CountAsync(o => o.ShiftId == shiftId && o.OrderType != deliveryWire, ct);
-        return OrderNumbering.Format(type, count + 1);
+        // The highest number already issued + 1 - not a count of rows: an unpaid pickup collected in a later shift moves into it keeping
+        // its number, and a count would reach that number again a few sales later (audit 2026-12-02).
+        var issued = delivery
+            ? await db.Orders.Where(o => o.BusinessDayId == businessDayId && o.OrderType == deliveryWire).Select(o => o.OrderNumber).ToListAsync(ct)
+            : await db.Orders.Where(o => o.ShiftId == shiftId && o.OrderType != deliveryWire).Select(o => o.OrderNumber).ToListAsync(ct);
+        return OrderNumbering.Format(type, issued.Select(OrderNumbering.NumberOf).DefaultIfEmpty(0).Max() + 1);
     }
 }

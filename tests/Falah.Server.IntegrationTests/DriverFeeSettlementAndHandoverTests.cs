@@ -546,7 +546,7 @@ public class DriverFeeSettlementAndHandoverTests : IAsyncLifetime
             return await db.SaveChangesAsync();
         });
         var original = await TicketTextAsync(job.Id);
-        foreach (var line in new[] { "توريدات السائقين", "عهدة متروكة في الدرج للوردية التالية", "المستلم" })
+        foreach (var line in new[] { "تسويات السائقين المستلمة في الوردية", "المستلم" })   // the redesigned paper (owner, 2026-12-01)
             Assert.Contains(original, l => l.Contains(line));
 
         // Later activity, then the reprint.

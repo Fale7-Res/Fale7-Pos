@@ -5,7 +5,7 @@
  <Border.Shadow><ThemeShadow/></Border.Shadow>
  <Grid>
   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-  <StackPanel Padding="14,10" Spacing="8" IsHitTestVisible="{Binding CanEditOperation}">
+  <StackPanel Padding="10,6" Spacing="4" IsHitTestVisible="{Binding CanEditOperation}">
    <!-- Owner 2026-11-17/18: one basket per customer being served. Tap a basket to work on it; + opens a
         new empty one; × closes an empty basket (an order is dropped with «إلغاء الطلب»). -->
    <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" HorizontalScrollMode="Enabled" VerticalScrollMode="Disabled">
@@ -65,11 +65,11 @@
         affordance the cashier already knows from delivery. -->
    <Button AutomationProperties.Name="{Binding PickupSummary}" Command="{Binding OpenPickupEditorCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Style="{StaticResource SecondaryButtonStyle}"
     Visibility="{Binding IsPickup, Converter={StaticResource BoolToVisibleConverter}}">
-    <TextBlock Text="{Binding PickupSummary}" TextWrapping="Wrap" FontSize="13" MaxLines="2"/>
+     <TextBlock Text="{Binding PickupSummary}" TextWrapping="NoWrap" FontSize="12" MaxLines="1"/>
    </Button>
    <Button AutomationProperties.Name="{Binding DeliverySummary}" Command="{Binding OpenDeliveryEditorCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Style="{StaticResource SecondaryButtonStyle}"
     Visibility="{Binding IsDelivery, Converter={StaticResource BoolToVisibleConverter}}">
-    <TextBlock Text="{Binding DeliverySummary}" TextWrapping="Wrap" FontSize="13" MaxLines="2"/>
+    <TextBlock Text="{Binding DeliverySummary}" TextWrapping="NoWrap" FontSize="12" MaxLines="1"/>
    </Button>
   </StackPanel>
   <Grid Grid.Row="1" IsHitTestVisible="{Binding CanEditOperation}">
@@ -82,23 +82,23 @@
     <ItemsControl ItemsSource="{Binding Cart}" Margin="14,0"><ItemsControl.ItemTemplate><DataTemplate>
      <!-- Owner 2026-11-23: two rows per item, so several items fit on a 1080p till. Row 1: name, line total, remove.
           Row 2: quantity, kitchen notes, unit price. Every touch target stays 44 px. -->
-     <Border BorderBrush="{ThemeResource CardBorderBrush}" BorderThickness="0,0,0,1" Padding="0,6">
-      <Grid ColumnSpacing="8" RowSpacing="2">
+     <Border BorderBrush="{ThemeResource CardBorderBrush}" BorderThickness="0,0,0,1" Padding="0,2">
+      <Grid ColumnSpacing="6" RowSpacing="0">
        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="44"/></Grid.ColumnDefinitions>
-       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
        <StackPanel Spacing="1" VerticalAlignment="Center">
-        <TextBlock Text="{Binding ProductName}" Style="{StaticResource CartItemNameText}" TextWrapping="Wrap"/>
+        <TextBlock Text="{Binding ProductName}" Style="{StaticResource CartItemNameText}" TextWrapping="NoWrap" MaxLines="1" TextTrimming="CharacterEllipsis"/>
         <TextBlock Text="{Binding VariantName}" FontSize="12" Foreground="{ThemeResource TextMutedBrush}" Visibility="{Binding VariantName, Converter={StaticResource NullToCollapsedConverter}}"/>
         <TextBlock Text="{Binding AppliedOfferName}" FontSize="12" Foreground="{ThemeResource BrandPrimaryBrush}" Visibility="{Binding AppliedOfferName, Converter={StaticResource NullToCollapsedConverter}}"/>
        </StackPanel>
        <TextBlock Grid.Column="1" Text="{Binding LineTotalDisplay}" FontSize="16" FontWeight="Bold" VerticalAlignment="Center" Foreground="{ThemeResource TextPrimaryBrush}"/>
-       <Button Grid.Column="2" Content="×" AutomationProperties.Name="حذف الصنف" Style="{StaticResource GhostButtonStyle}" MinHeight="44" MinWidth="44" Padding="0" FontSize="22" VerticalAlignment="Center"
+       <Button Grid.Column="2" Content="×" AutomationProperties.Name="حذف الصنف" Style="{StaticResource GhostButtonStyle}" MinHeight="34" MinWidth="36" Padding="0" FontSize="22" VerticalAlignment="Center"
         Command="{Binding ElementName=Root, Path=DataContext.RemoveLineCommand}" CommandParameter="{Binding}"/>
        <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-        <Button Content="+" AutomationProperties.Name="زيادة الكمية" Style="{StaticResource QuantityButtonStyle}" Command="{Binding ElementName=Root, Path=DataContext.IncreaseQuantityCommand}" CommandParameter="{Binding}"/>
-        <Button Content="{Binding Quantity}" MinWidth="44" MinHeight="44" Padding="4,0" FontSize="17" FontWeight="SemiBold" Style="{StaticResource GhostButtonStyle}" ToolTipService.ToolTip="اضغط لكتابة العدد" AutomationProperties.Name="كتابة العدد" Command="{Binding ElementName=Root, Path=DataContext.OpenQuantityPadCommand}" CommandParameter="{Binding}"/>
-        <Button Content="−" AutomationProperties.Name="تقليل الكمية" Style="{StaticResource QuantityButtonStyle}" Command="{Binding ElementName=Root, Path=DataContext.DecreaseQuantityCommand}" CommandParameter="{Binding}"/>
-        <Button Content="ملاحظات" AutomationProperties.Name="ملاحظات التحضير" Style="{StaticResource GhostButtonStyle}" FontSize="12" Padding="8,0" MinHeight="44" Margin="6,0,0,0">
+        <Button Content="+" AutomationProperties.Name="زيادة الكمية" Style="{StaticResource QuantityButtonStyle}" MinHeight="34" MinWidth="34" Command="{Binding ElementName=Root, Path=DataContext.IncreaseQuantityCommand}" CommandParameter="{Binding}"/>
+        <Button Content="{Binding Quantity}" MinWidth="36" MinHeight="34" Padding="4,0" FontSize="17" FontWeight="SemiBold" Style="{StaticResource GhostButtonStyle}" ToolTipService.ToolTip="اضغط لكتابة العدد" AutomationProperties.Name="كتابة العدد" Command="{Binding ElementName=Root, Path=DataContext.OpenQuantityPadCommand}" CommandParameter="{Binding}"/>
+        <Button Content="−" AutomationProperties.Name="تقليل الكمية" Style="{StaticResource QuantityButtonStyle}" MinHeight="34" MinWidth="34" Command="{Binding ElementName=Root, Path=DataContext.DecreaseQuantityCommand}" CommandParameter="{Binding}"/>
+        <Button Content="ملاحظات" AutomationProperties.Name="ملاحظات التحضير" Style="{StaticResource GhostButtonStyle}" FontSize="12" Padding="8,0" MinHeight="34" Margin="6,0,0,0">
          <Button.Flyout><Flyout><StackPanel Width="260" Spacing="8">
           <TextBox MaxLength="500" Header="ملاحظات للمطبخ" Text="{Binding Notes, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" TextWrapping="Wrap" AcceptsReturn="True"/>
           <Button Content="بدون بصل" Tag="بدون بصل" Click="OnNoteChipClicked" Style="{StaticResource SecondaryButtonStyle}"/>
@@ -107,7 +107,7 @@
         </Button>
        </StackPanel>
        <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding UnitPriceDisplay}" FontSize="11" VerticalAlignment="Center" Foreground="{ThemeResource TextMutedBrush}"/>
-       <TextBlock Grid.Row="2" Grid.ColumnSpan="3" Text="{Binding Notes}" TextWrapping="Wrap" FontSize="12" Foreground="{ThemeResource TextMutedBrush}" Visibility="{Binding Notes, Converter={StaticResource NullToCollapsedConverter}}"/>
+       <TextBlock Grid.Row="2" Grid.ColumnSpan="3" Text="{Binding Notes}" TextWrapping="Wrap" FontSize="11" MaxLines="1" Foreground="{ThemeResource TextMutedBrush}" Visibility="{Binding Notes, Converter={StaticResource NullToCollapsedConverter}}"/>
       </Grid>
      </Border>
     </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
@@ -150,23 +150,23 @@
                Margin="0,4,0,0" FontSize="12" TextAlignment="Center" TextWrapping="Wrap"
                Foreground="{ThemeResource TextMutedBrush}"
                Visibility="{Binding CheckoutBlockedReason, Converter={StaticResource NullToCollapsedConverter}}"/>
-    <Button x:Name="FooterCheckoutButton" Grid.Row="10" Grid.ColumnSpan="2" Margin="0,6,0,0" AutomationProperties.AutomationId="OpenCheckoutButton" Content="متابعة إلى الدفع  ←" MinHeight="52" Height="Auto" FontSize="18" Style="{StaticResource CtaButtonStyle}" HorizontalAlignment="Stretch" Command="{Binding OpenCheckoutCommand}" IsEnabled="{Binding CanOpenCheckout}"/>
-    <Grid x:Name="FooterActions" Grid.Row="11" Grid.ColumnSpan="2" ColumnSpacing="8" Margin="0,6,0,0">
+    <Grid x:Name="FooterActions" Grid.Row="10" Grid.ColumnSpan="2" ColumnSpacing="8" Margin="0,6,0,0">
      <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
      <Button x:Name="FooterCancelButton" Content="إلغاء الطلب" Style="{StaticResource GhostButtonStyle}" Foreground="{ThemeResource TextMutedBrush}" FontSize="13" MinHeight="44" HorizontalAlignment="Stretch" Command="{Binding RequestClearCartCommand}" IsEnabled="{Binding CanEditOperation}"/>
+     <Button x:Name="FooterCheckoutButton" Grid.Column="1" Content="متابعة إلى الدفع" MinHeight="48" FontSize="16" Style="{StaticResource CtaButtonStyle}" HorizontalAlignment="Stretch" Command="{Binding OpenCheckoutCommand}" IsEnabled="{Binding CanOpenCheckout}" AutomationProperties.AutomationId="OpenCheckoutButton"/>
      <!-- Confirms an expense or a drawer movement beside cancel. After a sale it says nothing (owner, 2026-11-27). -->
-     <TextBlock Grid.Column="1" Text="{Binding LastSaleNote}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"
+     <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Text="{Binding LastSaleNote}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"
                 TextAlignment="Left" TextWrapping="Wrap" Foreground="{ThemeResource BrandPrimaryBrush}"
                 AutomationProperties.AutomationId="Cart_LastSaleNote"
                 Visibility="{Binding LastSaleNote, Converter={StaticResource NullToCollapsedConverter}}"/>
      <!-- Owner, 2026-11-24: the drawer passed the safe-drop limit - a warning, the sale went through. -->
-     <InfoBar Grid.Row="1" Grid.ColumnSpan="2" IsOpen="True" IsClosable="False" Severity="Warning" Message="{Binding DrawerCashAlert}"
+     <InfoBar Grid.Row="2" Grid.ColumnSpan="2" IsOpen="True" IsClosable="False" Severity="Warning" Message="{Binding DrawerCashAlert}"
               AutomationProperties.AutomationId="Cart_DrawerCashAlert" AutomationProperties.Name="تحذير الدرج"
               Visibility="{Binding DrawerCashAlert, Converter={StaticResource NullToCollapsedConverter}}"/>
      <!-- Owner's trial 2026-11-25: no card after a sale; what is left to do on the order just registered (a transfer
           to confirm, a pickup paid at collection, tickets not queued) is said here until the next payment opens. -->
-     <InfoBar Grid.Row="2" Grid.ColumnSpan="2" IsOpen="True" IsClosable="False" Severity="Informational" Message="{Binding PostSaleNotice}"
+     <InfoBar Grid.Row="3" Grid.ColumnSpan="2" IsOpen="True" IsClosable="False" Severity="Informational" Message="{Binding PostSaleNotice}"
               AutomationProperties.AutomationId="Cart_PostSaleNotice" AutomationProperties.Name="تنبيه آخر طلب"
               Visibility="{Binding PostSaleNotice, Converter={StaticResource NullToCollapsedConverter}}"/>
     </Grid>

@@ -13,12 +13,20 @@ public partial class MainViewModel : ObservableObject
 {
     private readonly AppSession _session;
     private readonly DispatcherTimer _healthTimer;
+    private readonly DispatcherTimer _queueTimer;
+    private bool _queueRefreshing;
+    private string? _lastObservedShiftId;
+    private string? _pendingSummaryShiftId;
     private bool _stopped;
 
     [ObservableProperty] private object? _currentView;
     [ObservableProperty] private bool _isOnline = true;
     [ObservableProperty] private bool _isLoggedIn;
     [ObservableProperty] private bool _isCloseBlocked;
+    [ObservableProperty] private string _queueBadgeText = "";
+    [ObservableProperty] private bool _queueHasOverdue;
+    [ObservableProperty] private bool _isCallCenterSummaryOpen;
+    [ObservableProperty] private string _callCenterSummaryMessage = "";
 
     /// <summary>Which screen of the station is shown: "desk" (taking an order), "orders" (order history) or
     /// "delivery" (the dispatch board). Owner request 2026-11-24: the Call Center manages its deliveries too.</summary>
@@ -65,6 +73,9 @@ public partial class MainViewModel : ObservableObject
         _healthTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
         _healthTimer.Tick += async (_, _) => await CheckHealthNowAsync();
         _healthTimer.Start();
+        _queueTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(30) };
+        _queueTimer.Tick += async (_, _) => await RefreshQueueBadgeAsync();
+        _queueTimer.Start();
         _ = CheckHealthNowAsync();
     }
 
@@ -84,7 +95,49 @@ public partial class MainViewModel : ObservableObject
     {
         _stopped = true;
         _healthTimer.Stop();
+        _queueTimer.Stop();
         Header.Stop();
+    }
+
+    private async Task RefreshQueueBadgeAsync()
+    {
+        if (!IsLoggedIn || _queueRefreshing) return;
+        _queueRefreshing = true;
+        try
+        {
+            var priorShiftId = _lastObservedShiftId ?? _session.ShiftId;
+            var shiftOpen = await _session.RefreshCurrentShiftAsync();
+            var currentShiftId = _session.ShiftId;
+            if (CurrentView is CallCenterViewModel desk)
+            {
+                desk.IsShiftOpen = shiftOpen;
+                if (!shiftOpen) desk.ShiftError = "لا توجد وردية مفتوحة حاليا - لا يمكن تسجيل طلبات حتى يفتح الكاشير ورديته.";
+                else desk.ShiftError = null;
+            }
+            if (priorShiftId is not null && priorShiftId != currentShiftId) _pendingSummaryShiftId = priorShiftId;
+            if (currentShiftId is not null) _lastObservedShiftId = currentShiftId;
+            if (_pendingSummaryShiftId is { } closedShiftId && _session.CurrentUser is { } user)
+            {
+                var summary = await _session.Api.GetCallCenterShiftSummaryAsync(closedShiftId, user.Id);
+                if (summary.Success && summary.Value is { } s)
+                {
+                    CallCenterSummaryMessage = $"{s.OrderCount} طلب · توصيل {s.DeliveryOrderCount} · استلام {s.PickupOrderCount} · ملغي {s.CancelledOrderCount} · قيمة الطلبات المسجلة {CashInput.Display(s.RegisteredOrderValuePiastres)} ج (قبل المرتجعات والتسويات).";
+                    IsCallCenterSummaryOpen = true;
+                    _pendingSummaryShiftId = null;
+                    _lastObservedShiftId = currentShiftId;
+                }
+            }
+            if (!CanSeeDelivery) return;
+            var result = await _session.Api.GetOrderQueueAsync();
+            if (!result.Success || result.Value is null) return;
+            var rows = result.Value;
+            QueueBadgeText = rows.Count > 99 ? "99+" : rows.Count.ToString();
+            var now = DateTimeOffset.UtcNow;
+            QueueHasOverdue = rows.Any(q => now - q.CreatedAtUtc >= TimeSpan.FromMinutes(30)
+                && (q.OrderType == "delivery" && q.Stage is "new" or "preparing" or "ready" or "out"
+                    || q.OrderType == "pickup" && q.Stage is "new" or "preparing"));
+        }
+        finally { _queueRefreshing = false; }
     }
 
     /// <summary>Owner request 2026-11-27: the log says which screen the station was on when something failed.</summary>
@@ -127,6 +180,7 @@ public partial class MainViewModel : ObservableObject
         // back from disk here, and until it is retried the station cannot be locked.
         _session.DeliveryBoard.RefreshPermissions();   // whether a kept command blocks the station follows this user
         OnPropertyChanged(nameof(CanSeeDelivery));
+        _ = RefreshQueueBadgeAsync();
         Section = "desk";
         IsLoggedIn = true;
         if (_session.CurrentUser is { } user)
@@ -135,7 +189,11 @@ public partial class MainViewModel : ObservableObject
         CurrentView = vm;
         // async void (an event handler): anything that escaped InitializeAsync used to close the whole
         // call-center app at login. The desk stays open and the operator is told (audit 2026-11-18).
-        try { await vm.InitializeAsync(); }
+        try
+        {
+            await vm.InitializeAsync();
+            _lastObservedShiftId = _session.ShiftId;
+        }
         catch (Exception ex)
         {
             Falah.Client.Diagnostics.CrashLog.Write(System.IO.Path.Combine(Services.FileRetainedRequestStore.DataRoot(), "logs"),

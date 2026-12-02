@@ -4,6 +4,7 @@ using Falah.Client.CallCenterWinUI.Views;
 using Falah.Client.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
 
 namespace Falah.Client.CallCenterWinUI;
 
@@ -20,6 +21,7 @@ public partial class MainWindow : Window
         Services.ThemeService.Instance.Changed += OnThemeChanged;
         _viewModel = new MainViewModel();
         CloseNotice.DataContext = _viewModel;
+        CallCenterShiftSummaryBar.DataContext = _viewModel;
         AppWindow.Closing += (_, args) => args.Cancel = !_viewModel.TryClose();
         Closed += (_, _) =>
         {
@@ -86,6 +88,10 @@ public partial class MainWindow : Window
             case nameof(MainViewModel.CanSeeDelivery):
                 ApplyDeliveryTab();
                 break;
+            case nameof(MainViewModel.QueueBadgeText):
+            case nameof(MainViewModel.QueueHasOverdue):
+                ApplyQueueBadge();
+                break;
         }
     }
 
@@ -105,6 +111,17 @@ public partial class MainWindow : Window
         var shown = Sections.Items.Contains(DeliverySection);
         if (_viewModel.CanSeeDelivery && !shown) Sections.Items.Add(DeliverySection);
         else if (!_viewModel.CanSeeDelivery && shown) Sections.Items.Remove(DeliverySection);
+        ApplyQueueBadge();
+    }
+
+    private void ApplyQueueBadge()
+    {
+        DeliverySection.Text = string.IsNullOrEmpty(_viewModel.QueueBadgeText)
+            ? "قائمة الانتظار"
+            : $"قائمة الانتظار {_viewModel.QueueBadgeText}";
+        var key = _viewModel.QueueHasOverdue ? "DangerBrush" : "TextPrimaryBrush";
+        if (Microsoft.UI.Xaml.Application.Current.Resources.TryGetValue(key, out var brush) && brush is Brush found)
+            DeliverySection.Foreground = found;
     }
 
     /// <summary>The bar follows the view model (a lock returns to the order desk); a click on the bar asks the

@@ -66,6 +66,12 @@ public sealed class CancelUncollectedPickupHandler
         if (order.Status == cancelledWire) throw new DomainException("الطلب ملغى بالفعل.");
         if (!order.AwaitingCollection)
             throw new DomainException("الإلغاء ده لطلب استلام لسه ما اتدفعش بس. الطلب المدفوع يترد بالاسترجاع.");
+        // Review 2026-12-02: a prepaid pickup that was edited upwards also awaits collection, but it holds the customer's money.
+        // Cancelling it here would take it out of every figure while the cash stays in the drawer, with no refund.
+        var paidPiastres = Math.Max(0, order.AmountPaidPiastres - order.ChangeDuePiastres);
+        if (paidPiastres > 0)
+            throw new DomainException($"الطلب ده اتدفع منه {paidPiastres / 100m:0.##} ج قبل التعديل، فما ينفعش يتلغى كأنه ما اتدفعش. "
+                + "حصّل الباقي وسلّم الطلب، أو رجّع الأصناف لقيمة اللي اتدفع، أو استخدم الاسترجاع.");
         var openDayId = await BusinessDayGate.RequireOpenAsync(_db, ct);
         if (order.BusinessDayId is not null && order.BusinessDayId != openDayId)
             throw new DomainException("الطلب من يوم عمل مقفول؛ لا يمكن إلغاؤه بعد قفل اليوم.");

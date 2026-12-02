@@ -49,3 +49,12 @@ public sealed record OrderDetailsDto(
 }
 
 public sealed record OrderSplitPaymentDto(string Method, long AmountPiastres);
+
+/// <summary>
+/// Owner, 2026-12-02: one of the orders a typed number can mean. The printed number restarts every shift (and every day for delivery),
+/// so «177» can name two orders - yesterday's transfer nobody confirmed and today's sale. The till shows these to choose from instead of
+/// opening the newest one, which was never the one being looked for.
+/// </summary>
+public sealed record OrderMatchDto(
+    string OrderId, string OrderNumber, string OrderType, string Status, long TotalPiastres, string? CustomerName,
+    DateTimeOffset CreatedAtUtc, bool IsPaid, bool AwaitingCollection, string? ElectronicPaymentStatus);

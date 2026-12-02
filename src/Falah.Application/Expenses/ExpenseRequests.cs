@@ -17,8 +17,21 @@ public sealed record ExpenseDto(
     string ExpenseId, string Category, long AmountPiastres, string Description, string ShiftId,
     bool PaidFromDrawer, string PaymentAccountId, string CreatedByUserId, string BusinessDate, DateTimeOffset CreatedAtUtc);
 
-/// <summary>AUD-04: cancel an expense recorded by mistake, while its shift is still open. Nothing is deleted: a linked
-/// reversal (negative) is recorded and the account it was charged to is credited back.
+public sealed record EditExpenseRequest(
+    string RequestId, string ExpenseId, string Category, long AmountPiastres, string Description,
+    string Reason, string ActorUserId);
+
+public sealed record EditExpenseResult(ExpenseDto Expense, bool WasReplayed);
+
+public sealed record DeleteExpenseRequest(
+    string RequestId, string ExpenseId, string Reason, string CashDisposition, string ActorUserId);
+
+public sealed record DeleteExpenseResult(
+    string ExpenseId, long AmountPiastres, string PaymentAccountId, string CashDisposition, bool WasReplayed);
+
+/// <summary>AUD-04: cancel an expense recorded by mistake, while its shift is still open. The ordinary correction path
+/// keeps a linked reversal (negative) and credits the account it was charged to. A separate manager-only permanent
+/// delete is allowed only for an unpaid entry or one with a full recorded return, also while the shift is open.
 ///
 /// CashDisposition says what happened to the money, and is required, because it is what makes crediting the drawer
 /// true: "not_paid" (a posting error - the money never left) or "cash_returned" (it left and has physically come

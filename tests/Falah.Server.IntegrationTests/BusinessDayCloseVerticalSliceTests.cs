@@ -203,7 +203,8 @@ public class BusinessDayCloseVerticalSliceTests : IAsyncLifetime
         var response = await CloseBusinessDayAsync(dayId);
         Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
         var body = await response.Content.ReadFromJsonAsync<BlockedResponse>();
-        Assert.Contains(body!.blockers, b => b.Code == "OPEN_SHIFT");
+        // Owner, 2026-12-02: each blocker says WHICH one it is, so it can be found and resolved.
+        Assert.Contains(body!.blockers, b => b.Code == "OPEN_SHIFT" && b.Message.Contains("صباحية"));
     }
 
     [Fact]
@@ -256,7 +257,8 @@ public class BusinessDayCloseVerticalSliceTests : IAsyncLifetime
         var response = await CloseBusinessDayAsync(dayId);
         Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
         var body = await response.Content.ReadFromJsonAsync<BlockedResponse>();
-        Assert.Contains(body!.blockers, b => b.Code == "UNSETTLED_DRIVER_CUSTODY");
+        Assert.Contains(body!.blockers, b => b.Code == "UNSETTLED_DRIVER_CUSTODY"
+            && b.Message.Contains("سائق") && b.Message.Contains(order!.OrderNumber) && b.Message.Contains("100"));
     }
 
     [Fact]
@@ -274,6 +276,7 @@ public class BusinessDayCloseVerticalSliceTests : IAsyncLifetime
             AmountPaidPiastres: 15000, SplitPayments: null, WalletProvider: null,
             TableNumber: null, CustomerName: null, CustomerPhone: null, DeliveryAddress: null, DeliveryArea: null, BusinessDayId: null));
         checkout.EnsureSuccessStatusCode(); // left unconfirmed on purpose
+        var pendingOrder = await checkout.Content.ReadFromJsonAsync<CheckoutOrderResult>();
         // An unconfirmed InstaPay sale is a claim, not money - it never adds to the drawer's
         // expected cash, so the shift still closes clean against its unchanged 50000 opening float.
         (await CloseShiftAsync(shiftId, 50000)).EnsureSuccessStatusCode();
@@ -281,7 +284,8 @@ public class BusinessDayCloseVerticalSliceTests : IAsyncLifetime
         var response = await CloseBusinessDayAsync(dayId);
         Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
         var body = await response.Content.ReadFromJsonAsync<BlockedResponse>();
-        Assert.Contains(body!.blockers, b => b.Code == "PENDING_ELECTRONIC_PAYMENT");
+        Assert.Contains(body!.blockers, b => b.Code == "PENDING_ELECTRONIC_PAYMENT"
+            && b.Message.Contains(pendingOrder!.OrderNumber) && b.Message.Contains("150") && b.Message.Contains("إنستاباي"));
     }
 
     [Fact]

@@ -250,6 +250,20 @@ internal static class TicketLayout
             new TicketCell(VariantOf(item), StationVariant),
         }, TicketTextSize.Large, Boxed: true);
 
+    /// <summary>An order amendment is another row in the same preparation item grid. The signed
+    /// quantity shows direction and the item cell spells out the action, so kitchen staff can spot
+    /// additions/removals without a separate banner at the top or a second table.</summary>
+    internal static TicketElement AmendmentItemRow(Orders.AmendmentChange change)
+    {
+        var action = change.QuantityDelta > 0 ? "زيادة" : "إلغاء";
+        return new TicketRow(new[]
+        {
+            new TicketCell(Math.Abs(change.QuantityDelta).ToString(), StationQty, TicketAlign.Center, Bold: true),
+            new TicketCell($"{action}: {change.ProductName}", StationItem, Bold: true),
+            new TicketCell(string.IsNullOrWhiteSpace(change.VariantName) ? NoValue : change.VariantName!, StationVariant),
+        }, TicketTextSize.Large, Boxed: true);
+    }
+
     internal static string VariantOf(TicketItem item) =>
         string.IsNullOrWhiteSpace(item.VariantName) ? NoValue : item.VariantName!;
 

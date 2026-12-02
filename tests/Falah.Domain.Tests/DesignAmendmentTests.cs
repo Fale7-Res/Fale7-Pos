@@ -66,14 +66,39 @@ public class DesignAmendmentTests
     }
 
     [Fact]
-    public void Kitchen_and_delivery_item_tables_are_ruled_grids()
-    {
+    public void Kitchen_item_tables_are_ruled_grids() =>
         AssertBoxedItemGrid(PrintRules.ComposeKitchenTicket(PrintRoute.Charcoal, "فالح أبو العنبه", "o", "#0286", OrderType.Takeaway, Items, Now));
-        var delivery = PrintRules.ComposeDeliveryOrderTicket(Header(OrderType.Delivery), Items, Totals,
-            new DeliveryOrderTicketInfo("0100", null, Money.FromEgp(285), true));
-        Assert.Contains(delivery.Lines, e => IsBand(e, "الأصناف"));
-        Assert.Contains(delivery.Lines, e => IsBand(e, "الحساب"));
-        AssertBoxedItemGrid(delivery);
+
+    // Owner, 2026-12-02: the address is ONE line on every paper - the delivery service first, then the area and the rest - instead of
+    // «خدمة التوصيل» / «المنطقة» / «العنوان» on separate lines.
+    private static void AssertOneAddressLine(ComposedTicket paper, string expected)
+    {
+        var texts = paper.Lines.OfType<TicketText>().Select(t => t.Text).ToList();
+        Assert.Equal(expected, Assert.Single(texts, t => t.StartsWith("العنوان")));
+        Assert.DoesNotContain(texts, t => t.StartsWith("المنطقة") || t.StartsWith("خدمة التوصيل"));
+    }
+
+    [Fact]
+    public void The_call_center_paper_has_one_address_line_with_the_service_first()
+    {
+        var header = Header(OrderType.Delivery) with { DeliveryServiceName = "خدمة المطعم" };
+
+        AssertOneAddressLine(PrintRules.ComposeReceiptTicket(PrintRoute.CallCenter, header, Items, Totals), "العنوان: خدمة المطعم - المعادي، 15 شارع 9");
+    }
+
+    [Fact]
+    public void The_driver_paper_has_one_address_line_with_the_service_first()
+    {
+        var header = Header(OrderType.Delivery) with { DeliveryServiceName = "خدمة المطعم" };
+
+        AssertOneAddressLine(PrintRules.ComposeDriverDispatchTicket(header, Items, Totals, new DeliveryOrderTicketInfo("0100", null, Money.FromEgp(285), true),
+            "محمود", Now, false), "العنوان: خدمة المطعم - المعادي، 15 شارع 9");
+    }
+
+    [Fact]
+    public void A_delivery_customer_receipt_has_one_address_line_and_a_paper_without_a_service_needs_none()
+    {
+        AssertOneAddressLine(PrintRules.ComposeReceiptTicket(PrintRoute.Receipt, Header(OrderType.Delivery), Items, Totals), "العنوان: المعادي، 15 شارع 9");
     }
 
     [Fact]
@@ -86,7 +111,24 @@ public class DesignAmendmentTests
             Array.Empty<ShiftStatementExpense>(),
             new ShiftStatementCash(50_000, 40_000, 0, 0, 0, 0, 0, 90_000, 90_000, 0, 90_000, "الخزينة الرئيسية"),
             null, Array.Empty<string>()));
-        foreach (var title in new[] { "المبيعات", "طرق الدفع", "نقدية الدرج", "التسليم" })
+        foreach (var title in new[] { "ملخص المبيعات", "طرق الدفع والتحصيل", "حساب الإيراد والتسليم", "التسليم" })
             Assert.Contains(statement.Lines, e => IsBand(e, title));
+    }
+
+    [Fact]
+    public void Prep_tickets_show_a_drawn_order_type_icon_and_keep_the_text_label()
+    {
+        var header = Header(OrderType.Delivery) with
+        {
+            DeliveryArea = "المعادي", DeliveryAddress = "شارع 9",
+        };
+        var delivery = PrintRules.ComposeReceiptTicket(PrintRoute.CallCenter, header, Array.Empty<TicketItem>(), Totals);
+        var pickup = PrintRules.ComposeReceiptTicket(PrintRoute.CallCenter, header with { OrderType = OrderType.Pickup }, Array.Empty<TicketItem>(), Totals);
+
+        Assert.Contains(delivery.Lines.OfType<TicketOrderIcon>(), icon => icon.Kind == TicketOrderIconKind.Delivery);
+        Assert.Contains(pickup.Lines.OfType<TicketOrderIcon>(), icon => icon.Kind == TicketOrderIconKind.Pickup);
+        Assert.Contains(delivery.Lines, element => element is TicketRow row && row.Cells.Any(cell => cell.Text.Contains("دليفري")));
+        Assert.Contains(pickup.Lines, element => element is TicketRow row && row.Cells.Any(cell => cell.Text.Contains("استلام من المطعم")));
+        Assert.Contains(delivery.Lines.OfType<TicketText>(), line => line.Text.Contains("العنوان: المعادي، شارع 9"));
     }
 }

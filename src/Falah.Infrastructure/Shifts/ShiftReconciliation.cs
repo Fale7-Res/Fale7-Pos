@@ -50,11 +50,14 @@ public static class ShiftReconciliation
             .Include(o => o.Items).Include(o => o.Refunds)
             .Where(o => o.ShiftId == shiftId)
             .ToListAsync(ct);
+        await PaidPickupAccounting.ApplyBaselinesAsync(db, orderEntities, ct);
         var orders = orderEntities.Select(OrderMapper.ToDomain).ToList();
         // CashSalesFromOrders is net of each order's refunds and CashRefundsFromOrders is exactly those
         // refunds (same conditions, by design), so their sum is the gross cash taken - independent of
         // when, or in which shift, any of it was later handed back.
         var grossCashSales = OrderPaymentQueries.CashSalesFromOrders(orders) + OrderPaymentQueries.CashRefundsFromOrders(orders);
+        var paidPickupCollections = await PaidPickupAccounting.LoadAdjustmentsAsync(db, range: null, shiftId, ct);
+        grossCashSales += Money.FromPiastres(paidPickupCollections.Sum(r => r.Value.CashPiastres));
 
         // A void does not erase cash that this shift really collected. Its separate return
         // movement belongs to the shift that physically hands it back (possibly a later one).

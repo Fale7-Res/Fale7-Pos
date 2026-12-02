@@ -7,6 +7,10 @@ namespace Falah.Client.CashierWinUI.Services;
 /// logging in again, matching the reference app's own lock-screen-on-launch behavior.</summary>
 public sealed class AppSession
 {
+    /// <summary>Owner, 2026-12-02: how any screen opens another (and what to show on it) - set by the shell. False when this user has no such
+    /// screen, or an operation is still unresolved. The till's day dialog uses it for the buttons beside what keeps the day open.</summary>
+    public Func<string, string?, bool>? NavigateToScreen { get; set; }
+
     public ApiClient Api { get; }
     public AppSession(ApiClient? api = null) => Api = api ?? new(Environment.GetEnvironmentVariable("FALAH_SERVER_URL") ?? "http://localhost:5151");
     public ManagementRecovery Recovery { get; } = new();

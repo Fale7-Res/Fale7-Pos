@@ -200,7 +200,13 @@ public partial class DeliveryViewModel : ObservableObject
             }
         }
 
-        public bool IsSlow => DateTimeOffset.UtcNow - Delivery.CreatedAtUtc > TimeSpan.FromMinutes(45)
+        public bool IsElapsedWarning => DateTimeOffset.UtcNow - Delivery.CreatedAtUtc >= TimeSpan.FromMinutes(20)
+            && DateTimeOffset.UtcNow - Delivery.CreatedAtUtc < TimeSpan.FromMinutes(30);
+
+        public bool IsOverdue => DateTimeOffset.UtcNow - Delivery.CreatedAtUtc >= TimeSpan.FromMinutes(30);
+        public bool IsElapsedFresh => DateTimeOffset.UtcNow - Delivery.CreatedAtUtc < TimeSpan.FromMinutes(20);
+
+        public bool IsSlow => IsOverdue
             && Delivery.Status is "New" or "Ready" or "OutForDelivery";
     }
 
@@ -773,6 +779,7 @@ public partial class DeliveryViewModel : ObservableObject
     [RelayCommand]
     private async Task OpenDriverAccountAsync(DriverDto driver)
     {
+        IsDriversListOpen = false;
         if (!CanEditAction) return;
         AccountDriver = driver;
         DriverAccount = null;

@@ -1,4 +1,5 @@
 using Falah.Domain.Common;
+using Falah.Domain.Delivery;
 using Falah.Domain.Printing;
 using Xunit;
 
@@ -10,9 +11,9 @@ public class TicketLayoutTests
     [Fact]
     public void Slip_and_money_lines_fit_their_label()
     {
-        var slip = PrintRules.ComposeExpenseTicket(new ExpenseSlipInfo("فالح", null, "exp-1",
-            new DateTimeOffset(2026, 11, 17, 17, 42, 0, TimeSpan.Zero), Money.FromEgp(300), "مستلزمات تشغيل", "ثلج",
-            "أحمد", "درج الكاشير", null));
+        var slip = PrintRules.ComposeDriverStatement("فالح", null, "محمود", new DateOnly(2026, 11, 17), null,
+            Array.Empty<DriverStatementOrder>(), DriverStatementRules.Totals(Array.Empty<DriverStatementOrder>()), false, "المدير",
+            new DateTimeOffset(2026, 11, 17, 17, 42, 0, TimeSpan.Zero));
 
         var labelValueRows = slip.Lines.OfType<TicketRow>().Where(r => r.Cells.Count == 2).ToList();
         Assert.NotEmpty(labelValueRows);

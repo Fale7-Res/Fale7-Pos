@@ -31,7 +31,7 @@ public partial class DeliveryViewModel
     public int QueueClearInProgressCount => QueueClearChosen().Count(q => !IsFinished(q));
     public bool HasQueueClearWarning => QueueClearInProgressCount > 0;
     public string QueueClearSummary => $"هيتشال من الواجهة {QueueClearFinishedCount} طلب خلص. الطلبات ما بتتمسحش، وبتفضل في التقارير وحساب السائق.";
-    public string QueueClearWarning => $"تنبيه: {QueueClearInProgressCount} طلب لسه ما خلصش (بيتحضّر أو جاهز أو مع السائق أو مستني العميل). هيفضلوا في الطابور، وكل واحد يتشال لوحده أول ما يخلص.";
+    public string QueueClearWarning => $"تنبيه: {QueueClearInProgressCount} طلب لسه ما خلصش (بيتحضّر أو جاهز أو مع السائق أو مستني العميل). هيفضلوا في قائمة الانتظار، وكل واحد يتشال لوحده أول ما يخلص.";
 
     partial void OnIsQueueClearOpenChanged(bool value) => OnPropertyChanged(nameof(CanAutoRefresh));
     partial void OnQueueClearDeliveriesChanged(bool value) => NotifyQueueClear();
@@ -72,7 +72,7 @@ public partial class DeliveryViewModel
         {
             var result = await _session.Api.ClearOrderQueueAsync(new ClearOrderQueueRequest(
                 _queueClearRequestId!, QueueClearDeliveries, QueueClearPickups, _session.CurrentUser!.Id));
-            if (!result.Success || result.Value is null) { QueueClearError = result.Error ?? "تعذر ترحيل الطابور."; return; }
+            if (!result.Success || result.Value is null) { QueueClearError = result.Error ?? "تعذر ترحيل قائمة الانتظار."; return; }
             ActionNote = $"اتشال من الواجهة {result.Value.Removed} طلب خلص"
                 + (result.Value.Kept > 0 ? $"، وفضل {result.Value.Kept} لسه شغال." : ".");
             IsQueueClearOpen = false;

@@ -290,7 +290,7 @@ public class ConfirmElectronicPaymentTests : IAsyncLifetime
 
         var waiting = await _client.GetFromJsonAsync<List<PendingTransferDto>>("/api/orders/pending-transfers");
         Assert.Equal(new[] { first.OrderId, second.OrderId }, waiting!.Select(w => w.OrderId));
-        Assert.Equal(new long[] { 15000, 9000 }, waiting.Select(w => w.AmountPiastres));
+        Assert.Equal(new long[] { 15000, 9000 }, waiting!.Select(w => w.AmountPiastres));
         Assert.All(waiting, w => Assert.Equal("instapay", w.Method));
 
         (await _client.PostAsJsonAsync("/api/orders/confirm-electronic-payment", new ConfirmElectronicPaymentRequest(first.OrderId, _cashierId)))

@@ -18,10 +18,14 @@ namespace Falah.Client.CashierWinUI.ViewModels;
 public partial class ControlCenterViewModel : ObservableObject
 {
     private readonly AppSession _session;
+    private readonly Func<string, string?, bool>? _navigate;
 
-    public ControlCenterViewModel(AppSession session)
+    /// <param name="navigate">Opens a screen (and what to show on it); false when this user cannot open it. Owner, 2026-12-02: the
+    /// blockers each carry a button to the screen that resolves them.</param>
+    public ControlCenterViewModel(AppSession session, Func<string, string?, bool>? navigate = null)
     {
         _session = session;
+        _navigate = navigate;
         session.TrackManagementOwner(this);
         CashCount = new CashCountViewModel(session);
         if (_safeDropRequest.Value is { } recovered)
@@ -47,6 +51,16 @@ public partial class ControlCenterViewModel : ObservableObject
     }
 
     public ObservableCollection<CloseBlockerDto> Blockers { get; } = new();
+    public ObservableCollection<BlockerRow> BlockerRows { get; } = new();
+
+    [RelayCommand]
+    private void ResolveBlocker(BlockerRow? row)
+    {
+        if (row is not { NavKey: { } key }) return;
+        ActionError = null;
+        if (_navigate is null || !_navigate(key, row.Intent))
+            ActionError = BlockerRow.CannotOpen;
+    }
     public ObservableCollection<ChecklistItemStatusDto> Checklist { get; } = new();
     public ObservableCollection<ControlExceptionDto> Exceptions { get; } = new();
 
@@ -117,8 +131,9 @@ public partial class ControlCenterViewModel : ObservableObject
             var blockers = await _session.Api.GetCloseBlockersAsync(day.Value.Id);
             if (!blockers.Success || blockers.Value is null) { LoadError = blockers.Error ?? "تعذر تحميل موانع الإغلاق."; return; }
             Blockers.Clear();
+            BlockerRows.Clear();
             if (blockers.Success && blockers.Value is not null)
-                foreach (var b in blockers.Value) Blockers.Add(b);
+                foreach (var b in blockers.Value) { Blockers.Add(b); BlockerRows.Add(BlockerRow.For(b)); }
 
             var checklist = await _session.Api.GetChecklistAsync(day.Value.Id);
             if (!checklist.Success || checklist.Value is null) { LoadError = checklist.Error ?? "تعذر تحميل قائمة الإغلاق."; return; }

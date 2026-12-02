@@ -18,6 +18,15 @@ public static class OrderReadProjection
             : (await db.DeliveryEvents.AsNoTracking().Where(e => deliveryIds.Contains(e.OrderId) && e.Type == AmendDeliveryOrderHandler.EventType)
                 .Select(e => new { e.OrderId, e.CreatedAtUtc }).ToListAsync(ct))
                 .GroupBy(e => e.OrderId).ToDictionary(g => g.Key, g => g.Max(e => e.CreatedAtUtc));
+        var pickupIds = orders.Where(o => o.OrderType == "pickup").Select(o => o.Id).ToList();
+        if (pickupIds.Count > 0)
+        {
+            var pickupAmendments = await db.AuditEvents.AsNoTracking()
+                .Where(a => pickupIds.Contains(a.ReferenceId!) && a.Id.StartsWith("audit-amend-"))
+                .Select(a => new { OrderId = a.ReferenceId!, a.TimestampUtc }).ToListAsync(ct);
+            foreach (var group in pickupAmendments.GroupBy(a => a.OrderId))
+                amended[group.Key] = group.Max(a => a.TimestampUtc);
+        }
         return orders.Select(o => OrderMapper.ToDto(o) with {
             AmendedAtUtc = amended.TryGetValue(o.Id, out var at) ? at : null,
             CustomerFundsCollected = o.IsPaid || o.OrderType == "delivery" && o.PaymentMethod == "cash"

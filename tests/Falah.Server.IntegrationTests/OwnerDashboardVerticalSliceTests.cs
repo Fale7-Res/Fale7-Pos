@@ -224,9 +224,8 @@ public class OwnerDashboardVerticalSliceTests : IAsyncLifetime
         Assert.Null(dashboard!.Health.LastCompletedBackupAtUtc);
         Assert.Null(dashboard.Health.LastBackupAgeHours);
         // Every print route is listed even when it has never run, so a silent printer is visible -
-        // six now that DeliveryOrder and DriverDispatch exist alongside Receipt/CallCenter/
-        // Charcoal/Grill.
-        Assert.Equal(6, dashboard.Health.PrintRoutes.Count);
+        // five: DriverDispatch beside Receipt/CallCenter/Charcoal/Grill (the delivery order paper is no longer printed).
+        Assert.Equal(5, dashboard.Health.PrintRoutes.Count);
         Assert.All(dashboard.Health.PrintRoutes, r => Assert.Null(r.LastSuccessAtUtc));
     }
 }

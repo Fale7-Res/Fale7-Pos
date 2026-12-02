@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Falah.Application.Approvals;
+using Falah.Application.Delivery;
 using Falah.Application.Orders;
 using Falah.Client.Ordering;
 using Falah.Client.CashierWinUI.Services;
@@ -30,6 +31,8 @@ public partial class DeliveryViewModel
     private AmendDeliveryOrderRequest? _pendingEdit;
 
     public bool IsEditOpen => EditTarget is not null;
+    public bool IsPickupEdit => EditTarget?.Order.OrderType == "pickup";
+    public bool IsPaidPickupEdit => IsPickupEdit && EditTarget?.Order.PaymentState == "paid";
     public bool EditAsksForPin => !_session.HasPermission("delivery_edit") && PendingEdit is null;
     public string EditTitle => EditTarget is { } t ? $"تعديل الأوردر {t.OrderNumber} - {t.CustomerDisplay}" : "";
     /// <summary>An edit was sent and its answer never came back: the draft stays as it was sent.</summary>
@@ -39,6 +42,7 @@ public partial class DeliveryViewModel
     partial void OnEditTargetChanged(QueueCard? value)
     {
         OnPropertyChanged(nameof(IsEditOpen)); OnPropertyChanged(nameof(EditTitle)); OnPropertyChanged(nameof(EditAsksForPin));
+        OnPropertyChanged(nameof(IsPickupEdit)); OnPropertyChanged(nameof(IsPaidPickupEdit));
         OnPropertyChanged(nameof(CanAutoRefresh));
     }
 
@@ -57,7 +61,14 @@ public partial class DeliveryViewModel
             if (!order.Success || order.Value is null) { ActionError = order.Error ?? "تعذر فتح الأوردر."; return; }
             var menu = await _session.Api.GetMenuAsync();
             if (!menu.Success || menu.Value is null) { ActionError = menu.Error ?? "تعذر تحميل المنيو."; return; }
-            EditDraft = OrderEditDraft.From(order.Value, menu.Value);
+            IReadOnlyList<DeliveryServiceDto>? services = null;
+            if (order.Value.OrderType == "delivery")
+            {
+                var serviceResult = await _session.Api.GetActiveDeliveryServicesAsync();
+                if (!serviceResult.Success || serviceResult.Value is null) { ActionError = serviceResult.Error ?? "تعذر تحميل خدمات التوصيل."; return; }
+                services = serviceResult.Value;
+            }
+            EditDraft = OrderEditDraft.From(order.Value, menu.Value, services);
             EditManagerPin = "";
             EditError = null;
             PendingEdit = null;
@@ -77,7 +88,7 @@ public partial class DeliveryViewModel
         PendingEdit = null;
         if (!unresolved) return;
         await LoadAsync();
-        ActionNote = "ما وصلش رد على التعديل. بص على الأوردر في الطابور: لو مكتوب عليه «معدّل» بالحساب الجديد يبقى اتحفظ.";
+        ActionNote = "ما وصلش رد على التعديل. بص على الأوردر في قائمة الانتظار: لو مكتوب عليه «معدّل» بالحساب الجديد يبقى اتحفظ.";
     }
 
     [RelayCommand]
@@ -120,7 +131,8 @@ public partial class DeliveryViewModel
                     (approvalId, approverId) = (approval.Value.ApprovalId, approval.Value.ApproverUserId);
                 }
                 request = new AmendDeliveryOrderRequest($"amend-{Guid.NewGuid():N}", card.OrderId, draft.ToItems(),
-                    _session.CurrentUser!.Id, approvalId, approverId, "Receipt");
+                    _session.CurrentUser!.Id, approvalId, approverId, "Receipt",
+                    IsPickupEdit ? null : draft.ToAddressUpdate(), IsPickupEdit ? null : draft.DeliveryServiceId);
             }
             var r = await _session.Api.AmendDeliveryOrderAsync(request);
             if (!r.Success || r.Value is null)
@@ -133,8 +145,12 @@ public partial class DeliveryViewModel
                 return;
             }
             PendingEdit = null;
-            ActionNote = $"اتعدّل الأوردر {r.Value.OrderNumber} - الحساب الجديد {CashInput.Display(r.Value.TotalPiastres)} ج"
-                + (r.Value.PrintJobsQueued ? "." : " - ورقة التعديل ما اتبعتتش للطباعة، ابعتها من البحث عن طلب.");
+            ActionNote = r.Value.AddressOnly
+                ? $"اتعدّل عنوان الأوردر {r.Value.OrderNumber} من غير تغيير الأصناف أو الحساب."
+                : !r.Value.PrintJobsQueued && r.Value.DeliveryServiceChanged
+                    ? $"اتعدلت بيانات التوصيل للأوردر {r.Value.OrderNumber}؛ إجمالي الطلب الجديد {CashInput.Display(r.Value.TotalPiastres)} ج."
+                : $"اتعدّل الأوردر {r.Value.OrderNumber} - الحساب الجديد {CashInput.Display(r.Value.TotalPiastres)} ج"
+                    + (r.Value.PrintJobsQueued ? "." : " - ورقة التعديل ما اتبعتتش للطباعة، ابعتها من البحث عن طلب.");
             EditTarget = null;
             EditDraft = null;
             EditManagerPin = "";

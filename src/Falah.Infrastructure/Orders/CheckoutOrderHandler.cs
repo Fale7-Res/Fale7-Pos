@@ -306,8 +306,8 @@ public sealed class CheckoutOrderHandler
                 // taken (the station's own customer copy - the call center's prep slip) and the
                 // customer's full receipt when the driver collects it (DriverDispatch). The separate
                 // DeliveryOrder ticket that used to be queued here came out beside the prep slip, so
-                // two papers printed at once; it is no longer queued. The route and its composer stay,
-                // so an older job already on record can still be printed or reprinted.
+                // two papers printed at once; it is no longer queued. Owner, 2026-12-02: the paper is gone entirely - its
+                // composer too; a job of that route an older version left behind fails with «لم تعد تُطبع» and shows in the print screen's attention list.
             }
 
             // Stock leaves the kitchen the moment the order is made, independent of whether the

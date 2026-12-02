@@ -36,6 +36,8 @@ public partial class DeliveryViewModel
         public bool HasAddress => AddressDisplay.Length > 0;
         public string AmountDisplay => CashInput.Display(Order.TotalPiastres) + " ج";
         public string StageLabel => Order.StageLabel;
+        public string? DeliveryServiceName => Order.DeliveryServiceName;
+        public bool HasDeliveryServiceName => !string.IsNullOrWhiteSpace(DeliveryServiceName);
         public string PaymentLabel => Order.PaymentState switch
         {
             "cash_on_delivery" => "كاش مع السائق",
@@ -64,12 +66,30 @@ public partial class DeliveryViewModel
         {
             get
             {
+                if (!IsStillInProgress) return "";
                 var elapsed = DateTimeOffset.UtcNow - Order.CreatedAtUtc;
                 if (elapsed < TimeSpan.Zero) return "";
                 var minutes = (int)elapsed.TotalMinutes;
                 return minutes < 60 ? $"{minutes} د" : $"{minutes / 60} س {minutes % 60} د";
             }
         }
+
+        private bool IsStillInProgress => IsDelivery
+            ? Order.Stage is "new" or "preparing" or "ready" or "out"
+            : Order.Stage is "new" or "preparing";
+
+        public bool IsElapsedWarning
+        {
+            get
+            {
+                if (!IsStillInProgress) return false;
+                var elapsed = DateTimeOffset.UtcNow - Order.CreatedAtUtc;
+                return elapsed >= TimeSpan.FromMinutes(20) && elapsed < TimeSpan.FromMinutes(30);
+            }
+        }
+
+        public bool IsOverdue => IsStillInProgress && DateTimeOffset.UtcNow - Order.CreatedAtUtc >= TimeSpan.FromMinutes(30);
+        public bool IsElapsedFresh => IsStillInProgress && DateTimeOffset.UtcNow - Order.CreatedAtUtc < TimeSpan.FromMinutes(20);
     }
 
     /// <summary>A stage column of the queue, in the order of an order's life.</summary>
@@ -94,28 +114,58 @@ public partial class DeliveryViewModel
 
     public ObservableCollection<QueueStage> DeliveryStages { get; } = new();
     public ObservableCollection<QueueStage> PickupStages { get; } = new();
+    public ObservableCollection<QueueStage> QueueColumns { get; } = new();
     [ObservableProperty] private string? _queueSummary;
     public bool HasNoPickups => !IsLoading && LoadError is null && PickupStages.Count == 0;
+
+    private IReadOnlyList<QueueOrderDto> _queueAll = Array.Empty<QueueOrderDto>();
+
+    /// <summary>Owner, 2026-12-02: narrows the cards to the orders matching what was typed (number, name, phone, address, driver).</summary>
+    [ObservableProperty] private string _queueSearch = "";
+    partial void OnQueueSearchChanged(string value) => BuildQueue();
 
     private async Task LoadQueueAsync()
     {
         var queue = await _session.Api.GetOrderQueueAsync();
-        if (!queue.Success || queue.Value is null) { LoadError = queue.Error ?? "تعذر تحميل طابور الطلبات."; return; }
+        if (!queue.Success || queue.Value is null) { LoadError = queue.Error ?? "تعذر تحميل قائمة الانتظار."; return; }
+        _queueAll = queue.Value;
+        BuildQueue();
+    }
+
+    private void BuildQueue()
+    {
+        var rows = Falah.Client.Ordering.QueueSearch.Filter(_queueAll, QueueSearch);
         var boardById = Board.ToDictionary(r => r.DeliveryId, r => r.Delivery);
 
-        Fill(DeliveryStages, DeliveryStageOrder, queue.Value.Where(q => q.OrderType == "delivery")
+        Fill(DeliveryStages, DeliveryStageOrder, rows.Where(q => q.OrderType == "delivery")
             .Select(q => new QueueCard
             {
                 Order = q, Delivery = q.DeliveryId is { } id ? boardById.GetValueOrDefault(id) : null,
                 CanReassign = CanDispatch && q.Stage == "out" && q.DriverId is not null && q.DeliveryId is not null,
             }));
-        Fill(PickupStages, PickupStageOrder, queue.Value.Where(q => q.OrderType == "pickup").Select(q => new QueueCard { Order = q }));
+        Fill(PickupStages, PickupStageOrder, rows.Where(q => q.OrderType == "pickup").Select(q => new QueueCard { Order = q }));
 
-        var deliveries = queue.Value.Count(q => q.OrderType == "delivery");
-        var pickups = queue.Value.Count(q => q.OrderType == "pickup" && q.Stage != "completed");
-        var refunds = queue.Value.Count(q => q.NeedsRefund);
-        QueueSummary = $"{deliveries} توصيل · {pickups} استلام مفتوح" + (refunds > 0 ? $" · {refunds} محتاج مرتجع" : "");
+        QueueColumns.Clear();
+        var activeDeliveries = DeliveryStages.SelectMany(s => s.Cards).ToList();
+        AddColumn("new", "جديد", activeDeliveries.Where(c => c.Order.Stage is "new" or "preparing"));
+        AddColumn("ready", "جاهز", activeDeliveries.Where(c => c.Order.Stage == "ready"));
+        AddColumn("out", "في الطريق", activeDeliveries.Where(c => c.Order.Stage == "out"));
+        AddColumn("delivered", "اتسلّم / التسوية والمرتجعات", activeDeliveries.Where(c => c.Order.Stage is "delivered" or "failed" or "returned"));
+        AddColumn("pickup", "الاستلام من المطعم", PickupStages.SelectMany(s => s.Cards));
+
+        var deliveries = _queueAll.Count(q => q.OrderType == "delivery");
+        var pickups = _queueAll.Count(q => q.OrderType == "pickup" && q.Stage != "completed");
+        var refunds = _queueAll.Count(q => q.NeedsRefund);
+        QueueSummary = $"{deliveries} توصيل · {pickups} استلام مفتوح" + (refunds > 0 ? $" · {refunds} محتاج مرتجع" : "")
+            + (string.IsNullOrWhiteSpace(QueueSearch) ? "" : $" · نتائج البحث: {rows.Count}");
         OnPropertyChanged(nameof(HasNoPickups));
+    }
+
+    private void AddColumn(string key, string title, IEnumerable<QueueCard> cards)
+    {
+        var column = new QueueStage { Key = key, Title = title };
+        foreach (var card in cards) column.Cards.Add(card);
+        QueueColumns.Add(column);
     }
 
     private static void Fill(ObservableCollection<QueueStage> target, (string Key, string Title)[] order, IEnumerable<QueueCard> cards)

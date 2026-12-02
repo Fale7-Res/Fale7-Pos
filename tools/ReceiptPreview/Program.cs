@@ -45,10 +45,10 @@ var receipt = PrintRules.ComposeReceiptTicket(PrintRoute.Receipt, takeaway, item
 Save("01-receipt", receipt, expectQr: false);
 Save("01b-receipt-reprint", PrintRules.MarkAsReprint(receipt, at.AddMinutes(38), "مدير المحل"), expectQr: false);
 Save("02-callcenter", PrintRules.ComposeReceiptTicket(PrintRoute.CallCenter, delivery, items, deliveryTotals), expectQr: false);
+var pickupPrep = delivery with { OrderId = "o-3", OrderNumber = "#0288", OrderType = OrderType.Pickup, DeliveryArea = null, DeliveryAddress = null };
+Save("02b-callcenter-pickup", PrintRules.ComposeReceiptTicket(PrintRoute.CallCenter, pickupPrep, items, deliveryTotals), expectQr: false);
 Save("03-charcoal", PrintRules.ComposeKitchenTicket(PrintRoute.Charcoal, brand, "o-1", "#0286", OrderType.Takeaway, items, at), expectQr: false);
 Save("04-grill", PrintRules.ComposeKitchenTicket(PrintRoute.Grill, brand, "o-1", "#0286", OrderType.Takeaway, items, at), expectQr: false);
-Save("05-delivery-order", PrintRules.ComposeDeliveryOrderTicket(delivery, items, deliveryTotals,
-    new DeliveryOrderTicketInfo("01000000000", "الجرس بايظ - كلم العميل لما توصل", Money.FromEgp(690), true)), expectQr: false);
 Save("06-driver-dispatch", PrintRules.ComposeDriverDispatchTicket(delivery, items, deliveryTotals,
     new DeliveryOrderTicketInfo("01000000000", "الجرس بايظ - كلم العميل لما توصل", Money.FromEgp(690), true),
     "محمود السواق", at.AddMinutes(20), false), expectQr: true);
@@ -73,18 +73,14 @@ var opened = at.AddHours(-6);
 Save("09-shift-close", PrintRules.ComposeShiftCloseStatement(new ShiftCloseStatement(
     ShiftCloseStatement.KindName, 1, brand, tagline, "shift-abcdef123456", "A7F3C1", "مسائية", new DateOnly(2026, 11, 17),
     opened, at, "أحمد محمد", "منى علي", null,
-    new ShiftStatementSales(42, 1_250_000, 15_000, 10_000, 0, 1_225_000, 9_500, 1_215_500, 900_000, 315_500, 0, 0, 0, 0, 1_215_500, 3),
+    new ShiftStatementSales(42, 2_000_000, 0, 0, 0, 2_000_000, 0, 2_000_000, 2_000_000, 0, 0, 0, 0, 0, 2_000_000, 3),
     new[]
     {
-        new ShiftStatementExpense("مستلزمات تشغيل", "ثلج وفحم", 30_000, true, "درج الكاشير", "أحمد محمد", opened.AddHours(1)),
-        new ShiftStatementExpense("صيانة سريعة", "تصليح شواية", 50_000, false, "الخزينة الرئيسية", "المدير", opened.AddHours(3)),
+        new ShiftStatementExpense("مستلزمات تشغيل", "ثلج وفحم", 1_000_000, true, "درج الكاشير", "أحمد محمد", opened.AddHours(1)),
     },
-    new ShiftStatementCash(100_000, 900_000, 0, 9_500, 30_000, 0, 0, 960_500, 958_000, -2_500, 958_000, "الخزينة الرئيسية"),
+    new ShiftStatementCash(100_000, 2_000_000, 0, 0, 1_000_000, 0, 0, 1_100_000, 1_095_000, -5_000, 1_095_000, "الخزينة الرئيسية"),
     "فرق بسبب باقي عميل لم يُستلم",
     new[] { "تحويلات إلكترونية بانتظار التأكيد: 1 (" + TicketFormat.Code("#0281") + ")" })), expectQr: false);
-
-Save("10-expense", PrintRules.ComposeExpenseTicket(new ExpenseSlipInfo(brand, tagline, "exp-77c1", at, Money.FromEgp(300),
-    "مستلزمات تشغيل", "ثلج وفحم للشواية", "أحمد محمد", "درج الكاشير", "اعتماد: مدير المحل")), expectQr: false);
 
 Console.WriteLine($"\npreviews written to {output}");
 

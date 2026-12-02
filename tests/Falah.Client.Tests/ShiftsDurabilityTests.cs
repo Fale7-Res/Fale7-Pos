@@ -53,6 +53,7 @@ public sealed class ShiftsDurabilityTests : IDisposable
                 return Json("""{"shiftId":"sh-1","expectedCashPiastres":100000,"actualCashPiastres":100000,"differencePiastres":0,"requiresManagerApproval":false}""");
             if (path == "/api/shifts/current")
                 return shiftIsOpen ? Json(OpenShift) : Json("""{"error":"لا توجد وردية مفتوحة"}""", HttpStatusCode.NotFound);
+            if (path == "/api/shifts/handover-receivers") return Json("""[{"userId":"mgr","name":"Ø§Ù„Ù…Ø¯ÙŠØ±"}]""");
             if (path == "/api/settings") return Json("""{"defaultOpeningCashPiastres":100000}""");
             if (path == "/api/treasury/balance") return Json("""{"accountId":"tre-main","balancePiastres":500000}""");
             return Json("[]");
@@ -105,6 +106,7 @@ public sealed class ShiftsDurabilityTests : IDisposable
         before.OpenCloseShiftModalCommand.Execute(null);
         before.CloseShiftActualCashText = "1000";
         await before.PrepareCloseShiftCommand.ExecuteAsync(null);
+        before.SelectedHandoverReceiver = Assert.Single(before.HandoverReceivers);
         await before.ConfirmCloseShiftCommand.ExecuteAsync(null);
         Assert.Single(sent);
 

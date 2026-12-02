@@ -150,16 +150,25 @@
                         <TextBlock Text="موانع إغلاق اليوم" Style="{StaticResource SectionTitleText}"/>
 
                         <StackPanel Spacing="8" Visibility="{Binding HasBlockers, Converter={StaticResource BoolToVisibleConverter}}">
-                            <ItemsControl ItemsSource="{Binding Blockers}">
+                            <ItemsControl ItemsSource="{Binding BlockerRows}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
                                         <Border Background="{ThemeResource DangerBackgroundBrush}" CornerRadius="10"
                                                 Padding="12,10" Margin="0,0,0,6">
-                                            <StackPanel Spacing="2">
-                                                <TextBlock Text="{Binding Message}" Style="{StaticResource TableCellText}"
-                                                           Foreground="{ThemeResource DangerBrush}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                            <Grid ColumnSpacing="12">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
                                                 <!-- The machine code (OPEN_SHIFT, CHECKLIST_INCOMPLETE...) is not shown: the Arabic message says it (2026-11-07). -->
-                                            </StackPanel>
+                                                <TextBlock Text="{Binding Message}" Style="{StaticResource TableCellText}" VerticalAlignment="Center"
+                                                           Foreground="{ThemeResource DangerBrush}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                                <!-- Owner, 2026-12-02: the button opens the screen that resolves this one. -->
+                                                <Button Grid.Column="1" Content="{Binding ActionLabel}" MinHeight="40" Style="{StaticResource SecondaryButtonStyle}"
+                                                        Visibility="{Binding HasAction, Converter={StaticResource BoolToVisibleConverter}}"
+                                                        AutomationProperties.Name="{Binding ActionLabel}"
+                                                        Command="{Binding ElementName=Root, Path=DataContext.ResolveBlockerCommand}" CommandParameter="{Binding}"/>
+                                            </Grid>
                                         </Border>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>

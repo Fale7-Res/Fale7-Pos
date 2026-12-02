@@ -45,15 +45,6 @@ public class OperationalPaperTests
     public void Kitchen_tickets_open_with_the_internal_header() =>
         AssertInternalHeader(PrintRules.ComposeKitchenTicket(PrintRoute.Charcoal, "فالح أبو العنبه", "o", "#0286", OrderType.Takeaway, Items, Now), "الفحم", prep: true);
 
-    [Fact]
-    public void The_delivery_order_opens_with_the_internal_header()
-    {
-        var header = new ReceiptHeader("o", "فالح أبو العنبه", null!, "", "#0286", Now, "منى", OrderType.Delivery, null, "عميل", "شارع 9", "المعادي");
-        var totals = new ReceiptTotals(Money.FromEgp(245), Money.Zero, Money.Zero, null, Money.Zero, Money.Zero, Money.FromEgp(245), Money.Zero, Money.Zero, PaymentMethod.Cash);
-        AssertInternalHeader(PrintRules.ComposeDeliveryOrderTicket(header, Items, totals,
-            new DeliveryOrderTicketInfo("0100", null, Money.FromEgp(245), true)), "أوردر دليفري");
-    }
-
     // The driver dispatch paper is no longer an internal paper: Amendment 2 made it the delivery
     // customer's receipt. Its layout and the reassignment marker are pinned in DeliveryPapersTests.
 

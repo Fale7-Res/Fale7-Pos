@@ -108,6 +108,14 @@ offers, queue «ترحيل», full addresses, number pad, waste at estimated cos
 `docs/GO_LIVE_ACCEPTANCE_20261114.md` §2 and the §4 owner decisions. SQL/DPAPI capability depends on the execution
 account: owner-account passes do not establish sandbox-account access. Preserve the evidence limits.
 
+Working tree after RC `6bb150c` (2026-12-02, **uncommitted**, no new migration): close-out audit and fixes - paid-pickup
+accounting across every report, named close-day blockers with action buttons, order-number allocation, pickup search/edit,
+retired papers (expense, shift-open, delivery order), driver-paper reprint, queue search. Full run on this tree
+(scratchpad copy): integration 1248/1248 (2 h 37 m), domain 679/679, client 642/642. Four owner questions (three decided on 2026-12-02: leave as is) are in
+`docs/ASSESSMENT.md` and `state.json` (EDIT-CLOSED-SHIFT, PAID-PICKUP-DELETE, EDITED-PICKUP-ITEMS, CLOSE-PAPER-REVENUE).
+Settings "opening float" must be 0 on the restaurant PC. A live-UI smoke pass (till, Control Center, Treasury, queue) ran
+against a scratch database, not `Falah`.
+
 ## Documentation navigation
 
 Start with the root `README.md` to find the active references. Update the existing reference that

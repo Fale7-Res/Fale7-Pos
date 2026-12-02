@@ -43,7 +43,62 @@ public sealed class PendingTransfersListTests
 
         await vm.OpenPendingTransferCommand.ExecuteAsync(row);
         Assert.Equal("#0130", vm.OrderLookupNumber);
-        Assert.Single(lookedUp);
+        // Owner, 2026-12-02: by the order's id - looking it up again by its printed number opens the newest order with that number.
+        Assert.Equal("/api/orders/o1", Assert.Single(lookedUp));
+    }
+
+    private static AppSession Session(Func<HttpRequestMessage, Task<HttpResponseMessage>> send) =>
+        new(new ApiClient(new HttpClient(new Handler(send)) { BaseAddress = new Uri("http://test") }))
+        { CurrentUser = new UserSummaryDto("cashier", "كاشير", "cashier", new[] { "pos" }), ShiftId = "shift" };
+
+    private const string Match1 = """{"orderId":"old","orderNumber":"#177","orderType":"takeaway","status":"completed","totalPiastres":4500,"customerName":null,"createdAtUtc":"2026-12-01T20:00:00+00:00","isPaid":false,"awaitingCollection":false,"electronicPaymentStatus":"pending"}""";
+    private const string Match2 = """{"orderId":"new","orderNumber":"#177","orderType":"takeaway","status":"completed","totalPiastres":9000,"customerName":null,"createdAtUtc":"2026-12-02T10:00:00+00:00","isPaid":true,"awaitingCollection":false,"electronicPaymentStatus":null}""";
+
+    [Fact]
+    public async Task A_number_two_orders_share_offers_a_choice_and_the_chosen_one_opens_by_its_id()
+    {
+        var requested = new List<string>();
+        var vm = Session(r =>
+        {
+            var path = r.RequestUri!.PathAndQuery;
+            requested.Add(path);
+            if (path.StartsWith("/api/orders/lookup-matches")) return Task.FromResult(Json($"[{Match2},{Match1}]"));
+            if (path == "/api/orders/old") return Task.FromResult(Json("""{"id":"old","orderNumber":"#177","items":[]}"""));
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound));
+        }).GetCashier(new());
+        vm.OrderLookupNumber = "177";
+
+        await vm.SearchOrderCommand.ExecuteAsync(null);
+
+        Assert.Null(vm.OrderLookupResult);                      // nothing is opened until one is chosen
+        Assert.Equal(new[] { "new", "old" }, vm.OrderLookupMatches.Select(m => m.OrderId));
+        Assert.True(vm.HasOrderMatches);
+        Assert.Contains("2 طلب", vm.OrderLookupError);
+        Assert.DoesNotContain(requested, p => p.StartsWith("/api/orders/lookup?"));
+
+        await vm.OpenOrderMatchCommand.ExecuteAsync(vm.OrderLookupMatches[1]);   // yesterday's transfer, not the newest
+
+        Assert.Equal("old", vm.OrderLookupResult!.Id);
+        Assert.False(vm.HasOrderMatches);
+        Assert.Null(vm.OrderLookupError);
+    }
+
+    [Fact]
+    public async Task A_number_only_one_order_has_opens_straight_away()
+    {
+        var vm = Session(r =>
+        {
+            var path = r.RequestUri!.PathAndQuery;
+            if (path.StartsWith("/api/orders/lookup-matches")) return Task.FromResult(Json($"[{Match2}]"));
+            if (path.StartsWith("/api/orders/lookup?")) return Task.FromResult(Json("""{"id":"new","orderNumber":"#177","items":[]}"""));
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound));
+        }).GetCashier(new());
+        vm.OrderLookupNumber = "177";
+
+        await vm.SearchOrderCommand.ExecuteAsync(null);
+
+        Assert.Equal("new", vm.OrderLookupResult!.Id);
+        Assert.False(vm.HasOrderMatches);
     }
 
     [Fact]

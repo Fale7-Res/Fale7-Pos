@@ -14,7 +14,7 @@ public sealed record TicketCellDto(string Text, int WidthPercent, string Align =
 /// these types and fails at runtime, on a printer, rather than at compile time. A flat record
 /// simply works, on both sides, with no serializer setup at all.
 ///
-/// Kind is one of: "text", "row", "rule", "cut". Fields not meaningful for a Kind are left at their
+/// Kind is one of: "text", "row", "rule", "cut", "qr", "logo", "order-icon". Fields not meaningful for a Kind are left at their
 /// defaults - a "cut" carries nothing but its Kind.
 /// </summary>
 public sealed record TicketElementDto(
@@ -30,6 +30,7 @@ public sealed record TicketElementDto(
     bool Inverted = false,
     bool Boxed = false,
     bool Continuation = false,
-    bool FitStart = false);
+    bool FitStart = false,
+    string? Icon = null);
 
 public sealed record ComposedTicketDto(string Route, string OrderId, string OrderNumber, IReadOnlyList<TicketElementDto> Lines);

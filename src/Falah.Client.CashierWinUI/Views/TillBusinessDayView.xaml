@@ -21,10 +21,21 @@
                         <StackPanel Spacing="12" Visibility="{Binding IsCloseMode, Converter={StaticResource BoolToVisibleConverter}}">
                             <StackPanel Spacing="6" Visibility="{Binding HasBlockers, Converter={StaticResource BoolToVisibleConverter}}">
                                 <TextBlock Text="لازم تخلّص دول الأول:" Style="{StaticResource BodyText}" FontWeight="Bold" Foreground="{ThemeResource DangerBrush}"/>
-                                <ItemsControl ItemsSource="{Binding Blockers}" AutomationProperties.AutomationId="TillDay_Blockers">
+                                <ItemsControl ItemsSource="{Binding BlockerRows}" AutomationProperties.AutomationId="TillDay_Blockers">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <TextBlock Text="{Binding Message}" Style="{StaticResource BodyText}" TextWrapping="Wrap" Margin="0,2"/>
+                                            <Grid ColumnSpacing="10" Margin="0,2">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Text="{Binding Message}" Style="{StaticResource BodyText}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                                                <!-- Owner, 2026-12-02: opens the screen that resolves this one. -->
+                                                <Button Grid.Column="1" Content="{Binding ActionLabel}" MinHeight="40" Style="{StaticResource SecondaryButtonStyle}"
+                                                        Visibility="{Binding HasAction, Converter={StaticResource BoolToVisibleConverter}}"
+                                                        AutomationProperties.Name="{Binding ActionLabel}"
+                                                        Command="{Binding ElementName=Root, Path=DataContext.ResolveBlockerCommand}" CommandParameter="{Binding}"/>
+                                            </Grid>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>

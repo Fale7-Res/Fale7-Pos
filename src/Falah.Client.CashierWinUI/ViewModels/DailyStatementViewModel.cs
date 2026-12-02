@@ -107,39 +107,8 @@ public partial class DailyStatementViewModel : ObservableObject
 
     private bool _reloadRequested;
 
-    // ---- Reprinting an expense voucher ----
-
+    // The outcome of an expense action on this screen (the cancellation below reports here). There is no expense voucher to print.
     [ObservableProperty] private string? _reprintMessage;
-    [ObservableProperty] private bool _isReprinting;
-    /// <summary>SEC-0030: shown when this user may not reprint alone; a manager types their PIN.</summary>
-    [ObservableProperty] private string _reprintManagerPin = "";
-    public bool ReprintNeedsApproval => ReprintApproval.IsNeeded(_session);
-
-    /// <summary>Queues this expense's voucher again, marked as a reprint. The expense itself - its
-    /// amount, its account and the money it already moved - is untouched.</summary>
-    [RelayCommand]
-    private async Task ReprintExpenseAsync(DailyExpenseLineDto? line)
-    {
-        if (line is null || IsReprinting) return;
-        IsReprinting = true;
-        ReprintMessage = null;
-        try
-        {
-            const string reason = "إعادة طباعة إيصال مصروف";
-            var (approvalId, approverId, error) = await ReprintApproval.ResolveAsync(_session, ReprintManagerPin, reason);
-            if (error is not null) { ReprintMessage = error; return; }
-            var result = await _session.Api.ReprintDocumentAsync(new ReprintDocumentRequest(
-                $"rp-{Guid.NewGuid():N}", "Expense", line.Id, _session.CurrentUser!.Id, reason, approvalId, approverId));
-            if (result.Success) ReprintManagerPin = "";
-            ReprintMessage = result.Success
-                ? "تم إرسال إيصال المصروف للطباعة؛ لم يتم تأكيد خروج الورقة."
-                : result.Error ?? "تعذر إرسال أمر إعادة الطباعة.";
-        }
-        finally
-        {
-            IsReprinting = false;
-        }
-    }
 
     // ---- Cancelling a mistaken expense (AUD-04) ----
 

@@ -1,5 +1,7 @@
 using System.Collections.ObjectModel;
+using System.Text.Json;
 using CommunityToolkit.Mvvm.ComponentModel;
+using Falah.Application.Delivery;
 using Falah.Application.Menu;
 using Falah.Application.Orders;
 
@@ -12,7 +14,9 @@ public sealed partial class EditLine : ObservableObject
     public string? VariantId { get; init; }
     public required string Name { get; init; }
     public string? VariantName { get; init; }
-    public string? Notes { get; init; }
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasNotes))]
+    private string? _notes;
     public long UnitPricePiastres { get; init; }
     /// <summary>Review 2026-11-28: the offer or gift the line was sold under - sent back, so the line keeps its price.</summary>
     public string? PriceRuleId { get; init; }
@@ -43,14 +47,29 @@ public sealed partial class OrderEditDraft : ObservableObject
     private readonly IReadOnlyList<MenuChoice> _menu;
     private readonly string _original;
 
-    private OrderEditDraft(IEnumerable<EditLine> lines, IReadOnlyList<MenuChoice> menu)
+    private OrderEditDraft(IEnumerable<EditLine> lines, IReadOnlyList<MenuChoice> menu, OrderDetailsDto order,
+        IReadOnlyList<DeliveryServiceDto>? services)
     {
         foreach (var line in lines) Track(line);
         _menu = menu;
+        DeliveryArea = order.DeliveryArea ?? "";
+        DeliveryStreet = order.DeliveryStreet ?? "";
+        DeliveryBuilding = order.DeliveryBuilding ?? "";
+        DeliveryFloor = order.DeliveryFloor ?? "";
+        DeliveryApartment = order.DeliveryApartment ?? "";
+        DeliveryLandmark = order.DeliveryLandmark ?? "";
+        DeliveryNotes = order.DeliveryNotes ?? "";
+        OriginalDeliveryServiceId = order.DeliveryServiceId;
+        DeliveryServiceId = order.DeliveryServiceId;
+        foreach (var service in services ?? Array.Empty<DeliveryServiceDto>()) DeliveryServices.Add(service);
+        if (!string.IsNullOrWhiteSpace(order.DeliveryServiceId) && DeliveryServices.All(s => s.Id != order.DeliveryServiceId))
+            DeliveryServices.Add(new DeliveryServiceDto(order.DeliveryServiceId, order.DeliveryServiceName ?? "خدمة سابقة",
+                order.DeliveryFeePiastres, false, "", order.CreatedAtUtc));
+        OriginalDeliveryFeePiastres = order.DeliveryFeePiastres;
         _original = Signature();
     }
 
-    public static OrderEditDraft From(OrderDetailsDto order, MenuResponse menu)
+    public static OrderEditDraft From(OrderDetailsDto order, MenuResponse menu, IReadOnlyList<DeliveryServiceDto>? services = null)
     {
         var choices = menu.Categories.SelectMany(c => c.Products).Where(p => p.IsAvailable)
             .SelectMany(p => p.Variants.Count > 0
@@ -66,13 +85,37 @@ public sealed partial class OrderEditDraft : ObservableObject
                 : choices.FirstOrDefault(c => c.ProductId == i.ProductId && c.VariantId == i.VariantId)?.PricePiastres ?? i.UnitPricePiastres,
             Quantity = i.Quantity,
         });
-        return new OrderEditDraft(lines, choices);
+        return new OrderEditDraft(lines, choices, order, services);
     }
 
     public ObservableCollection<EditLine> Lines { get; } = new();
     public ObservableCollection<MenuChoice> Results { get; } = new();
+    public ObservableCollection<DeliveryServiceDto> DeliveryServices { get; } = new();
+
+    public string? OriginalDeliveryServiceId { get; }
+    public long OriginalDeliveryFeePiastres { get; }
+    public long SelectedDeliveryFeePiastres
+    {
+        get
+        {
+            if (DeliveryServiceId == OriginalDeliveryServiceId) return OriginalDeliveryFeePiastres;
+            var selected = DeliveryServices.FirstOrDefault(s => s.Id == DeliveryServiceId);
+            return selected is null ? OriginalDeliveryFeePiastres : selected.FeePiastres ?? 0;
+        }
+    }
+    public string DeliveryFeeDisplay => $"{SelectedDeliveryFeePiastres / 100m:0.##} ج";
 
     [ObservableProperty] private string _search = "";
+
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsChanged))] private string _deliveryArea = "";
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsChanged))] private string _deliveryStreet = "";
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsChanged))] private string _deliveryBuilding = "";
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsChanged))] private string _deliveryFloor = "";
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsChanged))] private string _deliveryApartment = "";
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsChanged))] private string _deliveryLandmark = "";
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsChanged))] private string _deliveryNotes = "";
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsChanged), nameof(SelectedDeliveryFeePiastres), nameof(DeliveryFeeDisplay))]
+    private string? _deliveryServiceId;
 
     partial void OnSearchChanged(string value)
     {
@@ -97,7 +140,7 @@ public sealed partial class OrderEditDraft : ObservableObject
         {
             ProductId = choice.ProductId, VariantId = choice.VariantId,
             Name = dash > 0 ? choice.Display[..dash] : choice.Display, VariantName = dash > 0 ? choice.Display[(dash + 3)..] : null,
-            UnitPricePiastres = choice.PricePiastres, Quantity = 1,
+            UnitPricePiastres = choice.PricePiastres, Quantity = 1, Notes = null,
         });
         Changed();
     }
@@ -120,6 +163,10 @@ public sealed partial class OrderEditDraft : ObservableObject
     public IReadOnlyList<CheckoutItemRequest> ToItems() =>
         Lines.Select(l => new CheckoutItemRequest(l.ProductId, l.VariantId, l.Quantity, l.PriceRuleId, l.Notes)).ToList();
 
+    public DeliveryOrderAddressUpdate ToAddressUpdate() => new(
+        NullIfBlank(DeliveryArea), NullIfBlank(DeliveryStreet), NullIfBlank(DeliveryBuilding), NullIfBlank(DeliveryFloor),
+        NullIfBlank(DeliveryApartment), NullIfBlank(DeliveryLandmark), NullIfBlank(DeliveryNotes));
+
     private void Track(EditLine line)
     {
         line.PropertyChanged += OnLineChanged;
@@ -134,5 +181,14 @@ public sealed partial class OrderEditDraft : ObservableObject
         OnPropertyChanged(nameof(IsChanged)); OnPropertyChanged(nameof(IsEmpty));
     }
 
-    private string Signature() => string.Join("|", Lines.Select(l => $"{l.ProductId}/{l.VariantId}/{l.Notes}/{l.PriceRuleId}/{l.Quantity}").OrderBy(s => s, StringComparer.Ordinal));
+    private string Signature() => JsonSerializer.Serialize(new
+    {
+        Lines = Lines.Select(l => new { l.ProductId, l.VariantId, l.Notes, l.PriceRuleId, l.Quantity })
+            .OrderBy(l => l.ProductId, StringComparer.Ordinal).ThenBy(l => l.VariantId, StringComparer.Ordinal)
+            .ThenBy(l => l.Notes, StringComparer.Ordinal).ThenBy(l => l.PriceRuleId, StringComparer.Ordinal),
+        Address = ToAddressUpdate(),
+        DeliveryServiceId,
+    });
+
+    private static string? NullIfBlank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }

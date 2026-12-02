@@ -115,7 +115,7 @@ public class MixedStationTrafficTests : IAsyncLifetime
             new AssignDeliveryRequest($"asg-{Guid.NewGuid():N}", deliveryId, _driverId, _cashierId, null, null)));
 
         var agent = As(_agentId);
-        foreach (var route in new[] { "Receipt", "CallCenter", "Grill", "Charcoal", "DriverDispatch", "DeliveryOrder" })
+        foreach (var route in new[] { "Receipt", "CallCenter", "Grill", "Charcoal", "DriverDispatch" })
             await Expect($"{label}: print claim {route}", agent.PostAsJsonAsync("/api/print-jobs/claim", new ClaimPrintJobsRequest(route, $"station-{route}")));
 
         await Expect($"{label}: delivery board", till.GetAsync("/api/delivery/board"));
@@ -173,7 +173,7 @@ public class MixedStationTrafficTests : IAsyncLifetime
             id => till.PostAsJsonAsync($"/api/delivery/{id}/ready", new MarkDeliveryReadyRequest((string)id!, _cashierId, null, null)));
         yield return new("assign driver", async () => await ReadyDeliveryAsync(markReady: true),
             id => till.PostAsJsonAsync($"/api/delivery/{id}/assign", new AssignDeliveryRequest($"asg-{Guid.NewGuid():N}", (string)id!, _driverId, _cashierId, null, null)));
-        foreach (var route in new[] { "Receipt", "CallCenter", "Grill", "Charcoal", "DriverDispatch", "DeliveryOrder" })
+        foreach (var route in new[] { "Receipt", "CallCenter", "Grill", "Charcoal", "DriverDispatch" })
             yield return new($"print claim {route}", Nothing, _ => agent.PostAsJsonAsync("/api/print-jobs/claim", new ClaimPrintJobsRequest(route, $"station-{route}")));
         yield return new("delivery board", Nothing, _ => till.GetAsync("/api/delivery/board"));
         yield return new("drivers", Nothing, _ => till.GetAsync("/api/delivery/drivers"));

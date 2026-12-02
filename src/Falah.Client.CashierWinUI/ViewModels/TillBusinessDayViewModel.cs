@@ -49,7 +49,28 @@ public partial class TillBusinessDayViewModel : ObservableObject
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(OffersReopen))] private BusinessDayDto? _reopenTarget;
 
     public ObservableCollection<CloseBlockerDto> Blockers { get; } = new();
+    public ObservableCollection<BlockerRow> BlockerRows { get; } = new();
     public ObservableCollection<ChecklistItemStatusDto> Checklist { get; } = new();
+
+    /// <summary>Raised when a blocker's button is for the till itself (a pending transfer, a pickup nobody paid): the till opens its order
+    /// lookup on what is pending. Anything else opens another screen through the session.</summary>
+    public event Action<string>? PendingRequested;
+
+    /// <summary>Owner, 2026-12-02: the button beside what keeps the day open - opens the screen that resolves it and leaves this dialog.</summary>
+    [RelayCommand]
+    private void ResolveBlocker(BlockerRow? row)
+    {
+        if (row is not { NavKey: { } key } || IsBusy) return;
+        Error = null;
+        if (key == "cashier" && row.Intent is { } intent)
+        {
+            Close();
+            PendingRequested?.Invoke(intent);
+            return;
+        }
+        if (_session.NavigateToScreen is null || !_session.NavigateToScreen(key, row.Intent)) { Error = BlockerRow.CannotOpen; return; }
+        Close();
+    }
 
     public bool IsOpen => Mode is not null;
     public bool IsCloseMode => Mode == "close";
@@ -121,7 +142,7 @@ public partial class TillBusinessDayViewModel : ObservableObject
             if (!day.Success || day.Value is null)
             {
                 Day = null;
-                Blockers.Clear(); Checklist.Clear(); Notify();
+                Blockers.Clear(); BlockerRows.Clear(); Checklist.Clear(); Notify();
                 Error = day.StatusCode == 404 ? "مفيش يوم عمل مفتوح دلوقتي." : day.Error ?? "تعذر تحميل يوم العمل.";
                 return;
             }
@@ -131,8 +152,9 @@ public partial class TillBusinessDayViewModel : ObservableObject
             var checklist = await _session.Api.GetChecklistAsync(day.Value.Id);
             if (!checklist.Success || checklist.Value is null) { Error = checklist.Error ?? "تعذر تحميل قائمة الإغلاق."; return; }
             Blockers.Clear();
+            BlockerRows.Clear();
             // The checklist is shown as its own ticks, not again as blockers.
-            foreach (var b in blockers.Value.Where(b => b.Code != "CHECKLIST_INCOMPLETE")) Blockers.Add(b);
+            foreach (var b in blockers.Value.Where(b => b.Code != "CHECKLIST_INCOMPLETE")) { Blockers.Add(b); BlockerRows.Add(BlockerRow.For(b)); }
             Checklist.Clear();
             foreach (var c in checklist.Value.Where(c => c.Phase.Equals("Closing", StringComparison.OrdinalIgnoreCase))) Checklist.Add(c);
             Error = null;

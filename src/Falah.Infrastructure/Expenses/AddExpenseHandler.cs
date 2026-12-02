@@ -127,7 +127,7 @@ public sealed class AddExpenseHandler
             journal.Complete(idempotencyKey);
 
             // Owner, 2026-11-28: no paper for an expense any more. It is recorded above and listed on the daily
-            // statement and the shift's close statement; an expense slip queued before this still prints.
+            // statement and the shift's close statement. Owner, 2026-12-02: the expense voucher is gone entirely (no composer, no reprint).
 
             await _db.SaveChangesAsync(ct);
             await transaction.CommitAsync(ct);

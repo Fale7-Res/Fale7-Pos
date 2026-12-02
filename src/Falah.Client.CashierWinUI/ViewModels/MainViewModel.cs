@@ -49,7 +49,7 @@ public partial class MainViewModel : ObservableObject
     {
         "cashier" => "نقطة البيع",
         "treasury" => "الخزينة",
-        "delivery" => "التوصيل والسائقون",
+        "delivery" => "قائمة الانتظار",
         "employees" => "الموظفون",
         "payroll" => "الرواتب",
         "purchasing" => "المشتريات",

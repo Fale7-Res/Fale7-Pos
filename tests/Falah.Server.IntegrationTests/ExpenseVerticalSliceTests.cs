@@ -261,6 +261,64 @@ public class ExpenseVerticalSliceTests : IAsyncLifetime
         Assert.Equal(0, preview.DifferencePiastres);
     }
 
+    [Fact]
+    public async Task A_manager_edit_updates_the_expense_ledger_and_shift_cash_by_the_new_amount()
+    {
+        var shiftId = await OpenShiftAsync(_managerId, openingCashPiastres: 50000);
+        var added = await (await _client.PostAsJsonAsync("/api/expenses", MakeRequest(shiftId, _managerId, "tre-drawer")))
+            .Content.ReadFromJsonAsync<AddExpenseResult>();
+        Assert.NotNull(added);
+
+        var edit = await _client.PutAsJsonAsync($"/api/expenses/{added!.ExpenseId}", new EditExpenseRequest(
+            $"edit-{Guid.NewGuid():N}", added.ExpenseId, "مستلزمات تشغيل", 7000, "شراء أدوات تنظيف", "تصحيح المبلغ", _managerId));
+        Assert.True(edit.IsSuccessStatusCode, await edit.Content.ReadAsStringAsync());
+
+        var preview = await (await _client.PostAsJsonAsync("/api/shifts/prepare-close",
+            new PrepareShiftCloseRequest(shiftId, 43000))).Content.ReadFromJsonAsync<PrepareShiftCloseResult>();
+        Assert.Equal(43000, preview!.ExpectedCashPiastres); // 50000 float - edited 7000 drawer expense
+        Assert.Equal(0, preview.DifferencePiastres);
+    }
+
+    // Replay first, before any validation (CLAUDE.md, "Commands"): an edit whose answer was lost is retried with the same request id
+    // and must answer with what it saved, even if the editor's permission has been taken away in between.
+    [Fact]
+    public async Task A_retried_edit_replays_before_the_permission_is_checked_again()
+    {
+        var shiftId = await OpenShiftAsync(_managerId, openingCashPiastres: 50000);
+        var added = await (await _client.PostAsJsonAsync("/api/expenses", MakeRequest(shiftId, _managerId, "tre-drawer")))
+            .Content.ReadFromJsonAsync<AddExpenseResult>();
+        var edit = new EditExpenseRequest($"edit-{Guid.NewGuid():N}", added!.ExpenseId, "مستلزمات تشغيل", 7000, "شراء أدوات تنظيف", "تصحيح المبلغ", _managerId);
+        (await _client.PutAsJsonAsync($"/api/expenses/{added.ExpenseId}", edit)).EnsureSuccessStatusCode();
+
+        await _factory.QueryAsync(db => db.Users.Where(u => u.Id == _managerId).ExecuteUpdateAsync(s => s.SetProperty(u => u.Permissions, "pos")));
+        var retry = await _client.PutAsJsonAsync($"/api/expenses/{added.ExpenseId}", edit);
+
+        Assert.True(retry.IsSuccessStatusCode, await retry.Content.ReadAsStringAsync());
+        Assert.True((await retry.Content.ReadFromJsonAsync<EditExpenseResult>())!.WasReplayed);
+        Assert.Equal(7000, await _factory.QueryAsync(db => db.Expenses.Where(e => e.Id == added.ExpenseId).Select(e => e.AmountPiastres).SingleAsync()));
+    }
+
+    [Fact]
+    public async Task A_manager_cannot_edit_a_drawer_expense_after_its_shift_is_closed()
+    {
+        var shiftId = await OpenShiftAsync(_managerId, openingCashPiastres: 50000);
+        var added = await (await _client.PostAsJsonAsync("/api/expenses", MakeRequest(shiftId, _managerId, "tre-drawer")))
+            .Content.ReadFromJsonAsync<AddExpenseResult>();
+        Assert.NotNull(added);
+
+        var close = await _client.PostAsJsonAsync("/api/shifts/close", new CloseShiftRequest(
+            $"close-{Guid.NewGuid():N}", shiftId, _managerId, 45000, null, null, null));
+        Assert.True(close.IsSuccessStatusCode, await close.Content.ReadAsStringAsync());
+
+        var edit = await _client.PutAsJsonAsync($"/api/expenses/{added!.ExpenseId}", new EditExpenseRequest(
+            $"edit-{Guid.NewGuid():N}", added.ExpenseId, "مستلزمات تشغيل", 7000, "شراء أدوات تنظيف", "تصحيح المبلغ", _managerId));
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, edit.StatusCode);
+
+        var amount = await _factory.QueryAsync(db => db.Expenses.Where(e => e.Id == added.ExpenseId)
+            .Select(e => e.AmountPiastres).SingleAsync());
+        Assert.Equal(5000, amount);
+    }
+
     [Theory]
     [InlineData("Cashier")]
     [InlineData("station")]

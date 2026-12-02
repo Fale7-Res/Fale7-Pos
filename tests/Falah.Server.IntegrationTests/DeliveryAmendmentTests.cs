@@ -34,6 +34,7 @@ public class DeliveryAmendmentTests : IAsyncLifetime
         _managerId = await _factory.SeedUserAsync("المدير", "manager", "all");
         await _factory.SeedOpenBusinessDayWithFundedMainAsync();
         await _factory.SeedDeliveryServiceAsync("svc-1", 0, "توصيل سريع");
+        await _factory.SeedDeliveryServiceAsync("svc-2", 2_500, "توصيل منطقة بعيدة");
         _kofta = await _factory.SeedProductAsync(10_000, "كفتة", sendToGrill: true);
         _pepsi = await _factory.SeedProductAsync(2_000, "بيبسي");
         _shishMeal = await _factory.SeedProductAsync(19_000, "وجبة شيش", sendToGrill: true);
@@ -67,9 +68,9 @@ public class DeliveryAmendmentTests : IAsyncLifetime
     }
 
     private Task<HttpResponseMessage> AmendAsync(string actorId, string orderId, CheckoutItemRequest[] items, string? requestId = null,
-        string? approvalId = null, string? approverId = null) =>
+        string? approvalId = null, string? approverId = null, DeliveryOrderAddressUpdate? address = null, string? serviceId = null) =>
         _factory.PostAsSessionOfAsync(_client, actorId, "/api/orders/amend-delivery", new AmendDeliveryOrderRequest(
-            requestId ?? $"amend-{Guid.NewGuid():N}", orderId, items, actorId, approvalId, approverId, "Receipt"));
+            requestId ?? $"amend-{Guid.NewGuid():N}", orderId, items, actorId, approvalId, approverId, "Receipt", address, serviceId));
 
     private Task<OrderDetailsDto> ReadOrderAsync(string orderId) =>
         _client.GetFromJsonAsync<OrderDetailsDto>($"/api/orders/{orderId}")!;
@@ -92,6 +93,69 @@ public class DeliveryAmendmentTests : IAsyncLifetime
         Assert.Equal(new[] { "كفتة", "وجبة شيش" }, saved.Items.Select(i => i.ProductName).OrderBy(n => n == "كفتة" ? 0 : 1));
         Assert.NotNull(saved.AmendedAtUtc);
         Assert.Equal("New", await _factory.QueryAsync(db => db.Deliveries.Where(d => d.OrderId == order.OrderId).Select(d => d.Status).SingleAsync()));
+    }
+
+    [Fact]
+    public async Task Changing_only_the_address_keeps_the_total_and_stock_and_does_not_queue_an_amendment_ticket()
+    {
+        var (productId, _, inventoryItemId) = await _factory.SeedProductWithRecipeAsync(10_000, 100);
+        var order = await OrderAsync("cash", Line(productId, 2));
+        var stockMovementCount = await _factory.QueryAsync(db => db.StockMovements.CountAsync(m => m.InventoryItemId == inventoryItemId));
+        var requestId = $"amend-{Guid.NewGuid():N}";
+        var address = new DeliveryOrderAddressUpdate("المنطقة ب", "شارع جديد", "12", "3", "5", "بجوار المخبز", "اتصل عند الوصول");
+
+        var response = await AmendAsync(_cashierId, order.OrderId, new[] { Line(productId, 2) }, requestId, address: address);
+        response.EnsureSuccessStatusCode();
+        var result = (await response.Content.ReadFromJsonAsync<AmendDeliveryOrderResult>())!;
+        var saved = await ReadOrderAsync(order.OrderId);
+
+        Assert.True(result.AddressOnly);
+        Assert.False(result.PrintJobsQueued);
+        Assert.Equal(order.TotalPiastres, saved.TotalPiastres);
+        Assert.Equal("المنطقة ب", saved.DeliveryArea);
+        Assert.Equal("شارع جديد", saved.DeliveryStreet);
+        Assert.Equal("12", saved.DeliveryBuilding);
+        Assert.Equal("3", saved.DeliveryFloor);
+        Assert.Equal("5", saved.DeliveryApartment);
+        Assert.Equal("بجوار المخبز", saved.DeliveryLandmark);
+        Assert.Equal("اتصل عند الوصول", saved.DeliveryNotes);
+        Assert.Equal("المنطقة ب، شارع جديد، عمارة 12، دور 3، شقة 5 — بجوار المخبز", saved.DeliveryAddress);
+        Assert.Equal(stockMovementCount, await _factory.QueryAsync(db => db.StockMovements.CountAsync(m => m.InventoryItemId == inventoryItemId)));
+        Assert.Equal(0, await _factory.QueryAsync(db => db.PrintJobs.CountAsync(j => j.OrderId == order.OrderId && j.DocumentKind == "OrderAmendment")));
+
+        var replay = await AmendAsync(_cashierId, order.OrderId, new[] { Line(productId, 2) }, requestId, address: address);
+        replay.EnsureSuccessStatusCode();
+        var replayed = (await replay.Content.ReadFromJsonAsync<AmendDeliveryOrderResult>())!;
+        Assert.True(replayed.WasReplayed);
+        Assert.True(replayed.AddressOnly);
+    }
+
+    [Fact]
+    public async Task Changing_delivery_service_before_driver_assignment_recalculates_the_fee_and_total()
+    {
+        var order = await OrderAsync("cash", Line(_kofta));
+        Assert.Equal(10_000, order.TotalPiastres);
+        var address = new DeliveryOrderAddressUpdate("المنطقة ب", "شارع جديد", "12", null, null, null, null);
+        var requestId = $"amend-{Guid.NewGuid():N}";
+
+        var response = await AmendAsync(_cashierId, order.OrderId, new[] { Line(_kofta) }, requestId: requestId, address: address, serviceId: "svc-2");
+        response.EnsureSuccessStatusCode();
+        var result = (await response.Content.ReadFromJsonAsync<AmendDeliveryOrderResult>())!;
+        var saved = await ReadOrderAsync(order.OrderId);
+
+        Assert.True(result.DeliveryServiceChanged);
+        Assert.False(result.PrintJobsQueued);
+        Assert.Equal(12_500, result.TotalPiastres);
+        Assert.Equal("svc-2", saved.DeliveryServiceId);
+        Assert.Equal("توصيل منطقة بعيدة", saved.DeliveryServiceName);
+        Assert.Equal(2_500, saved.DeliveryFeePiastres);
+        Assert.Equal(12_500, saved.TotalPiastres);
+        Assert.Equal("المنطقة ب، شارع جديد، عمارة 12", saved.DeliveryAddress);
+        Assert.Equal(0, await _factory.QueryAsync(db => db.PrintJobs.CountAsync(j => j.OrderId == order.OrderId && j.DocumentKind == "OrderAmendment")));
+
+        var replay = await AmendAsync(_cashierId, order.OrderId, new[] { Line(_kofta) }, requestId: requestId, address: address, serviceId: "svc-2");
+        replay.EnsureSuccessStatusCode();
+        Assert.True((await replay.Content.ReadFromJsonAsync<AmendDeliveryOrderResult>())!.WasReplayed);
     }
 
     /// <summary>The order's papers came out of their printers (an agent printed them).</summary>
@@ -128,11 +192,18 @@ public class DeliveryAmendmentTests : IAsyncLifetime
 
         using var scope = _factory.Services.CreateScope();
         var tickets = scope.ServiceProvider.GetRequiredService<PrintJobQueryService>();
-        var kitchen = (await tickets.ComposeTicketContentAsync(jobs.Single(j => j.Route == "Charcoal").Id)).Lines.Select(l => l.Text ?? "").ToList();
-        Assert.Equal($"{order.OrderNumber} — معدّل", kitchen.First(t => t.Length > 0));
-        Assert.Contains(kitchen, t => t.StartsWith("زيادة") && t.Contains("وجبة شيش"));
+        var kitchenContent = await tickets.ComposeTicketContentAsync(jobs.Single(j => j.Route == "Charcoal").Id);
+        var kitchen = kitchenContent.Lines.SelectMany(l => new[] { l.Text ?? "" }
+            .Concat(l.Cells?.Select(c => c.Text) ?? Array.Empty<string>())).ToList();
+        Assert.DoesNotContain(kitchen, t => t.Contains("تعديلات الأوردر"));
+        var shishRow = kitchen.FindIndex(t => t.Contains("وجبة شيش"));
+        Assert.True(shishRow > kitchen.FindIndex(t => t.Contains("كفتة")) && kitchen.FindIndex(shishRow + 1, t => t.StartsWith("زيادة +1")) > shishRow,
+            "the added item stays in its own row, where the order lists it, with its marker joined under it - not in a block of its own");
+        Assert.DoesNotContain(kitchen, t => t.StartsWith("زيادة:"));
         Assert.DoesNotContain(kitchen, t => t.Contains("بيبسي"));   // not the charcoal kitchen's item
-        var stationCopy = (await tickets.ComposeTicketContentAsync(jobs.Single(j => j.Route == "Receipt").Id)).Lines.Select(l => l.Text ?? "").ToList();
+        var stationContent = await tickets.ComposeTicketContentAsync(jobs.Single(j => j.Route == "Receipt").Id);
+        var stationCopy = stationContent.Lines.SelectMany(l => new[] { l.Text ?? "" }
+            .Concat(l.Cells?.Select(c => c.Text) ?? Array.Empty<string>())).ToList();
         Assert.Contains(stationCopy, t => t.StartsWith("إلغاء") && t.Contains("بيبسي"));
     }
 
@@ -175,6 +246,44 @@ public class DeliveryAmendmentTests : IAsyncLifetime
         var response = await AmendAsync(_cashierId, order.OrderId, new[] { Line(_kofta, 2) });
 
         Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
+    }
+
+    private async Task CloseShiftAndOpenNextAsync()
+    {
+        (await _client.PostAsJsonAsync("/api/shifts/close",
+            new CloseShiftRequest($"close-{Guid.NewGuid():N}", _shiftId, _cashierId, 50_000, null, null, null))).EnsureSuccessStatusCode();
+        _shiftId = (await (await _client.PostAsJsonAsync("/api/shifts/open",
+            new OpenShiftRequest($"open-{Guid.NewGuid():N}", "مسائية", _cashierId, 1_000))).Content.ReadFromJsonAsync<OpenShiftResult>())!.ShiftId;
+    }
+
+    // Review 2026-12-02: "closed periods never move". A delivery taken in a shift that has since closed is still sold in that
+    // shift; changing its items or fee would change a closed shift's sales, so only the address (no money) may still change.
+    [Fact]
+    public async Task An_order_from_a_closed_shift_cannot_have_its_items_or_delivery_fee_changed()
+    {
+        var order = await OrderAsync("cash", Line(_kofta), Line(_pepsi));
+        await CloseShiftAndOpenNextAsync();
+
+        await RefusedAsync(await AmendAsync(_cashierId, order.OrderId, new[] { Line(_kofta, 2) }), "وردية");
+        await RefusedAsync(await AmendAsync(_cashierId, order.OrderId, new[] { Line(_kofta), Line(_pepsi) }, serviceId: "svc-2"), "وردية");
+
+        // A cashier cannot read an earlier shift's order through the API, so the stored row is read.
+        Assert.Equal(12_000, (await _factory.QueryAsync(db => db.Orders.AsNoTracking().SingleAsync(o => o.Id == order.OrderId))).TotalPiastres);
+    }
+
+    [Fact]
+    public async Task An_order_from_a_closed_shift_can_still_have_its_address_changed()
+    {
+        var order = await OrderAsync("cash", Line(_kofta), Line(_pepsi));
+        await CloseShiftAndOpenNextAsync();
+        var address = new DeliveryOrderAddressUpdate("المنطقة ب", "شارع جديد", null, null, null, null, null);
+
+        var response = await AmendAsync(_cashierId, order.OrderId, new[] { Line(_kofta), Line(_pepsi) }, address: address);
+
+        Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync());
+        var saved = await _factory.QueryAsync(db => db.Orders.AsNoTracking().SingleAsync(o => o.Id == order.OrderId));
+        Assert.Equal(12_000, saved.TotalPiastres);
+        Assert.Equal("شارع جديد", saved.DeliveryStreet);
     }
 
     [Fact]
@@ -330,8 +439,9 @@ public class DeliveryAmendmentTests : IAsyncLifetime
 
         Assert.False(await _factory.QueryAsync(db => db.PrintJobs.AnyAsync(j => j.OrderId == order.OrderId && j.Route == "Charcoal" && j.DocumentKind == "OrderAmendment")));
         var ticket = await TicketAsync(first.Id);
+        // The kitchen has not seen the first paper, so it gets the order as it stands, said to have been edited.
         Assert.Contains(ticket, t => t.Contains("وجبة شيش"));
-        Assert.Contains(ticket, t => t.Contains("معدّل"));
+        Assert.Contains(ticket, t => t.Contains("سبق تعديل الأوردر"));
     }
 
     [Fact]
@@ -345,8 +455,8 @@ public class DeliveryAmendmentTests : IAsyncLifetime
 
         var paper = await _factory.QueryAsync(db => db.PrintJobs.SingleAsync(j => j.OrderId == order.OrderId && j.Route == "Charcoal" && j.DocumentKind == "OrderAmendment"));
         var ticket = await TicketAsync(paper.Id);
-        Assert.Contains(ticket, t => t.StartsWith("زيادة") && t.Contains("وجبة شيش"));
-        Assert.Contains(ticket, t => t.StartsWith("زيادة") && t.Contains("كفتة"));
+        Assert.Contains(ticket, t => t.Contains("وجبة شيش"));
+        Assert.Equal(2, ticket.Count(t => t.StartsWith("زيادة +1")));   // the shish meal is new, the kofta is one more
     }
 
     [Fact]

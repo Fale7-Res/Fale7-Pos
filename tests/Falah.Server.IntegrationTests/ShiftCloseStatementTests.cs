@@ -137,8 +137,12 @@ public class ShiftCloseStatementTests : IAsyncLifetime
         // ---- the printed statement states the same figures ----
         var closeJob = await _factory.QueryAsync(db => db.PrintJobs.AsNoTracking().SingleAsync(j => j.OrderId == shiftId && j.OrderNumber == PrintRules.ShiftCloseLabel));
         var original = await TicketTextAsync(closeJob.Id);
-        foreach (var heading in new[] { "المبيعات", "طرق الدفع", "المصروفات", "نقدية الدرج", "التسليم", "بنود مفتوحة عند التسليم" })
+        foreach (var heading in new[] { "ملخص المبيعات", "طرق الدفع والتحصيل", "المصروفات", "حساب الإيراد والتسليم", "التسليم", "بنود مفتوحة عند التسليم" })
             Assert.Contains(heading, original);
+        Assert.Contains("الإيراد", original);
+        Assert.Contains("المطلوب تسليمه", original);
+        Assert.Contains("المعدود فعليًا", original);
+        Assert.DoesNotContain(original, line => line.Contains("الفكة") || line.Contains("رصيد الافتتاح"));
         Assert.Contains("شراء ثلج - من الدرج", string.Join("\n", original));
         Assert.Contains("إصلاح ثلاجة - من الخزينة الرئيسية", string.Join("\n", original));
         Assert.Contains("الفرق - عجز", original);

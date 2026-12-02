@@ -4,14 +4,15 @@ using Xunit;
 namespace Falah.Domain.Tests;
 
 /// <summary>UI-REQ-002: the closing statement's paper - sections, a shift crossing Cairo midnight,
-/// drawer versus other-account expenses, the difference wording, and the recomputed banner.</summary>
+/// drawer versus other-account expenses, the cashier's fresh 1,000 EGP float excluded from the paper,
+/// the difference wording, and the recomputed banner.</summary>
 public class ShiftCloseStatementCompositionTests
 {
     private static ShiftCloseStatement Statement(DateTimeOffset opened, DateTimeOffset closed, long difference = 0,
         IReadOnlyList<string>? outstanding = null) => new(
         ShiftCloseStatement.KindName, 1, "فالح", null, "shift-abcdef123456", "123456", "مسائية", new DateOnly(2026, 11, 7),
         opened, closed, "أحمد", "منى", difference != 0 ? "المدير" : null,
-        new ShiftStatementSales(3, 60_000, 0, 0, 0, 60_000, 0, 60_000, 40_000, 20_000, 0, 0, 0, 0, 60_000, 1),
+        new ShiftStatementSales(3, 65_000, 0, 0, 0, 60_000, 5_000, 55_000, 40_000, 20_000, 0, 0, 0, 0, 55_000, 1),
         new[]
         {
             new ShiftStatementExpense("مستلزمات تشغيل", "ثلج", 3_000, true, "درج الكاشير", "أحمد", opened.AddHours(1)),
@@ -45,8 +46,14 @@ public class ShiftCloseStatementCompositionTests
     {
         var text = Text(PrintRules.ComposeShiftCloseStatement(Statement(DateTimeOffset.UtcNow.AddHours(-8), DateTimeOffset.UtcNow,
             outstanding: new[] { "تحويلات إلكترونية بانتظار التأكيد: 1 (#0131)" })));
-        foreach (var heading in new[] { "المبيعات", "طرق الدفع", "المصروفات", "نقدية الدرج", "التسليم", "بنود مفتوحة عند التسليم" })
+        foreach (var heading in new[] { "ملخص المبيعات", "طرق الدفع والتحصيل", "المصروفات", "حساب الإيراد والتسليم", "التسليم", "بنود مفتوحة عند التسليم" })
             Assert.Contains(heading, text);
+        Assert.Contains("الإيراد", text);
+        Assert.Contains("400 ج", text); // cash drawer receipts; sales net value is reported separately above.
+        Assert.DoesNotContain(text, t => t.Contains("الفكة") || t.Contains("رصيد الافتتاح"));
+        Assert.Contains("المطلوب تسليمه", text);
+        Assert.Contains("370 ج", text); // 870 EGP expected less the 500 EGP opening float.
+        Assert.Contains("نقد مبيعات دخل الدرج", text);
         Assert.Contains(text, t => t.Contains("ثلج - من الدرج"));
         Assert.Contains(text, t => t.Contains("ثلاجة - من الخزينة الرئيسية"));
         Assert.Contains("مصروفات من الدرج", text);
@@ -71,35 +78,37 @@ public class ShiftCloseStatementCompositionTests
         Assert.Contains(text, t => t.Contains("محسوبة من السجلات الحالية"));
     }
 
-    /// <summary>Schema 2 (2026-11-11): driver cash, payouts, an inherited float with a gap at opening, the float
-    /// left for the next shift and the named receiver. A version-1 statement prints none of these lines.</summary>
+    /// <summary>Driver cash/payouts remain separated, while the standard opening float is not repeated in the
+    /// revenue, expected, counted or handover figures printed on the redesigned statement.</summary>
     [Fact]
     public void The_handover_paper_states_driver_cash_the_inherited_and_retained_float_and_the_receiver()
     {
         var v1 = Statement(DateTimeOffset.UtcNow.AddHours(-8), DateTimeOffset.UtcNow);
         var v1Text = Text(PrintRules.ComposeShiftCloseStatement(v1));
-        foreach (var absent in new[] { "توريدات السائقين", "عهدة متروكة", "المستلم", "عجز عند الاستلام" })
-            Assert.DoesNotContain(v1Text, t => t.Contains(absent));
+        Assert.DoesNotContain(v1Text, t => t.Contains("الفكة") || t.Contains("رصيد الافتتاح") || t.Contains("عهدة متروكة"));
 
         var v2 = v1 with
         {
             SchemaVersion = ShiftCloseStatement.CurrentSchemaVersion,
             Cash = v1.Cash with
             {
-                OpeningPiastres = 99_000, InheritedFloatPiastres = 100_000, CashInPiastres = 1_000,
+                OpeningPiastres = 100_000, ExpectedPiastres = 163_000, CountedPiastres = 163_000,
+                HandedOverPiastres = 163_000, InheritedFloatPiastres = 100_000, CashInPiastres = 1_000,
                 DriverCashPiastres = 27_500, DriverPayoutsPiastres = 2_500,
-                RetainedFloatPiastres = 100_000, HandedOverPiastres = 25_000, HandoverReceiverName = "المدير",
+                RetainedFloatPiastres = 0, HandoverReceiverName = "المدير",
             },
         };
         var text = Text(PrintRules.ComposeShiftCloseStatement(v2));
-        Assert.Contains("عهدة متروكة من الوردية السابقة", text);
-        Assert.Contains("عجز عند الاستلام (مسجل منفصلًا)", text);
-        Assert.Contains("إيداعات / إضافات من الخزنة", text);
-        Assert.Contains("توريدات السائقين", text);
-        Assert.Contains("275 ج", text);
+        Assert.DoesNotContain(text, t => t.Contains("الفكة") || t.Contains("رصيد الافتتاح") || t.Contains("عهدة متروكة"));
+        Assert.Contains("إضافات نقدية أخرى", text);
+        Assert.Contains("تسويات السائقين المستلمة في الوردية", text);
+        Assert.Contains("275 ج", text); // driver settlements received in this cashier's shift only.
         Assert.Contains("صرف أجر توصيل للسائقين", text);
-        Assert.Contains("عهدة متروكة في الدرج للوردية التالية", text);
-        Assert.Contains("1,000 ج", text);   // paper redesign spec 2026-11-17, "Money on paper": thousands separators
+        Assert.Contains("الإيراد", text);
+        Assert.Contains("685 ج", text); // 400 cash + 275 driver + 10 other cash-in.
+        Assert.Contains("المطلوب تسليمه", text);
+        Assert.Contains("630 ج", text); // expected and counted minus the 1,000 EGP opening float.
+        Assert.Contains("المسلّم إلى الخزينة الرئيسية", text);
         Assert.Contains("المستلم", text);
         Assert.Contains("المدير", text);
     }

@@ -20,6 +20,7 @@ public static class TicketElementMapping
     public const string KindCut = "cut";
     public const string KindQr = "qr";
     public const string KindLogo = "logo";
+    public const string KindOrderIcon = "order-icon";
 
     public static TicketElementDto ToDto(TicketElement element) => element switch
     {
@@ -30,6 +31,8 @@ public static class TicketElementMapping
             Inverted: r.Inverted, Boxed: r.Boxed, Continuation: r.Continuation, FitStart: r.FitStart),
         // No Text: an agent that predates the logo prints a blank line in its place.
         TicketLogo => new TicketElementDto(KindLogo, Align: "center"),
+        TicketOrderIcon icon => new TicketElementDto(KindOrderIcon, Align: "center",
+            Icon: icon.Kind == TicketOrderIconKind.Delivery ? "delivery" : "pickup"),
         TicketRule rule => new TicketElementDto(KindRule, Rule: RuleToWire(rule.Style)),
         TicketCut => new TicketElementDto(KindCut),
         // The payload rides in Text, so an agent that predates QR support prints the link as a
@@ -48,6 +51,7 @@ public static class TicketElementMapping
         KindCut => new TicketCut(),
         KindQr => new TicketQr(dto.Text ?? ""),
         KindLogo => new TicketLogo(),
+        KindOrderIcon => new TicketOrderIcon(dto.Icon == "pickup" ? TicketOrderIconKind.Pickup : TicketOrderIconKind.Delivery),
         // Unknown kinds fall through to text, which is why Text carries the content for every kind
         // that has any: an agent built before a future element type still prints something true.
         _ => new TicketText(dto.Text ?? "", dto.Bold, AlignFromWire(dto.Align), SizeFromWire(dto.Size), dto.Inverted),

@@ -24,6 +24,8 @@ public partial class CashierViewModel
     private const string ShiftCloseOperation = "shift-close";
     // The drawer's own money commands, held the same way for the same reason.
     private const string ExpenseOperation = "expense";
+    private const string ExpenseEditOperation = "expense-edit";
+    private const string ExpenseDeleteOperation = "expense-delete";
     private const string SafeDropOperation = "safe-drop";
     private const string CashMovementOperation = "cash-movement";
     private const string CashDrawerOperation = "cash-drawer";
@@ -143,6 +145,31 @@ public partial class CashierViewModel
             _ExpenseRequestId = expense.RequestId;
             ExpenseError = unresolved;
             IsAddExpenseOpen = true;
+        }
+
+        if (store.Load(DurableKey(ExpenseEditOperation)) is Falah.Application.Expenses.EditExpenseRequest expenseEdit)
+        {
+            _pendingExpenseEdit = expenseEdit;
+            EditExpenseTarget = new Falah.Application.Expenses.ExpenseDto(expenseEdit.ExpenseId, expenseEdit.Category,
+                expenseEdit.AmountPiastres, expenseEdit.Description, _session.ShiftId ?? "", true, "tre-drawer",
+                _session.CurrentUser!.Id, "", DateTimeOffset.UtcNow);
+            EditExpenseCategory = expenseEdit.Category;
+            EditExpenseAmountText = Falah.Client.CashierWinUI.Services.CashInput.Format(expenseEdit.AmountPiastres);
+            EditExpenseDescription = expenseEdit.Description;
+            EditExpenseReason = expenseEdit.Reason;
+            EditExpenseError = unresolved;
+            IsExpenseListOpen = true;
+            IsEditExpenseOpen = true;
+        }
+
+        if (store.Load(DurableKey(ExpenseDeleteOperation)) is Falah.Application.Expenses.DeleteExpenseRequest expenseDelete)
+        {
+            _pendingExpenseDelete = expenseDelete;
+            DeleteExpenseReason = expenseDelete.Reason;
+            DeleteExpenseDisposition = expenseDelete.CashDisposition;
+            DeleteExpenseError = unresolved;
+            IsExpenseListOpen = true;
+            IsDeleteExpenseOpen = true;
         }
 
         if (store.Load(DurableKey(SafeDropOperation)) is Falah.Application.Treasury.SafeDropRequest drop)

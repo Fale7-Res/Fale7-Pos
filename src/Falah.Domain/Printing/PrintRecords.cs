@@ -105,6 +105,11 @@ public sealed record TicketQr(string Payload) : TicketElement;
 /// 2026-11-17). Carries no data: there is one logo, and it ships with the agent.</summary>
 public sealed record TicketLogo : TicketElement;
 
+/// <summary>A small printer-rendered, black-and-white pictogram for the kitchen's order type.
+/// This is artwork rather than an emoji so it remains legible on 1-bit thermal printers.</summary>
+public enum TicketOrderIconKind { Delivery, Pickup }
+public sealed record TicketOrderIcon(TicketOrderIconKind Kind) : TicketElement;
+
 public sealed record ComposedTicket(PrintRoute Route, string OrderId, string OrderNumber, IReadOnlyList<TicketElement> Lines);
 
 /// <summary>One sold line, exactly as frozen on the order - PreparationStation here is
@@ -140,7 +145,9 @@ public sealed record ReceiptHeader(
     /// <summary>The configured menu link, printed as a QR on the detailed receipt. Null prints no QR.</summary>
     string? MenuUrl = null,
     bool? IsPaid = null,
-    string? DeliveryServiceName = null);
+    string? DeliveryServiceName = null,
+    /// <summary>The customer's phone (not the restaurant's, which Phone1/Phone2 are). Owner, 2026-12-02: the order-taking paper names it.</summary>
+    string? CustomerPhone = null);
 
 public sealed record ReceiptTotals(
     Money Subtotal, Money Discount, Money TaxAmount, string? TaxRuleName, Money DeliveryFee, Money CompAmount,
@@ -181,8 +188,3 @@ public sealed record ShiftCashBreakdown(
 /// <summary>One expense on the closing slip's summary - the category and what it cost.</summary>
 public sealed record ExpenseSummaryLine(string Category, Money Amount);
 
-/// <summary>A single expense, as its own printed voucher.</summary>
-public sealed record ExpenseSlipInfo(
-    string RestaurantName, string? SubName, string Reference, DateTimeOffset CreatedAtUtc,
-    Money Amount, string Category, string Description, string EmployeeName, string PaymentMethodLabel,
-    string? Notes);

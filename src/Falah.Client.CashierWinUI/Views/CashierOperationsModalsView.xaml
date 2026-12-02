@@ -115,6 +115,30 @@
                     <TextBlock Text="{Binding OrderLookupError}" Foreground="{ThemeResource DangerBrush}" FontWeight="Bold"
                                TextAlignment="Center" TextWrapping="Wrap" Visibility="{Binding OrderLookupError, Converter={StaticResource NullToCollapsedConverter}}"/>
 
+                    <!-- Owner, 2026-12-02: one printed number can be several orders (it restarts every shift) - choose which. -->
+                    <ItemsControl ItemsSource="{Binding OrderLookupMatches}" MaxHeight="220"
+                                  AutomationProperties.AutomationId="OrderLookup_Matches"
+                                  Visibility="{Binding HasOrderMatches, Converter={StaticResource BoolToVisibleConverter}}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Margin="0,0,0,6" Style="{StaticResource SecondaryButtonStyle}"
+                                        Command="{Binding DataContext.OpenOrderMatchCommand, ElementName=Root}" CommandParameter="{Binding}"
+                                        AutomationProperties.Name="{Binding OrderNumber}">
+                                    <Grid ColumnSpacing="8">
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <TextBlock Text="{Binding OrderNumber}" FontWeight="Bold"/>
+                                        <StackPanel Grid.Column="1" Spacing="0">
+                                            <TextBlock Text="{Binding CreatedAtUtc, Converter={StaticResource LocalTimestampConverter}}" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Text="{Binding Status, Converter={StaticResource OrderStatusLabelConverter}}" Style="{StaticResource CaptionText}"
+                                                       Foreground="{ThemeResource TextMutedBrush}" TextTrimming="CharacterEllipsis"/>
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="2" Text="{Binding TotalPiastres, Converter={StaticResource PiastresToDisplayConverter}}"/>
+                                    </Grid>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
                     <!-- UI-0025: the pickups waiting for their customer to pay and collect. -->
                     <Button AutomationProperties.AutomationId="OrderLookup_AwaitingPickups" Content="طلبات الاستلام اللي مستنية الدفع"
                             Command="{Binding LoadAwaitingPickupsCommand}" Style="{StaticResource SecondaryButtonStyle}" HorizontalAlignment="Stretch"/>
@@ -274,6 +298,8 @@
                                      Visibility="{Binding ReprintNeedsApproval, Converter={StaticResource BoolToVisibleConverter}}"/>
                         <Button AutomationProperties.AutomationId="OrderLookup_Reprint" Content="إعادة طباعة الفاتورة" Style="{StaticResource CtaButtonStyle}" HorizontalAlignment="Stretch"
                                 Command="{Binding ReprintOrderCommand}"/>
+                        <Button AutomationProperties.AutomationId="OrderLookup_ReprintDriver" Content="إعادة طباعة ورقة السائق" Style="{StaticResource SecondaryButtonStyle}" HorizontalAlignment="Stretch"
+                                Command="{Binding ReprintDriverPaperCommand}" Visibility="{Binding CanReprintDriverPaper, Converter={StaticResource BoolToVisibleConverter}}"/>
                     </StackPanel>
                 </StackPanel>
             </ScrollViewer></Border>

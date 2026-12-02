@@ -26,6 +26,8 @@ public static class PermissionCatalog
         new("orders_view_all", "orders"),
         new("expenses_add_drawer", "expenses"),
         new("expenses_main_treasury", "expenses"),
+        new("expenses_edit", "expenses"),
+        new("expenses_delete", "expenses"),
         new("treasury_manage", "treasury"),
         new("safe_drop", "treasury"),
         new("cash_drawer", "treasury"),

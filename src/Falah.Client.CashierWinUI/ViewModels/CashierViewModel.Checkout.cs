@@ -531,7 +531,7 @@ public partial class CashierViewModel
         if (result.ElectronicPaymentStatus == "pending")
             notes.Add($"الطلب {number}: التحويل لسه ما اتأكدش - أكّده أو ألغيه من «البحث عن طلب» ← التحويلات المستنية.");
         if (result.AwaitingCollection)
-            notes.Add($"طلب الاستلام {number} راح المطبخ - العميل يدفع وهو بيستلم؛ حصّله من «البحث عن طلب» أو من طابور الطلبات.");
+            notes.Add($"طلب الاستلام {number} راح المطبخ - العميل يدفع وهو بيستلم؛ حصّله من «البحث عن طلب» أو من قائمة الانتظار.");
         if (!result.PrintJobsQueued)
             notes.Add($"الطلب {number} اتسجل لكن ورقة المطبخ ما اتبعتتش للطباعة - اطبعها من «البحث عن طلب».");
         return notes.Count == 0 ? null : string.Join("\n", notes);

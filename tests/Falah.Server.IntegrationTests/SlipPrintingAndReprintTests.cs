@@ -74,26 +74,8 @@ public class SlipPrintingAndReprintTests : IAsyncLifetime
         var response = await _client.PostAsJsonAsync("/api/print-jobs/reprint-document",
             new ReprintDocumentRequest($"rp-{Guid.NewGuid():N}", "ShiftOpen", shiftId, _managerId, null));
         Assert.Equal(System.Net.HttpStatusCode.UnprocessableEntity, response.StatusCode);
-        Assert.Contains("لم يعد يُطبع", await response.Content.ReadAsStringAsync());
+        Assert.Contains("غير صالح", await response.Content.ReadAsStringAsync());
         Assert.Empty(await JobsAsync(shiftId));
-    }
-
-    /// <summary>A slip queued by the version before the redesign still prints after it is deployed.</summary>
-    [Fact]
-    public async Task An_opening_slip_queued_before_the_redesign_still_prints()
-    {
-        var shiftId = await OpenShiftAsync($"open-{Guid.NewGuid():N}");
-        await _factory.QueryAsync(async db =>
-        {
-            db.PrintJobs.Add(Falah.Infrastructure.Printing.DocumentPrintJobs.Build(
-                Falah.Domain.Printing.PrintDocumentKind.ShiftOpen, shiftId, Falah.Domain.Printing.PrintRules.ShiftOpenLabel, "كاشير", DateTimeOffset.UtcNow));
-            return await db.SaveChangesAsync();
-        });
-
-        var job = Assert.Single(await JobsAsync(shiftId));
-        var text = await TicketTextAsync(job.Id);
-        Assert.Contains("رصيد افتتاحي", text);
-        Assert.Contains("500 ج", text);
     }
 
     [Fact]
@@ -109,11 +91,12 @@ public class SlipPrintingAndReprintTests : IAsyncLifetime
         var handover = Assert.Single(await JobsAsync(shiftId), j => j.OrderNumber == "إغلاق وردية");
         var text = await TicketTextAsync(handover.Id);
         Assert.Contains("إغلاق وتسليم وردية", text);
-        Assert.Contains("النقدية المتوقعة", text);
-        Assert.Contains("النقدية الفعلية", text);
-        // The slip states what the close persisted, never its own recomputation.
-        Assert.Contains($"{closed.ExpectedCashPiastres / 100} ج", text);
-        Assert.Contains($"{closed.ActualCashPiastres / 100} ج", text);
+        Assert.Contains("المطلوب تسليمه", text);
+        Assert.Contains("المعدود فعليًا", text);
+        // The slip states what the close persisted, never its own recomputation - the opening cash (500 ج) is removed from the
+        // expected and counted figures it prints (owner, 2026-12-01).
+        Assert.Contains($"{(closed.ExpectedCashPiastres - 50_000) / 100} ج", text);
+        Assert.Contains($"{(closed.ActualCashPiastres - 50_000) / 100} ج", text);
         Assert.Contains("الفرق - مطابق", text);
     }
 
@@ -163,44 +146,41 @@ public class SlipPrintingAndReprintTests : IAsyncLifetime
         Assert.Empty(await JobsAsync(expense!.ExpenseId));
     }
 
-    /// <summary>An expense slip still prints when asked for (a reprint, or one queued before the change), and
-    /// printing it moves no money.</summary>
+    /// <summary>Owner, 2026-12-02: the expense voucher is not printed at all - not even when asked for.</summary>
     [Fact]
-    public async Task An_expense_slip_asked_for_prints_and_moves_no_money()
+    public async Task An_expense_voucher_cannot_be_reprinted()
     {
         var shiftId = await OpenShiftAsync($"open-{Guid.NewGuid():N}");
         var expense = await (await _client.PostAsJsonAsync("/api/expenses", new AddExpenseRequest(
             $"exp-{Guid.NewGuid():N}", shiftId, "مستلزمات تشغيل", 16_000, "شراء أدوات", "tre-drawer", _cashierId, null, null)))
             .Content.ReadFromJsonAsync<AddExpenseResult>();
-        (await _client.PostAsJsonAsync("/api/print-jobs/reprint-document",
-            new ReprintDocumentRequest($"rp-{Guid.NewGuid():N}", "Expense", expense!.ExpenseId, _managerId, "نسخة للمراجعة"))).EnsureSuccessStatusCode();
 
-        var job = Assert.Single(await JobsAsync(expense.ExpenseId));
-        var text = await TicketTextAsync(job.Id);
-        Assert.Contains("مصروف", text);
-        Assert.Contains("160 ج", text);
-        Assert.Contains("مستلزمات تشغيل", text);
-        Assert.Contains("درج الكاشير", text);
+        var response = await _client.PostAsJsonAsync("/api/print-jobs/reprint-document",
+            new ReprintDocumentRequest($"rp-{Guid.NewGuid():N}", "Expense", expense!.ExpenseId, _managerId, "نسخة للمراجعة"));
 
-        var movementsBefore = await _factory.QueryAsync(db => db.TreasuryMovements.CountAsync());
-        await TicketTextAsync(job.Id);   // composing the ticket again changes nothing
-        Assert.Equal(movementsBefore, await _factory.QueryAsync(db => db.TreasuryMovements.CountAsync()));
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
+        Assert.Empty(await JobsAsync(expense.ExpenseId));
+    }
+
+    private async Task<string> ClosedShiftAsync(long countedPiastres = 50_000)
+    {
+        var shiftId = await OpenShiftAsync($"open-{Guid.NewGuid():N}");
+        (await _client.PostAsJsonAsync("/api/shifts/close",
+            new CloseShiftRequest($"close-{Guid.NewGuid():N}", shiftId, _cashierId, countedPiastres, null, null, null))).EnsureSuccessStatusCode();
+        return shiftId;
     }
 
     [Fact]
     public async Task A_slip_reprint_is_marked_audited_and_posts_nothing()
     {
-        // Was the opening slip; that slip is retired (spec 2026-11-17, Goal 5), so the same promises
-        // are now pinned on the expense voucher, a slip that still prints.
-        var shiftId = await OpenShiftAsync($"open-{Guid.NewGuid():N}");
-        var documentId = (await (await _client.PostAsJsonAsync("/api/expenses", new AddExpenseRequest(
-            $"exp-{Guid.NewGuid():N}", shiftId, "مستلزمات تشغيل", 16_000, "شراء أدوات", "tre-drawer", _cashierId, null, null)))
-            .Content.ReadFromJsonAsync<AddExpenseResult>())!.ExpenseId;
+        // The opening slip and the expense voucher are retired (owner, 2026-12-02), so the same promises are pinned on the
+        // shift's closing paper, the one slip that still prints.
+        var documentId = await ClosedShiftAsync();
         var before = await FinancialFootprintAsync();
 
         var requestId = $"rp-{Guid.NewGuid():N}";
         var reprint = await _client.PostAsJsonAsync("/api/print-jobs/reprint-document",
-            new ReprintDocumentRequest(requestId, "Expense", documentId, _managerId, "العميل فقد الورقة"));
+            new ReprintDocumentRequest(requestId, "ShiftClose", documentId, _managerId, "العميل فقد الورقة"));
         reprint.EnsureSuccessStatusCode();
 
         var jobs = await JobsAsync(documentId);
@@ -209,7 +189,7 @@ public class SlipPrintingAndReprintTests : IAsyncLifetime
 
         // Replaying the same press returns the same job rather than queuing a second one.
         (await _client.PostAsJsonAsync("/api/print-jobs/reprint-document",
-            new ReprintDocumentRequest(requestId, "Expense", documentId, _managerId, null))).EnsureSuccessStatusCode();
+            new ReprintDocumentRequest(requestId, "ShiftClose", documentId, _managerId, null))).EnsureSuccessStatusCode();
         Assert.Equal(jobs.Count, (await JobsAsync(documentId)).Count);
 
         Assert.Equal(before, await FinancialFootprintAsync());
@@ -225,9 +205,6 @@ public class SlipPrintingAndReprintTests : IAsyncLifetime
     public async Task A_cashier_reprints_only_with_a_managers_approval()
     {
         var shiftId = await OpenShiftAsync($"open-{Guid.NewGuid():N}");
-        var documentId = (await (await _client.PostAsJsonAsync("/api/expenses", new AddExpenseRequest(
-            $"exp-{Guid.NewGuid():N}", shiftId, "مستلزمات تشغيل", 16_000, "شراء أدوات", "tre-drawer", _cashierId, null, null)))
-            .Content.ReadFromJsonAsync<AddExpenseResult>())!.ExpenseId;
         var productId = await _factory.SeedProductAsync(10_000);
         var order = (await (await _client.PostAsJsonAsync("/api/orders/checkout", new CheckoutOrderRequest(
             CheckoutRequestId: $"co-{Guid.NewGuid():N}", CashierId: _cashierId, ShiftId: shiftId,
@@ -238,10 +215,13 @@ public class SlipPrintingAndReprintTests : IAsyncLifetime
             AmountPaidPiastres: 10_000, SplitPayments: null, WalletProvider: null,
             TableNumber: null, CustomerName: null, CustomerPhone: null, DeliveryAddress: null, DeliveryArea: null,
             BusinessDayId: null))).Content.ReadFromJsonAsync<CheckoutOrderResult>())!.OrderId;
+        (await _client.PostAsJsonAsync("/api/shifts/close",
+            new CloseShiftRequest($"close-{Guid.NewGuid():N}", shiftId, _cashierId, 60_000, null, null, null))).EnsureSuccessStatusCode();
+        var documentId = shiftId;
         var jobsBefore = await _factory.QueryAsync(db => db.PrintJobs.CountAsync(j => j.IsReprint));
 
         var documentRefused = await _client.PostAsJsonAsync("/api/print-jobs/reprint-document",
-            new ReprintDocumentRequest($"rp-{Guid.NewGuid():N}", "Expense", documentId, _cashierId, "الورقة ضاعت"));
+            new ReprintDocumentRequest($"rp-{Guid.NewGuid():N}", "ShiftClose", documentId, _cashierId, "الورقة ضاعت"));
         Assert.Equal(HttpStatusCode.UnprocessableEntity, documentRefused.StatusCode);
         var orderRefused = await _client.PostAsJsonAsync($"/api/orders/{order}/print-jobs", new CreatePrintJobsRequest(
             $"rp-{Guid.NewGuid():N}", order, "Receipt", IsReprint: true, ActorUserId: _cashierId, IncludeKitchenRoutes: false));
@@ -256,7 +236,7 @@ public class SlipPrintingAndReprintTests : IAsyncLifetime
             return (await issued.Content.ReadFromJsonAsync<Falah.Application.Approvals.IssueManagerApprovalResult>())!.ApprovalId;
         }
         (await _client.PostAsJsonAsync("/api/print-jobs/reprint-document",
-            new ReprintDocumentRequest($"rp-{Guid.NewGuid():N}", "Expense", documentId, _cashierId, "الورقة ضاعت", await ApprovalAsync(), _managerId)))
+            new ReprintDocumentRequest($"rp-{Guid.NewGuid():N}", "ShiftClose", documentId, _cashierId, "الورقة ضاعت", await ApprovalAsync(), _managerId)))
             .EnsureSuccessStatusCode();
         (await _client.PostAsJsonAsync($"/api/orders/{order}/print-jobs", new CreatePrintJobsRequest(
             $"rp-{Guid.NewGuid():N}", order, "Receipt", IsReprint: true, ActorUserId: _cashierId, IncludeKitchenRoutes: false,
@@ -268,7 +248,7 @@ public class SlipPrintingAndReprintTests : IAsyncLifetime
     public async Task Reprinting_a_document_that_does_not_exist_is_refused()
     {
         var response = await _client.PostAsJsonAsync("/api/print-jobs/reprint-document",
-            new ReprintDocumentRequest($"rp-{Guid.NewGuid():N}", "Expense", "exp-does-not-exist", _managerId, null));
+            new ReprintDocumentRequest($"rp-{Guid.NewGuid():N}", "ShiftClose", "shift-does-not-exist", _managerId, null));
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 

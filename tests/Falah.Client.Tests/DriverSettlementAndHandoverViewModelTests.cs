@@ -167,7 +167,7 @@ public sealed class DriverSettlementAndHandoverViewModelTests : IDisposable
     }
 
     [Fact]
-    public async Task The_close_offers_the_target_float_and_hands_over_the_rest_to_the_named_receiver()
+    public async Task The_close_hands_over_the_full_drawer_and_leaves_a_new_float_for_the_manager_to_issue()
     {
         var (vm, sent) = Shifts(targetFloat: 100_000);
         await vm.LoadAsync();
@@ -175,8 +175,8 @@ public sealed class DriverSettlementAndHandoverViewModelTests : IDisposable
         vm.CloseShiftActualCashText = CashInput.Format(125_000);
         await vm.PrepareCloseShiftCommand.ExecuteAsync(null);
 
-        Assert.Equal(CashInput.Format(100_000), vm.CloseShiftRetainedText);
-        Assert.Equal(CashInput.Format(25_000) + " ج", vm.CloseShiftHandedOverText);
+        Assert.Equal("0", vm.CloseShiftRetainedText);
+        Assert.Equal(CashInput.Display(125_000) + " ج", vm.CloseShiftHandedOverText);
 
         // Cash leaves the drawer, so the person who took it must be named.
         await vm.ConfirmCloseShiftCommand.ExecuteAsync(null);
@@ -187,23 +187,25 @@ public sealed class DriverSettlementAndHandoverViewModelTests : IDisposable
         await vm.ConfirmCloseShiftCommand.ExecuteAsync(null);
         var request = Assert.Single(sent);
         Assert.Equal(125_000, request.GetProperty("actualCashCountedPiastres").GetInt64());
-        Assert.Equal(100_000, request.GetProperty("retainedFloatPiastres").GetInt64());
+        Assert.Equal(0, request.GetProperty("retainedFloatPiastres").GetInt64());
         Assert.Equal("mgr", request.GetProperty("handoverReceiverUserId").GetString());
     }
 
     [Fact]
-    public async Task The_retained_float_is_never_offered_above_what_was_counted_and_cannot_be_typed_above_it()
+    public async Task The_close_never_retains_the_float_even_if_a_stale_value_is_present()
     {
         var (vm, sent) = Shifts(targetFloat: 200_000);
         await vm.LoadAsync();
         vm.OpenCloseShiftModalCommand.Execute(null);
         vm.CloseShiftActualCashText = CashInput.Format(125_000);
         await vm.PrepareCloseShiftCommand.ExecuteAsync(null);
-        Assert.Equal(CashInput.Format(125_000), vm.CloseShiftRetainedText);   // nothing handed over, no receiver needed
-
-        vm.CloseShiftRetainedText = CashInput.Format(130_000);
+        Assert.Equal("0", vm.CloseShiftRetainedText);
+        Assert.Equal(CashInput.Display(125_000) + " ج", vm.CloseShiftHandedOverText);
+        vm.CloseShiftRetainedText = CashInput.Format(130_000); // stale/legacy field is ignored by the close workflow
+        vm.SelectedHandoverReceiver = Assert.Single(vm.HandoverReceivers);
         await vm.ConfirmCloseShiftCommand.ExecuteAsync(null);
-        Assert.Empty(sent);
-        Assert.NotNull(vm.CloseShiftError);
+        var request = Assert.Single(sent);
+        Assert.Equal(0, request.GetProperty("retainedFloatPiastres").GetInt64());
+        Assert.Equal("mgr", request.GetProperty("handoverReceiverUserId").GetString());
     }
 }

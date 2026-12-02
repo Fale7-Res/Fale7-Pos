@@ -123,6 +123,8 @@ builder.Services.AddScoped<TransferHandler>();
 builder.Services.AddScoped<SafeDropHandler>();
 builder.Services.AddScoped<AddExpenseHandler>();
 builder.Services.AddScoped<ReverseExpenseHandler>();
+builder.Services.AddScoped<EditExpenseHandler>();
+builder.Services.AddScoped<DeleteExpenseHandler>();
 builder.Services.AddScoped<CorrectTreasuryMovementHandler>();
 builder.Services.AddScoped<RecordSupplierCreditHandler>();
 builder.Services.AddScoped<ClassifyCollectionShortfallHandler>();
@@ -887,6 +889,25 @@ api.MapPost("/api/expenses", async (Falah.Application.Expenses.AddExpenseRequest
     {
         return Results.NotFound(new { error = ex.Message });
     }
+});
+
+api.MapPut("/api/expenses/{id}", async (string id, Falah.Application.Expenses.EditExpenseRequest request, EditExpenseHandler handler, HttpContext http, CancellationToken ct) =>
+{
+    if (request.ExpenseId != id) return Results.BadRequest(new { error = "رقم المصروف في الرابط لا يطابق الطلب." });
+    // The actor is the session's (audit 2026-12-02: a new write reads it from here, not from the body).
+    try { return Results.Ok(await handler.HandleAsync(request with { ActorUserId = Falah.Server.HttpContextActorExtensions.ActorId(http) }, ct)); }
+    catch (Falah.Application.Expenses.ExpenseConflictException ex) { return Results.Conflict(new { error = ex.Message }); }
+    catch (Falah.Domain.Common.DomainException ex) { return Results.UnprocessableEntity(new { error = ex.Message }); }
+    catch (InvalidOperationException ex) { return Results.NotFound(new { error = ex.Message }); }
+});
+
+api.MapPost("/api/expenses/{id}/delete", async (string id, Falah.Application.Expenses.DeleteExpenseRequest request, DeleteExpenseHandler handler, HttpContext http, CancellationToken ct) =>
+{
+    if (request.ExpenseId != id) return Results.BadRequest(new { error = "رقم المصروف في الرابط لا يطابق الطلب." });
+    try { return Results.Ok(await handler.HandleAsync(request with { ActorUserId = Falah.Server.HttpContextActorExtensions.ActorId(http) }, ct)); }
+    catch (Falah.Application.Expenses.ExpenseConflictException ex) { return Results.Conflict(new { error = ex.Message }); }
+    catch (Falah.Domain.Common.DomainException ex) { return Results.UnprocessableEntity(new { error = ex.Message }); }
+    catch (InvalidOperationException ex) { return Results.NotFound(new { error = ex.Message }); }
 });
 
 // AUD-04: a mistaken expense is cancelled by a linked reversal while its shift is open - see ReverseExpenseHandler.
@@ -1813,7 +1834,7 @@ api.MapPost("/api/orders/amend-delivery", async (Falah.Application.Orders.AmendD
     try
     {
         var result = await handler.HandleAsync(request, ct);
-        var queued = await autoPrint.TryPrintAmendmentAsync(request, ct);
+        var queued = result.PrintJobsQueued && await autoPrint.TryPrintAmendmentAsync(request, ct);
         return Results.Ok(result with { PrintJobsQueued = queued });
     }
     catch (Falah.Domain.Common.DomainException ex) { return Results.UnprocessableEntity(new { error = ex.Message }); }
@@ -1825,10 +1846,26 @@ api.MapPost("/api/orders/amend-delivery", async (Falah.Application.Orders.AmendD
 app.MapGet("/api/orders/queue", async (OrderQueueQueryService query, HttpContext http, CancellationToken ct) =>
     RequireAnyPermission(http, "بيانات العملاء متاحة لمتلقي الطلبات فقط.", "pos", "delivery_manage") ?? Results.Ok(await query.ListAsync(ct)));
 
-// Owner, 2026-11-25 («ترحيل»): clears the queue's screen of finished orders; nothing is deleted.
-api.MapPost("/api/orders/queue/clear", async (Falah.Application.Orders.ClearOrderQueueRequest request, ClearOrderQueueHandler handler, CancellationToken ct) =>
+// The call-center's shift closeout is an activity summary for the signed-in operator, not a drawer or revenue close.
+app.MapGet("/api/orders/call-center-summary", async (string? shiftId, string? actorUserId, FalahDbContext db, HttpContext http, CancellationToken ct) =>
 {
-    try { return Results.Ok(await handler.HandleAsync(request, ct)); }
+    // The permission first (optional parameters, so a missing one never answers 400 before the gate): audit 2026-12-02.
+    if (RequireAnyPermission(http, "ملخص وردية مركز الاتصال متاح لمتلقي الطلبات فقط.", "pos") is { } refused) return refused;
+    if (string.IsNullOrWhiteSpace(shiftId) || string.IsNullOrWhiteSpace(actorUserId)) return Results.BadRequest(new { error = "الوردية والمستخدم مطلوبان." });
+    // The operator is the session's, not the query string's (audit 2026-12-02).
+    var operatorId = Falah.Server.HttpContextActorExtensions.ActorId(http);
+    var rows = await db.Orders.AsNoTracking().Where(o => o.ShiftId == shiftId && o.CashierId == operatorId)
+        .Select(o => new { o.OrderType, o.Status, o.TotalPiastres }).ToListAsync(ct);
+    var active = rows.Where(o => o.Status != "cancelled").ToList();
+    return Results.Ok(new Falah.Application.Orders.CallCenterShiftSummaryDto(
+        shiftId, active.Count, active.Count(o => o.OrderType == "delivery"), active.Count(o => o.OrderType == "pickup"),
+        rows.Count(o => o.Status == "cancelled"), active.Sum(o => o.TotalPiastres)));
+});
+
+// Owner, 2026-11-25 («ترحيل»): clears the queue's screen of finished orders; nothing is deleted.
+api.MapPost("/api/orders/queue/clear", async (Falah.Application.Orders.ClearOrderQueueRequest request, ClearOrderQueueHandler handler, HttpContext http, CancellationToken ct) =>
+{
+    try { return Results.Ok(await handler.HandleAsync(request with { ActorUserId = Falah.Server.HttpContextActorExtensions.ActorId(http) }, ct)); }
     catch (Falah.Domain.Common.DomainException ex) { return Results.UnprocessableEntity(new { error = ex.Message }); }
     catch (InvalidOperationException ex) { return Results.NotFound(new { error = ex.Message }); }
 });
@@ -2016,6 +2053,24 @@ app.MapGet("/api/orders/lookup", async (string orderNumber, FalahDbContext db, H
         return Results.NotFound(new { error = $"لا يوجد طلب بالرقم {orderNumber.Trim()}. تأكد من الرقم المطبوع على الإيصال." });
     if (await RefuseOrderOutsideOpenShiftAsync(http, db, order, ct) is { } outside) return outside;
     return Results.Ok((await OrderReadProjection.MapAsync(db, new[] { order }, ct)).Single());
+});
+
+// Owner, 2026-12-02: every order a typed number can mean (the number restarts each shift / day), newest first, limited to the ones this
+// user may open - the same rule as opening one by id. The till lets the cashier choose when there is more than one.
+app.MapGet("/api/orders/lookup-matches", async (string orderNumber, FalahDbContext db, HttpContext http, CancellationToken ct) =>
+{
+    if (RequireAnyPermission(http, "بيانات العملاء متاحة لمتلقي الطلبات فقط.", "pos", "delivery_manage") is { } refused) return refused;
+    var typedNumber = Falah.Domain.Orders.OrderNumbering.TryNormalize(orderNumber, out var normalized) ? normalized : orderNumber.Trim();
+    var matches = await db.Orders.AsNoTracking()
+        .Where(o => o.OrderNumber == typedNumber || o.OrderNumber == orderNumber.Trim())
+        .OrderByDescending(o => o.CreatedAtUtc).Take(50).ToListAsync(ct);
+    if (matches.Count == 0 && Falah.Domain.Orders.OrderNumberInput.TryParseSequence(orderNumber, out var sequence))
+        matches = await db.Orders.AsNoTracking().Where(o => o.SequenceNumber == sequence).OrderByDescending(o => o.CreatedAtUtc).Take(50).ToListAsync(ct);
+    var viewsAll = RequireAnyPermission(http, "", "orders_view_all") is null;
+    var openShiftId = await db.Shifts.AsNoTracking().Where(s => s.Status == "Open").Select(s => s.Id).FirstOrDefaultAsync(ct);
+    return Results.Ok(matches.Where(o => CanOpenOrder(viewsAll, openShiftId, o)).Select(o => new Falah.Application.Orders.OrderMatchDto(
+        o.Id, o.OrderNumber, o.OrderType, o.Status, o.TotalPiastres, o.CustomerName, o.CreatedAtUtc, o.IsPaid, o.AwaitingCollection,
+        o.ElectronicPaymentStatus)).ToList());
 });
 
 app.MapGet("/api/menu", async (MenuQueryService menu, CancellationToken ct) => Results.Ok(await menu.GetMenuAsync(ct)));
@@ -3041,12 +3096,17 @@ static Falah.Application.Settings.SettingsDto SettingsForReader(Falah.Applicatio
 static async Task<IResult?> RefuseOrderOutsideOpenShiftAsync(HttpContext http, FalahDbContext db, OrderEntity order, CancellationToken ct)
 {
     if (RequireAnyPermission(http, "", "orders_view_all") is null) return null;
-    if (order.Status != Falah.Infrastructure.Orders.OrderEnumMapping.CancelledWire
-        && (order.AwaitingCollection || order.ElectronicPaymentStatus == "pending")) return null;
     var openShiftId = await db.Shifts.AsNoTracking().Where(s => s.Status == "Open").Select(s => s.Id).FirstOrDefaultAsync(ct);
-    return openShiftId is not null && order.ShiftId == openShiftId ? null
+    return CanOpenOrder(false, openShiftId, order) ? null
         : Results.UnprocessableEntity(new { error = "الطلب ده من وردية سابقة. فتحه محتاج صلاحية عرض كل الطلبات (مدير)." });
 }
+
+// The rule above, as a yes/no: everyone with orders_view_all, otherwise the open shift's orders and the unfinished work an earlier shift left.
+static bool CanOpenOrder(bool viewsAll, string? openShiftId, OrderEntity order) =>
+    viewsAll
+    || (order.Status != Falah.Infrastructure.Orders.OrderEnumMapping.CancelledWire
+        && (order.AwaitingCollection || order.ElectronicPaymentStatus == "pending"))
+    || (openShiftId is not null && order.ShiftId == openShiftId);
 
 static IResult? RequirePrintAgent(HttpContext http) =>
     RequireAnyPermission(http, "هذه العملية لوكيل الطباعة فقط.", "print_agent");

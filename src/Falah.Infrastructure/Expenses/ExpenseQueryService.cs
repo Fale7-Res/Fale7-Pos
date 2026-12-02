@@ -10,9 +10,9 @@ using Falah.Infrastructure.Persistence.Entities;
 using Microsoft.EntityFrameworkCore;
 
 /// <summary>Ported from expensesVisibleToActor in the reference app's lib/expense-visibility.mjs.
-/// A cashier sees only their OWN open shift's drawer-paid expenses (so they can reconcile their own
-/// drawer, and nothing about anyone else's spending); only explicit report/treasury permission sees every expense for a given
-/// business date. This is not a UI-side filter - it is enforced here, server-side.</summary>
+/// A cashier sees only their OWN open shift's drawer-paid expenses. A holder of an expense edit/delete
+/// permission may inspect an open shift's drawer-paid expenses for those actions; report/treasury
+/// permissions retain the date-wide view. This is enforced here, server-side.</summary>
 public sealed class ExpenseQueryService
 {
     private readonly FalahDbContext _db;
@@ -28,11 +28,16 @@ public sealed class ExpenseQueryService
         var actor = OrderMapper.ToActor(actorUser);
         var canReadAll = AuthorizationPolicy.HasPermission(actor, "reports_view")
             || AuthorizationPolicy.HasPermission(actor, "expenses_main_treasury");
-        if (!canReadAll)
+        // An explicit shift request always means that shift's own drawer list, including for a manager
+        // who also has report permissions. The date-only route remains the management-wide view.
+        if (!canReadAll || !string.IsNullOrEmpty(shiftId))
         {
             if (string.IsNullOrEmpty(shiftId)) throw new DomainException("لا بد من تحديد الوردية.");
             var shift = await _db.Shifts.AsNoTracking().FirstOrDefaultAsync(s => s.Id == shiftId, ct);
-            if (shift is null || shift.Status != nameof(ShiftStatus.Open) || shift.OpenedByUserId != actorUserId) return Array.Empty<ExpenseDto>();
+            var canManage = AuthorizationPolicy.HasPermission(actor, "expenses_edit")
+                || AuthorizationPolicy.HasPermission(actor, "expenses_delete");
+            if (shift is null || shift.Status != nameof(ShiftStatus.Open)
+                || shift.OpenedByUserId != actorUserId && !canManage) return Array.Empty<ExpenseDto>();
             query = _db.Expenses.AsNoTracking().Where(e => e.ShiftId == shiftId && e.PaidFromDrawer);
         }
         else

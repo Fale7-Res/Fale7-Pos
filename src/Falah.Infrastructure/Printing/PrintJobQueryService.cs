@@ -102,7 +102,7 @@ public sealed class PrintJobQueryService
 
         var stuckBefore = DateTimeOffset.UtcNow - StuckAfter;
         var routes = new List<PrintRouteStatusDto>();
-        foreach (var route in new[] { "Receipt", "CallCenter", "Charcoal", "Grill", nameof(PrintRoute.DriverDispatch), nameof(PrintRoute.DeliveryOrder) })
+        foreach (var route in new[] { "Receipt", "CallCenter", "Charcoal", "Grill", nameof(PrintRoute.DriverDispatch) })
         {
             var forRoute = jobs.Where(j => j.Route == route).ToList();
             var pending = forRoute.Where(j => (j.Status == nameof(PrintJobStatus.Pending) || j.Status == nameof(PrintJobStatus.Sending))).ToList();
@@ -159,10 +159,11 @@ public sealed class PrintJobQueryService
         {
             var slip = Enum.Parse<PrintDocumentKind>(kindName) switch
             {
-                PrintDocumentKind.ShiftOpen => await ComposeShiftOpenSlipAsync(job, ct),
                 PrintDocumentKind.ShiftClose => await ComposeShiftCloseSlipAsync(job, ct),
-                PrintDocumentKind.Expense => await ComposeExpenseSlipAsync(job, ct),
                 PrintDocumentKind.DriverStatement => await ComposeDriverStatementAsync(job, ct),
+                // Owner, 2026-12-02: the shift-opening slip and the expense voucher are no longer printed at all. A job of
+                // either kind that an older version queued says so instead of printing a paper nobody asked for.
+                PrintDocumentKind.ShiftOpen or PrintDocumentKind.Expense => throw new InvalidOperationException($"ورقة «{kindName}» لم تعد تُطبع."),
                 _ => throw new InvalidOperationException($"نوع مستند طباعة غير معروف: {kindName}"),
             };
             return ToDto(MarkIfReprint(slip, job));
@@ -188,7 +189,7 @@ public sealed class PrintJobQueryService
                 PrintRules.ComposeKitchenTicket(route, (await _settings.GetAsync(ct)).RestaurantName, order.Id, order.OrderNumber,
                     orderType, ticketItems, order.CreatedAtUtc, order.RequestedPickupAtUtc),
             PrintRoute.Receipt or PrintRoute.CallCenter => await ComposeReceiptAsync(route, order, orderType, cashier?.Name ?? order.CashierId, ticketItems, ct, customerCopy),
-            PrintRoute.DeliveryOrder => await ComposeDeliveryOrderAsync(order, orderType, cashier?.Name ?? order.CashierId, ticketItems, ct),
+            PrintRoute.DeliveryOrder => throw new InvalidOperationException("ورقة أوردر الدليفري لم تعد تُطبع."),   // owner, 2026-12-02
             PrintRoute.DriverDispatch => await ComposeDriverDispatchAsync(job, order, orderType, cashier?.Name ?? order.CashierId, ticketItems, ct),
             _ => throw new InvalidOperationException($"مسار طباعة غير معروف: {route}"),
         };
@@ -205,10 +206,12 @@ public sealed class PrintJobQueryService
                 : Array.Empty<AmendmentChange>();
             composed = PrintRules.MarkAsAmended(composed, changes);
         }
-        else if (orderType == OrderType.Delivery && await _db.DeliveryEvents.AsNoTracking()
-                     .AnyAsync(e => e.OrderId == order.Id && e.Type == Falah.Infrastructure.Orders.AmendDeliveryOrderHandler.EventType, ct))
+        else if ((orderType == OrderType.Delivery && await _db.DeliveryEvents.AsNoTracking()
+                      .AnyAsync(e => e.OrderId == order.Id && e.Type == Falah.Infrastructure.Orders.AmendDeliveryOrderHandler.EventType, ct))
+                 || (orderType == OrderType.Pickup && await _db.AuditEvents.AsNoTracking()
+                      .AnyAsync(a => a.ReferenceId == order.Id && a.Id.StartsWith("audit-amend-"), ct)))
         {
-            // Any later paper of an edited order - the driver's, a reprint - says so too.
+            // Any later paper of an edited delivery or pickup - including a reprint - says so too.
             composed = PrintRules.MarkAsAmended(composed, Array.Empty<AmendmentChange>());
         }
 
@@ -258,8 +261,11 @@ public sealed class PrintJobQueryService
     /// than inside each composition so no route can be reproduced silently - and applied at compose
     /// time, so a reprint job that is retried by the agent keeps saying it is a reprint.</summary>
     private static ComposedTicket MarkIfReprint(ComposedTicket composed, PrintJobEntity job) =>
+        // Owner, 2026-12-02: the driver's paper printed again is the same paper - no «إعادة طباعة» on it (it is the customer's receipt).
+        // The reprint is still its own job and its own audit entry; every other paper printed again says so, at the top.
+        job.IsReprint && job.Route == nameof(PrintRoute.DriverDispatch) ? composed
         // PRT-0013: a ticket printed again after a failed attempt is marked too, so a copy is never taken for a new order.
-        job.IsReprint || job.AttemptCount > 0 ? PrintRules.MarkAsReprint(composed, job.CreatedAtUtc, job.CreatedBy) : composed;
+        : job.IsReprint || job.AttemptCount > 0 ? PrintRules.MarkAsReprint(composed, job.CreatedAtUtc, job.CreatedBy) : composed;
 
     /// <summary>Shared by both shift slips: who the shift belongs to, and the short code that lets
     /// its opening and closing papers be matched without printing an internal id.</summary>
@@ -277,14 +283,6 @@ public sealed class PrintJobQueryService
     /// unique enough to match two slips of the same shift against each other.</summary>
     internal static string ShiftReference(string shiftId) =>
         shiftId.Length <= 6 ? shiftId.ToUpperInvariant() : shiftId[^6..].ToUpperInvariant();
-
-    /// <summary>No new opening slips are queued since the paper redesign (2026-11-17); this stays so a
-    /// job queued before that deployment still prints instead of failing.</summary>
-    private async Task<ComposedTicket> ComposeShiftOpenSlipAsync(PrintJobEntity job, CancellationToken ct)
-    {
-        var (shift, identity) = await LoadShiftIdentityAsync(job.OrderId, ct);
-        return PrintRules.ComposeShiftOpenTicket(identity, Money.FromPiastres(shift.OpeningCashPiastres));
-    }
 
     /// <summary>
     /// The handover slip states what the close itself persisted - the expected figure, the count and
@@ -325,30 +323,6 @@ public sealed class PrintJobQueryService
     }
     // The open items at handover are frozen with the statement (ShiftCloseStatements.LoadOutstandingAsync).
 
-    private async Task<ComposedTicket> ComposeExpenseSlipAsync(PrintJobEntity job, CancellationToken ct)
-    {
-        var expense = await _db.Expenses.AsNoTracking().FirstOrDefaultAsync(e => e.Id == job.OrderId, ct)
-            ?? throw new InvalidOperationException("المصروف غير موجود.");
-        var createdBy = await _db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == expense.CreatedByUserId, ct);
-        var settings = await _settings.GetAsync(ct);
-        return PrintRules.ComposeExpenseTicket(new ExpenseSlipInfo(
-            settings.RestaurantName, settings.SubName, expense.Id, expense.CreatedAtUtc,
-            Money.FromPiastres(expense.AmountPiastres), expense.Category, expense.Description,
-            createdBy?.Name ?? expense.CreatedByUserId, DescribePaymentAccount(expense.PaymentAccountId),
-            expense.ApprovedBy is { } approver ? $"اعتماد: {approver}" : null));
-    }
-
-    /// <summary>The account an expense was paid from, in the words the Treasury screen uses.</summary>
-    private static string DescribePaymentAccount(string? accountId) => accountId switch
-    {
-        TreasuryAccounts.Drawer => "درج الكاشير",
-        TreasuryAccounts.Main => "الخزينة الرئيسية",
-        TreasuryAccounts.Bank => "البنك",
-        TreasuryAccounts.InstaPay => "إنستاباي",
-        null or "" => "غير محدد",
-        var other => other,
-    };
-
     /// <summary>Restaurant identity, phones, and footer now come from the real Settings singleton
     /// (see SettingsEntity's own doc comment) rather than the hardcoded placeholders this query
     /// used before the legacy-parity audit closed that gap. The "⚠ غير مدفوع" pending-electronic
@@ -378,7 +352,8 @@ public sealed class PrintJobQueryService
             MenuUrl: settings.MenuUrl,
             IsPaid: order.IsPaid,
             // Owner, 2026-11-28: the delivery service the order was taken for, printed on the delivery papers.
-            DeliveryServiceName: orderType == OrderType.Delivery ? order.DeliveryServiceName : null);
+            DeliveryServiceName: orderType == OrderType.Delivery ? order.DeliveryServiceName : null,
+            CustomerPhone: order.CustomerPhone);
         var totals = new ReceiptTotals(
             Money.FromPiastres(order.SubtotalPiastres), Money.FromPiastres(order.DiscountPiastres),
             Money.FromPiastres(order.TaxAmountPiastres), order.TaxRuleName, Money.FromPiastres(order.DeliveryFeePiastres),
@@ -386,37 +361,6 @@ public sealed class PrintJobQueryService
             Money.FromPiastres(order.AmountPaidPiastres), Money.FromPiastres(order.ChangeDuePiastres),
             OrderEnumMapping.ParsePaymentMethod(order.PaymentMethod));
         return (header, totals);
-    }
-
-    /// <summary>The delivery ORDER ticket, composed from the same frozen order snapshot the receipt
-    /// reads - plus the customer phone and the two note fields the receipt never printed. Whether
-    /// this is cash-on-delivery is decided by CheckoutRules.IsCashOnDelivery, the same function
-    /// checkout itself used, never re-expressed here.</summary>
-    private async Task<ComposedTicket> ComposeDeliveryOrderAsync(
-        OrderEntity order, OrderType orderType, string cashierName, IReadOnlyList<TicketItem> ticketItems, CancellationToken ct)
-    {
-        var settings = await _settings.GetAsync(ct);
-        var paymentMethod = OrderEnumMapping.ParsePaymentMethod(order.PaymentMethod);
-        var header = new ReceiptHeader(
-            order.Id, settings.RestaurantName, settings.SubName, settings.Address, order.OrderNumber, order.CreatedAtUtc,
-            cashierName, orderType, order.TableNumber, order.CustomerName, order.DeliveryAddress, order.DeliveryArea,
-            settings.Phone1, settings.Phone2, settings.ComplaintsPhone,
-            ElectronicPaymentPending: order.ElectronicPaymentStatus == "pending",
-            Footer: settings.ReceiptFooter,
-            RequestedPickupAtUtc: order.RequestedPickupAtUtc,
-            DeliveryServiceName: orderType == OrderType.Delivery ? order.DeliveryServiceName : null);
-        var totals = new ReceiptTotals(
-            Money.FromPiastres(order.SubtotalPiastres), Money.FromPiastres(order.DiscountPiastres),
-            Money.FromPiastres(order.TaxAmountPiastres), order.TaxRuleName, Money.FromPiastres(order.DeliveryFeePiastres),
-            Money.FromPiastres(order.CompAmountPiastres), Money.FromPiastres(order.TotalPiastres),
-            Money.FromPiastres(order.AmountPaidPiastres), Money.FromPiastres(order.ChangeDuePiastres), paymentMethod);
-
-        var outstanding = Money.FromPiastres(Math.Max(0, order.TotalPiastres - order.AmountPaidPiastres));
-        var info = new DeliveryOrderTicketInfo(
-            order.CustomerPhone, order.DeliveryNotes, outstanding,
-            CheckoutRules.IsCashOnDelivery(orderType, paymentMethod, Money.FromPiastres(order.TotalPiastres)));
-
-        return PrintRules.ComposeDeliveryOrderTicket(header, ticketItems, totals, info);
     }
 
     /// <summary>Loads the delivery/driver facts the customer-facing receipt never needed and never
@@ -439,8 +383,15 @@ public sealed class PrintJobQueryService
         if (nextReassignment?.OldDriverName is { } originalDriverName)
             driverName = originalDriverName;
 
+        // The assignment this paper is for: its own job - or, for a reprint (owner, 2026-12-02), the latest assignment's job, since printing
+        // a paper again is not assigning the order again. It is a re-assignment only if an assignment came before THAT one.
+        var assignedAt = job.CreatedAtUtc;
+        if (job.IsReprint)
+            assignedAt = await _db.PrintJobs.AsNoTracking()
+                .Where(j => j.OrderId == order.Id && j.Route == nameof(PrintRoute.DriverDispatch) && !j.IsReprint && j.CreatedAtUtc <= job.CreatedAtUtc)
+                .OrderByDescending(j => j.CreatedAtUtc).Select(j => (DateTimeOffset?)j.CreatedAtUtc).FirstOrDefaultAsync(ct) ?? delivery.AssignedAtUtc ?? job.CreatedAtUtc;
         var earlierJobExists = await _db.PrintJobs.AsNoTracking()
-            .AnyAsync(j => j.OrderId == order.Id && j.Route == nameof(PrintRoute.DriverDispatch) && j.CreatedAtUtc < job.CreatedAtUtc, ct);
+            .AnyAsync(j => j.OrderId == order.Id && j.Route == nameof(PrintRoute.DriverDispatch) && !j.IsReprint && j.CreatedAtUtc < assignedAt, ct);
 
         // The SAME rule checkout used and the same one the delivery order ticket is given. Derived
         // here rather than re-expressed, so the two delivery tickets for one order can never
@@ -452,6 +403,6 @@ public sealed class PrintJobQueryService
         var isCashOnDelivery = CheckoutRules.IsCashOnDelivery(orderType, paymentMethod, Money.FromPiastres(order.TotalPiastres));
         var amountToCollect = Money.FromPiastres(Math.Max(0, order.TotalPiastres - order.AmountPaidPiastres));
         var info = new DeliveryOrderTicketInfo(order.CustomerPhone, order.DeliveryNotes, amountToCollect, isCashOnDelivery);
-        return PrintRules.ComposeDriverDispatchTicket(header, ticketItems, totals, info, driverName, job.CreatedAtUtc, earlierJobExists);
+        return PrintRules.ComposeDriverDispatchTicket(header, ticketItems, totals, info, driverName, assignedAt, earlierJobExists);
     }
 }

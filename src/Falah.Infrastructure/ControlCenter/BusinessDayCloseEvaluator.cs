@@ -70,7 +70,67 @@ public static class BusinessDayCloseEvaluator
             UncollectedPickups: uncollectedPickups.Select(p => (p.Id, p.OrderNumber)).ToList(),
             UnfinishedDeliveries: unfinishedDeliveries.Select(d => (d.Id, d.OrderNumber, d.Status)).ToList());
 
-        return BusinessDayRules.EvaluateCloseBlockers(inputs);
+        return await NameTheBlockersAsync(db, BusinessDayRules.EvaluateCloseBlockers(inputs), ct);
+    }
+
+    /// <summary>
+    /// Owner, 2026-12-02: a blocker that only says «يوجد طلب بانتظار تأكيد تحويل» sends the owner hunting for it. The rule's own message
+    /// stays in the domain; here each blocker that points at something is given its name - the order's number and amount, the driver,
+    /// the shift - so the screen can say exactly what to resolve. Shared by the preview and the close command, like the blockers.
+    /// </summary>
+    private static async Task<IReadOnlyList<CloseBlocker>> NameTheBlockersAsync(
+        FalahDbContext db, IReadOnlyList<CloseBlocker> blockers, CancellationToken ct)
+    {
+        if (blockers.Count == 0) return blockers;
+        static string Egp(long piastres) => $"{piastres / 100m:0.##} ج";
+        List<string> Ids(string code) => blockers.Where(b => b.Code == code).Select(b => b.EntityId).ToList();
+
+        var shiftIds = Ids("OPEN_SHIFT");
+        var shifts = shiftIds.Count == 0 ? new() : await db.Shifts.AsNoTracking().Where(s => shiftIds.Contains(s.Id))
+            .Select(s => new { s.Id, s.ShiftName, s.OpenedByUserId }).ToDictionaryAsync(s => s.Id, ct);
+        var openers = shifts.Count == 0 ? new() : await db.Users.AsNoTracking()
+            .Where(u => shifts.Values.Select(s => s.OpenedByUserId).Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.Name, ct);
+
+        var pendingIds = Ids("PENDING_ELECTRONIC_PAYMENT");
+        var pending = pendingIds.Count == 0 ? new() : await db.Orders.AsNoTracking().Where(o => pendingIds.Contains(o.Id))
+            .Select(o => new { o.Id, o.OrderNumber, o.ElectronicPaymentMethod, o.ElectronicPaymentAmountPiastres, o.TotalPiastres }).ToDictionaryAsync(o => o.Id, ct);
+
+        var custodyIds = Ids("UNSETTLED_DRIVER_CUSTODY");
+        var custodies = custodyIds.Count == 0 ? new() : await (from c in db.DriverCustodies.AsNoTracking()
+                                                               join o in db.Orders.AsNoTracking() on c.OrderId equals o.Id
+                                                               where custodyIds.Contains(c.Id)
+                                                               select new { c.Id, c.DriverId, o.OrderNumber, c.ExpectedPiastres }).ToDictionaryAsync(c => c.Id, ct);
+
+        // A pickup the customer already paid part of (edited upwards after paying): the balance is what is owed, and it cannot be "cancelled".
+        var pickupIds = Ids("UNCOLLECTED_PICKUP");
+        var partlyPaid = pickupIds.Count == 0 ? new() : await db.Orders.AsNoTracking()
+            .Where(o => pickupIds.Contains(o.Id) && o.AmountPaidPiastres - o.ChangeDuePiastres > 0)
+            .Select(o => new { o.Id, o.OrderNumber, o.TotalPiastres, Paid = o.AmountPaidPiastres - o.ChangeDuePiastres }).ToDictionaryAsync(o => o.Id, ct);
+
+        var driverIds = custodies.Values.Select(c => c.DriverId).Concat(Ids("UNSETTLED_DRIVER_BALANCE")).Distinct().ToList();
+        var drivers = driverIds.Count == 0 ? new() : await db.Drivers.AsNoTracking().Where(d => driverIds.Contains(d.Id)).ToDictionaryAsync(d => d.Id, d => d.Name, ct);
+
+        return blockers.Select(b =>
+        {
+            switch (b.Code)
+            {
+                case "OPEN_SHIFT" when shifts.TryGetValue(b.EntityId, out var shift):
+                    var who = openers.TryGetValue(shift.OpenedByUserId, out var name) ? $" ({name})" : "";
+                    return b with { Message = $"وردية «{shift.ShiftName}»{who} لسه مفتوحة. اقفلها." };
+                case "PENDING_ELECTRONIC_PAYMENT" when pending.TryGetValue(b.EntityId, out var order):
+                    var method = string.Equals(order.ElectronicPaymentMethod, "wallet", StringComparison.OrdinalIgnoreCase) ? "محفظة" : "إنستاباي";
+                    return b with { Message = $"تحويل {method} لسه ما اتأكدش: طلب {order.OrderNumber} - {Egp(order.ElectronicPaymentAmountPiastres ?? order.TotalPiastres)}. أكّده أو الغيه." };
+                case "UNSETTLED_DRIVER_CUSTODY" when custodies.TryGetValue(b.EntityId, out var custody):
+                    var driver = drivers.TryGetValue(custody.DriverId, out var driverName) ? driverName : "سائق";
+                    return b with { Message = $"عهدة السائق {driver} على طلب {custody.OrderNumber} ({Egp(custody.ExpectedPiastres)}) لسه ما اتسوّتش. سوّيها." };
+                case "UNCOLLECTED_PICKUP" when partlyPaid.TryGetValue(b.EntityId, out var part):
+                    return b with { Message = $"طلب الاستلام {part.OrderNumber} اتدفع منه {Egp(part.Paid)} وفاضل {Egp(Math.Max(0, part.TotalPiastres - part.Paid))}. حصّل الباقي من العميل أو رجّع الأصناف لقيمة اللي اتدفع." };
+                case "UNSETTLED_DRIVER_BALANCE" when drivers.TryGetValue(b.EntityId, out var balanceDriver):
+                    return b with { Message = $"السائق {balanceDriver}: {b.Message}" };
+                default:
+                    return b;
+            }
+        }).ToList();
     }
 
     /// <summary>Defensive checks only - every one of these should be structurally impossible given

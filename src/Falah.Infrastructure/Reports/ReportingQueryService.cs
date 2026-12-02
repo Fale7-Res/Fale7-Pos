@@ -35,7 +35,8 @@ public sealed class ReportingQueryService
     private async Task<List<OrderEntity>> LoadSalesOrdersAsync(BusinessDateRange? range, string? shiftId, CancellationToken ct)
     {
         var query = _db.Orders.AsNoTracking().Include(o => o.Items)
-            .Where(o => o.Status != Falah.Infrastructure.Orders.OrderEnumMapping.CancelledWire && !o.AwaitingCollection);
+            .Where(o => o.Status != Falah.Infrastructure.Orders.OrderEnumMapping.CancelledWire)
+            .Where(PaidPickupAccounting.CountsAsSale);
         if (range is { } period)
         {
             // Cairo midnight boundaries, so a month's total is exactly the sum of the days inside it.
@@ -88,9 +89,20 @@ public sealed class ReportingQueryService
     public async Task<SalesReportDto> GetSalesReportAsync(BusinessDateRange? range, string? shiftId, CancellationToken ct = default)
     {
         var entities = await LoadSalesOrdersAsync(range, shiftId, ct);
+        // Always: with no range and no shift (all time) the same two figures still hold - the original sale, plus each balance
+        // collected - and an edited pickup still waiting for its balance is in the loaded orders at its original sale.
+        var offerCorrection = await PaidPickupAccounting.ApplyBaselinesAsync(_db, entities, ct);
         var orders = entities.Select(OrderMapper.ToDomain).ToList();
         var report = SalesRules.ComputeSalesReport(orders, await LoadOrderIdsWithCashOutsideRestaurantAsync(orders, ct),
             await RefundEventQueries.LoadAsync(_db, range, shiftId, businessDayId: null, ct));
+        if (offerCorrection != 0)
+            report = report with
+            {
+                OffersValue = report.OffersValue + Money.FromPiastres(offerCorrection),
+                ListSales = report.ListSales + Money.FromPiastres(offerCorrection),
+            };
+        report = PaidPickupAccounting.AddToSalesReport(report,
+            await PaidPickupAccounting.LoadAdjustmentsAsync(_db, range, shiftId, ct));
         return ToDto(report);
     }
 
@@ -104,8 +116,18 @@ public sealed class ReportingQueryService
     public async Task<TaxReportDto> GetTaxReportAsync(BusinessDateRange? range, string? shiftId, CancellationToken ct = default)
     {
         var entities = await LoadSalesOrdersAsync(range, shiftId, ct);
+        await PaidPickupAccounting.ApplyBaselinesAsync(_db, entities, ct);
         var orders = entities.Select(OrderMapper.ToDomain).ToList();
         var report = SalesRules.ComputeTaxReport(orders, await RefundEventQueries.LoadAsync(_db, range, shiftId, businessDayId: null, ct));
+        var taxAdjustments = await PaidPickupAccounting.LoadAdjustmentsAsync(_db, range, shiftId, ct);
+        var (taxable, tax) = PaidPickupAccounting.SumTax(taxAdjustments);
+        report = report with
+        {
+            Gross = report.Gross + Money.FromPiastres(taxAdjustments.Sum(r => r.Value.TotalPiastres)),
+            Taxable = report.Taxable + Money.FromPiastres(taxable),
+            Tax = report.Tax + Money.FromPiastres(tax),
+            NetTax = report.NetTax + Money.FromPiastres(tax),
+        };
         return new TaxReportDto(report.Gross.Piastres, report.Taxable.Piastres, report.Tax.Piastres,
             report.RefundTaxImpact.Piastres, report.NetTax.Piastres);
     }
@@ -168,11 +190,26 @@ public sealed class ReportingQueryService
             ?? throw new InvalidOperationException("يوم العمل غير موجود.");
 
         var orderEntities = await _db.Orders.AsNoTracking().Include(o => o.Items)
-            .Where(o => o.Status != Falah.Infrastructure.Orders.OrderEnumMapping.CancelledWire && !o.AwaitingCollection && o.BusinessDayId == businessDayId).ToListAsync(ct);
+            .Where(o => o.Status != Falah.Infrastructure.Orders.OrderEnumMapping.CancelledWire && o.BusinessDayId == businessDayId)
+            .Where(PaidPickupAccounting.CountsAsSale).ToListAsync(ct);
+        var dayShifts = await Falah.Infrastructure.BusinessDay.BusinessDayShifts.Of(_db.Shifts.AsNoTracking(), day).ToListAsync(ct);
+        var offerCorrection = await PaidPickupAccounting.ApplyBaselinesAsync(_db, orderEntities, ct);
         var domainOrders = orderEntities.Select(OrderMapper.ToDomain).ToList();
         var sales = SalesRules.ComputeSalesReport(
             domainOrders, await LoadOrderIdsWithCashOutsideRestaurantAsync(domainOrders, ct),
             await RefundEventQueries.LoadAsync(_db, range: null, processingShiftId: null, businessDayId, ct));
+        if (offerCorrection != 0)
+            sales = sales with
+            {
+                OffersValue = sales.OffersValue + Money.FromPiastres(offerCorrection),
+                ListSales = sales.ListSales + Money.FromPiastres(offerCorrection),
+            };
+        // Review 2026-12-02: this report is on the business-day basis (orders by BusinessDayId), so a balance belongs to the day
+        // of the shift that took it - not to the Cairo calendar date of the audit instant, which a day running past midnight
+        // splits in two.
+        var adjustments = await PaidPickupAccounting.LoadAdjustmentsAsync(
+            _db, range: null, shiftId: null, ct, shiftIds: dayShifts.Select(s => s.Id).ToList());
+        sales = PaidPickupAccounting.AddToSalesReport(sales, adjustments);
 
         var expensesTotal = await _db.Expenses.AsNoTracking().Where(e => e.BusinessDayId == businessDayId).SumAsync(e => (long?)e.AmountPiastres, ct) ?? 0;
 
@@ -182,7 +219,6 @@ public sealed class ReportingQueryService
         var treasury = new TreasuryBalancesDto(Balance(TreasuryAccounts.Main), Balance(TreasuryAccounts.Drawer),
             Balance(TreasuryAccounts.Bank), Balance(TreasuryAccounts.InstaPay), Balance(TreasuryAccounts.Wallet));
 
-        var dayShifts = await Falah.Infrastructure.BusinessDay.BusinessDayShifts.Of(_db.Shifts.AsNoTracking(), day).ToListAsync(ct);
         var shiftsExpected = dayShifts.Sum(s => s.ExpectedCashPiastres ?? 0);
         var shiftsActual = dayShifts.Sum(s => s.ActualCashPiastres ?? 0);
         var shortage = dayShifts.Where(s => (s.CashDifferencePiastres ?? 0) < 0).Sum(s => Math.Abs(s.CashDifferencePiastres ?? 0));
@@ -257,9 +293,10 @@ public sealed class ReportingQueryService
     /// together exactly as the original screen shows them.</summary>
     public async Task<List<TopSellingItemDto>> GetTopSellingItemsAsync(DateOnly? from, DateOnly? to, CancellationToken ct = default)
     {
+        // An order paid before it was edited counts from the moment it was paid, like the sales reports (CountsAsSale).
         var (start, end) = Range(from, to);
         var rows = await _db.OrderItems.AsNoTracking()
-            .Join(_db.Orders.AsNoTracking().Where(o => o.Status != Falah.Infrastructure.Orders.OrderEnumMapping.CancelledWire && !o.AwaitingCollection
+            .Join(_db.Orders.AsNoTracking().Where(o => o.Status != Falah.Infrastructure.Orders.OrderEnumMapping.CancelledWire && (!o.AwaitingCollection || o.AmountPaidPiastres - o.ChangeDuePiastres > 0)
                     && (start == null || o.CreatedAtUtc >= start) && (end == null || o.CreatedAtUtc < end)),
                 i => i.OrderId, o => o.Id, (i, o) => new { i.ProductName, i.Quantity, i.TotalPricePiastres })
             .ToListAsync(ct);
@@ -280,7 +317,7 @@ public sealed class ReportingQueryService
     {
         var (start, end) = Range(from, to);
         var rows = await _db.OrderItems.AsNoTracking()
-            .Join(_db.Orders.AsNoTracking().Where(o => o.Status != Falah.Infrastructure.Orders.OrderEnumMapping.CancelledWire && !o.AwaitingCollection
+            .Join(_db.Orders.AsNoTracking().Where(o => o.Status != Falah.Infrastructure.Orders.OrderEnumMapping.CancelledWire && (!o.AwaitingCollection || o.AmountPaidPiastres - o.ChangeDuePiastres > 0)
                     && (start == null || o.CreatedAtUtc >= start) && (end == null || o.CreatedAtUtc < end)),
                 i => i.OrderId, o => o.Id,
                 (i, o) => new { i.OrderId, i.ProductId, i.ProductName, i.Quantity, i.TotalPricePiastres, o.CreatedAtUtc })
@@ -315,7 +352,7 @@ public sealed class ReportingQueryService
     {
         var (start, end) = Range(from, to);
         var rows = await _db.OrderItems.AsNoTracking()
-            .Join(_db.Orders.AsNoTracking().Where(o => o.Status != Falah.Infrastructure.Orders.OrderEnumMapping.CancelledWire && !o.AwaitingCollection
+            .Join(_db.Orders.AsNoTracking().Where(o => o.Status != Falah.Infrastructure.Orders.OrderEnumMapping.CancelledWire && (!o.AwaitingCollection || o.AmountPaidPiastres - o.ChangeDuePiastres > 0)
                     && (start == null || o.CreatedAtUtc >= start) && (end == null || o.CreatedAtUtc < end)),
                 i => i.OrderId, o => o.Id,
                 (i, o) => new { i.ProductName, i.Quantity, i.TotalPricePiastres, o.CreatedAtUtc })
@@ -333,7 +370,7 @@ public sealed class ReportingQueryService
     {
         var (start, end) = Range(from, to);
         var rows = await _db.OrderItems.AsNoTracking()
-            .Join(_db.Orders.AsNoTracking().Where(o => o.Status != Falah.Infrastructure.Orders.OrderEnumMapping.CancelledWire && !o.AwaitingCollection
+            .Join(_db.Orders.AsNoTracking().Where(o => o.Status != Falah.Infrastructure.Orders.OrderEnumMapping.CancelledWire && (!o.AwaitingCollection || o.AmountPaidPiastres - o.ChangeDuePiastres > 0)
                     && (start == null || o.CreatedAtUtc >= start) && (end == null || o.CreatedAtUtc < end)),
                 i => i.OrderId, o => o.Id, (i, _) => i)
             .Join(_db.Products.AsNoTracking(), i => i.ProductId, p => p.Id, (i, p) => new { p.CategoryId, i.Quantity, i.TotalPricePiastres })
@@ -357,13 +394,13 @@ public sealed class ReportingQueryService
     {
         var (start, end) = Range(from, to);
         var soldOrders = await _db.Orders.AsNoTracking()
-            .Where(o => o.Status != Falah.Infrastructure.Orders.OrderEnumMapping.CancelledWire && !o.AwaitingCollection
+            .Where(o => o.Status != Falah.Infrastructure.Orders.OrderEnumMapping.CancelledWire && (!o.AwaitingCollection || o.AmountPaidPiastres - o.ChangeDuePiastres > 0)
                 && (start == null || o.CreatedAtUtc >= start) && (end == null || o.CreatedAtUtc < end))
             .Select(o => new { o.Id, o.OrderType, o.FoodCostFrozenAtUtc, o.FrozenPackagingCostPiastres, o.FrozenPackagingMissing })
             .ToListAsync(ct);
         var frozenOrders = soldOrders.Where(o => o.FoodCostFrozenAtUtc != null).Select(o => o.Id).ToHashSet();
         var soldLines = await _db.OrderItems.AsNoTracking()
-            .Join(_db.Orders.AsNoTracking().Where(o => o.Status != Falah.Infrastructure.Orders.OrderEnumMapping.CancelledWire && !o.AwaitingCollection
+            .Join(_db.Orders.AsNoTracking().Where(o => o.Status != Falah.Infrastructure.Orders.OrderEnumMapping.CancelledWire && (!o.AwaitingCollection || o.AmountPaidPiastres - o.ChangeDuePiastres > 0)
                     && (start == null || o.CreatedAtUtc >= start) && (end == null || o.CreatedAtUtc < end)),
                 i => i.OrderId, o => o.Id, (i, _) => new { i.OrderId, i.ProductId, i.VariantId, i.ProductName, i.Quantity, i.FrozenUnitFoodCostPiastres })
             .ToListAsync(ct);
@@ -516,10 +553,19 @@ public sealed class ReportingQueryService
     internal async Task<SalesRules.SalesReport> ComputeShiftSalesAsync(string shiftId, CancellationToken ct = default)
     {
         var orderEntities = await LoadSalesOrdersAsync(null, shiftId, ct);
+        var offerCorrection = await PaidPickupAccounting.ApplyBaselinesAsync(_db, orderEntities, ct);
         var domainOrders = orderEntities.Select(OrderMapper.ToDomain).ToList();
-        return SalesRules.ComputeSalesReport(
+        var report = SalesRules.ComputeSalesReport(
             domainOrders, await LoadOrderIdsWithCashOutsideRestaurantAsync(domainOrders, ct),
             await RefundEventQueries.LoadAsync(_db, range: null, processingShiftId: shiftId, businessDayId: null, ct));
+        if (offerCorrection != 0)
+            report = report with
+            {
+                OffersValue = report.OffersValue + Money.FromPiastres(offerCorrection),
+                ListSales = report.ListSales + Money.FromPiastres(offerCorrection),
+            };
+        return PaidPickupAccounting.AddToSalesReport(report,
+            await PaidPickupAccounting.LoadAdjustmentsAsync(_db, range: null, shiftId: shiftId, ct: ct));
     }
 
     private async Task<ShiftSummaryDto> BuildShiftSummaryAsync(

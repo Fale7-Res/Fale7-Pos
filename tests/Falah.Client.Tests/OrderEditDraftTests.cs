@@ -1,3 +1,4 @@
+using Falah.Application.Delivery;
 using Falah.Application.Menu;
 using Falah.Application.Orders;
 using Falah.Client.Ordering;
@@ -35,6 +36,47 @@ public class OrderEditDraftTests
         Assert.Equal("كفتة - صمون", draft.Lines[0].Display);
         Assert.False(draft.IsChanged);
         Assert.Equal(12_000, draft.ItemsPiastres);
+    }
+
+    [Fact]
+    public void Changing_delivery_address_is_an_edit_and_preserves_the_structured_fields()
+    {
+        var draft = OrderEditDraft.From(Order(new OrderItemDto("كفتة", "صمون", 10_000, 1, 10_000, null, null, "kofta", "k-s")) with
+        {
+            DeliveryArea = "المنطقة أ",
+            DeliveryStreet = "شارع النصر",
+            DeliveryBuilding = "5",
+            DeliveryFloor = "2",
+            DeliveryApartment = "4",
+            DeliveryLandmark = "بجوار الصيدلية",
+            DeliveryNotes = "اتصل عند الوصول",
+        }, Menu());
+
+        Assert.False(draft.IsChanged);
+        draft.DeliveryStreet = "شارع التحرير";
+        Assert.True(draft.IsChanged);
+        Assert.Equal(new DeliveryOrderAddressUpdate("المنطقة أ", "شارع التحرير", "5", "2", "4", "بجوار الصيدلية", "اتصل عند الوصول"),
+            draft.ToAddressUpdate());
+    }
+
+    [Fact]
+    public void Changing_delivery_service_marks_the_draft_changed_and_shows_the_selected_service_fee()
+    {
+        var current = new DeliveryServiceDto("svc-1", "توصيل قريب", 0, true, "u1", DateTimeOffset.UtcNow);
+        var newService = new DeliveryServiceDto("svc-2", "توصيل بعيد", 2_500, true, "u1", DateTimeOffset.UtcNow);
+        var order = Order(new OrderItemDto("كفتة", "صمون", 10_000, 1, 10_000, null, null, "kofta", "k-s")) with
+        {
+            DeliveryServiceId = "svc-1",
+            DeliveryServiceName = "توصيل قريب",
+            DeliveryFeePiastres = 0,
+        };
+        var draft = OrderEditDraft.From(order, Menu(), new[] { current, newService });
+
+        Assert.False(draft.IsChanged);
+        draft.DeliveryServiceId = "svc-2";
+        Assert.True(draft.IsChanged);
+        Assert.Equal(2_500, draft.SelectedDeliveryFeePiastres);
+        Assert.Equal("25 ج", draft.DeliveryFeeDisplay);
     }
 
     [Fact]

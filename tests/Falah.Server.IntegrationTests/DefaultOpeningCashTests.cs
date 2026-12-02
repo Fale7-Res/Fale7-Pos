@@ -49,10 +49,11 @@ public class DefaultOpeningCashTests : IAsyncLifetime
             .EnsureSuccessStatusCode();
 
     [Fact]
-    public async Task The_default_opening_cash_is_one_thousand_pounds()
+    public async Task The_default_opening_cash_is_nothing_since_the_drawer_has_no_float()
     {
+        // Owner, 2026-12-02: no float in the drawer (it was 1000 ج).
         var settings = await ReadSettingsAsync();
-        Assert.Equal(100_000, settings.DefaultOpeningCashPiastres);
+        Assert.Equal(0, settings.DefaultOpeningCashPiastres);
     }
 
     /// <summary>What the dialog reads when it opens: whatever the owner configured, not a number

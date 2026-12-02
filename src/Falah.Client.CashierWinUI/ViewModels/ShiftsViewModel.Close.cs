@@ -28,18 +28,16 @@ public partial class ShiftsViewModel
     public bool CloseShiftNeedsApproval => CloseShiftPreview?.RequiresManagerApproval ?? false;
     public bool IsCloseShiftCounting => CloseShiftPreview is null;
 
-    // Physical handover (owner, 2026-11-08) - same split as the POS close: counted = retained + handed over.
+    // The full drawer is handed to the manager; the next shift receives a new float.
     [ObservableProperty] private string _closeShiftRetainedText = "0";
     [ObservableProperty] private HandoverReceiverDto? _selectedHandoverReceiver;
     public System.Collections.ObjectModel.ObservableCollection<HandoverReceiverDto> HandoverReceivers { get; } = new();
-    private long _targetFloatPiastres;
 
     partial void OnCloseShiftPreviewChanged(PrepareShiftCloseResult? value)
     {
         OnPropertyChanged(nameof(CloseShiftNeedsApproval));
         OnPropertyChanged(nameof(IsCloseShiftCounting));
-        if (value is not null)
-            CloseShiftRetainedText = CashInput.Format(Math.Min(value.ActualCashPiastres, Math.Max(0, _targetFloatPiastres)));
+        if (value is not null) CloseShiftRetainedText = "0";
         OnPropertyChanged(nameof(CloseShiftHandedOverText));
     }
     partial void OnCloseShiftRetainedTextChanged(string value) => OnPropertyChanged(nameof(CloseShiftHandedOverText));
@@ -50,8 +48,6 @@ public partial class ShiftsViewModel
 
     private async Task LoadHandoverChoicesAsync()
     {
-        var settings = await _session.Api.GetSettingsAsync();
-        if (settings.Success && settings.Value is not null) _targetFloatPiastres = Math.Max(0, settings.Value.DefaultOpeningCashPiastres);
         var receivers = await _session.Api.GetHandoverReceiversAsync();
         if (!receivers.Success || receivers.Value is null) return;
         HandoverReceivers.Clear();
@@ -126,14 +122,11 @@ public partial class ShiftsViewModel
         CloseShiftError = null;
         try
         {
-            long retained = 0;
+            const long retained = 0;
             if (!_closeWrite.HasPending)
             {
-                if (!CashInput.TryParse(CloseShiftRetainedText, out retained) || retained < 0)
-                { CloseShiftError = "أدخل العهدة المتروكة في الدرج بشكل صحيح."; return; }
-                if (retained > CloseShiftPreview.ActualCashPiastres)
-                { CloseShiftError = "العهدة المتروكة لا يمكن أن تكون أكبر من المعدود."; return; }
-                if (retained < CloseShiftPreview.ActualCashPiastres && SelectedHandoverReceiver is null)
+                // Named only when cash is handed over (audit 2026-12-02).
+                if (SelectedHandoverReceiver is null && CloseShiftPreview.ActualCashPiastres > retained)
                 { CloseShiftError = "اختر المسؤول الذي استلم النقدية."; return; }
             }
 

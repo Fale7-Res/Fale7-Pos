@@ -69,6 +69,37 @@ public class OrderNumberingTests : IAsyncLifetime
         Assert.Equal(4, await _factory.QueryAsync(db => db.Orders.Select(o => o.SequenceNumber).Distinct().CountAsync()));
     }
 
+    // Close-out audit 2026-12-02: an unpaid pickup collected in a LATER shift moves into that shift, keeping the number it was given. Numbering
+    // by a count of the shift's orders then reached that number a few sales later and printed it twice in one shift.
+    [Fact]
+    public async Task A_pickup_collected_in_a_later_shift_never_makes_two_orders_share_a_number_there()
+    {
+        var first = await OpenShiftAsync();
+        for (var i = 0; i < 3; i++) await SellAsync(first);                                  // #1 .. #3
+        var pickupProduct = await _factory.SeedProductAsync(10_000);
+        var registered = await _client.PostAsJsonAsync("/api/orders/checkout", new CheckoutOrderRequest(
+            CheckoutRequestId: $"pk-{Guid.NewGuid():N}", CashierId: _cashierId, ShiftId: first, OrderType: "pickup", PaymentMethod: "cash",
+            Items: new[] { new CheckoutItemRequest(pickupProduct, null, 1, null, null) },
+            DiscountPiastres: 0, DeliveryFeePiastres: 0, CompAmountPiastres: 0, CompApprovalId: null, CompApproverUserId: null, CompReason: null,
+            AmountPaidPiastres: 0, SplitPayments: null, WalletProvider: null, TableNumber: null, CustomerName: "أحمد", CustomerPhone: "01012345678",
+            DeliveryAddress: null, DeliveryArea: null, BusinessDayId: null, PayOnCollection: true));
+        registered.EnsureSuccessStatusCode();
+        var pickup = (await registered.Content.ReadFromJsonAsync<CheckoutOrderResult>())!;      // #4, nobody has paid for it
+        await CloseShiftAsync(first, 50_000 + 30_000);
+
+        var second = await OpenShiftAsync();
+        await SellAsync(second);                                                              // #1 of the second shift
+        (await _client.PostAsJsonAsync("/api/orders/collect-pickup",
+            new CollectPickupPaymentRequest($"col-{Guid.NewGuid():N}", pickup.OrderId, _cashierId, second, "cash", 10_000))).EnsureSuccessStatusCode();
+        for (var i = 0; i < 3; i++) await SellAsync(second);                                  // must not reach the pickup's #4
+        var moved = await _factory.QueryAsync(db => db.Orders.AsNoTracking().SingleAsync(o => o.Id == pickup.OrderId));
+        Assert.Equal(second, moved.ShiftId);                                                  // it is the second shift's now
+
+        var numbers = await _factory.QueryAsync(db => db.Orders.Where(o => o.ShiftId == second).Select(o => o.OrderNumber).ToListAsync());
+        Assert.True(numbers.Count == 5, string.Join(",", numbers));                        // the pickup moved in + four sales
+        Assert.Equal(numbers.Count, numbers.Distinct().Count());
+    }
+
     [Fact]
     public async Task Delivery_orders_keep_their_own_count_for_the_whole_day_across_shifts()
     {
@@ -119,6 +150,35 @@ public class OrderNumberingTests : IAsyncLifetime
 
         Assert.Equal(Enumerable.Range(1, 8).Select(n => $"#{n}").OrderBy(s => s), sales.Select(s => s.OrderNumber).OrderBy(s => s));
         Assert.Equal(Enumerable.Range(1, 6).Select(n => $"د{n}").OrderBy(s => s), deliveries.Select(s => s.OrderNumber).OrderBy(s => s));
+    }
+
+    // Owner, 2026-12-02: «في أوردر امبارح رقمه 177 وأنا شايف 2 177، واحد منهم إنستاباي متعلّق». The printed number restarts every shift, so
+    // one number names several orders, and a lookup that quietly opens the newest never reaches the one that was meant.
+    [Fact]
+    public async Task A_number_two_orders_share_lists_both_to_choose_from_newest_first()
+    {
+        var morning = await OpenShiftAsync();
+        var productId = await _factory.SeedProductAsync(15_000);
+        var transfer = await _client.PostAsJsonAsync("/api/orders/checkout", new CheckoutOrderRequest(
+            CheckoutRequestId: $"req-{Guid.NewGuid():N}", CashierId: _cashierId, ShiftId: morning, OrderType: "takeaway", PaymentMethod: "instapay",
+            Items: new[] { new CheckoutItemRequest(productId, null, 1, null, null) },
+            DiscountPiastres: 0, DeliveryFeePiastres: 0, CompAmountPiastres: 0, CompApprovalId: null, CompApproverUserId: null, CompReason: null,
+            AmountPaidPiastres: 15_000, SplitPayments: null, WalletProvider: null, TableNumber: null,
+            CustomerName: null, CustomerPhone: null, DeliveryAddress: null, DeliveryArea: null, BusinessDayId: null));
+        transfer.EnsureSuccessStatusCode();
+        var pending = (await transfer.Content.ReadFromJsonAsync<CheckoutOrderResult>())!;       // #1, its transfer never confirmed
+        await CloseShiftAsync(morning, 50_000);
+        var evening = await OpenShiftAsync();
+        var tonight = await SellAsync(evening);                                                 // #1 again
+
+        var matches = (await _client.GetFromJsonAsync<List<OrderMatchDto>>("/api/orders/lookup-matches?orderNumber=%231"))!;
+
+        Assert.Equal(new[] { tonight.OrderId, pending.OrderId }, matches.Select(m => m.OrderId));
+        Assert.All(matches, m => Assert.Equal("#1", m.OrderNumber));
+        Assert.Equal("pending", matches[1].ElectronicPaymentStatus);
+        // Opening the pending one by its id is exact; the number alone answers with the newest.
+        Assert.Equal(pending.OrderId, (await _client.GetFromJsonAsync<OrderDetailsDto>($"/api/orders/{pending.OrderId}"))!.Id);
+        Assert.Equal(tonight.OrderId, (await _client.GetFromJsonAsync<OrderDetailsDto>("/api/orders/lookup?orderNumber=1"))!.Id);
     }
 
     [Fact]

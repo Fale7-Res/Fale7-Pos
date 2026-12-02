@@ -26,6 +26,17 @@ public class SettingsValidationTests : IAsyncLifetime
 
     public Task DisposeAsync() { _factory.Dispose(); return Task.CompletedTask; }
 
+    // Owner, 2026-12-02: there is no float in the drawer - a shift opens on 0 and the close paper, the count and the expected
+    // cash then speak of the same figure. (A restaurant already installed keeps the value in its Settings until the owner
+    // sets it to 0 on the settings screen.)
+    [Fact]
+    public async Task A_fresh_installation_offers_no_opening_float()
+    {
+        var settings = await _client.GetFromJsonAsync<SettingsDto>("/api/settings");
+
+        Assert.Equal(0, settings!.DefaultOpeningCashPiastres);
+    }
+
     private UpdateSettingsRequest Invalid(string field) => field switch
     {
         "OvertimeHourlyRate" => new(_managerId, OvertimeHourlyRatePiastres: -1),

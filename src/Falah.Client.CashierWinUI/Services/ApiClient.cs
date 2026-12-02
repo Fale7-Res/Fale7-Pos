@@ -774,6 +774,10 @@ public sealed partial class ApiClient
         return await ReadAsync<OrderDetailsDto>(() => _http.GetAsync($"/api/orders/lookup?orderNumber={Uri.EscapeDataString(orderNumber)}", ct), ct);
     }
 
+    /// <summary>Every order a typed number can mean (it restarts each shift): the till lets the cashier choose when there are several.</summary>
+    public Task<ApiResult<List<OrderMatchDto>>> LookupOrderMatchesAsync(string orderNumber, CancellationToken ct = default) =>
+        ReadAsync<List<OrderMatchDto>>(() => _http.GetAsync($"/api/orders/lookup-matches?orderNumber={Uri.EscapeDataString(orderNumber)}", ct), ct);
+
     public async Task<ApiResult<OrderDetailsDto>> GetOrderAsync(string orderId, CancellationToken ct = default)
     {
         return await ReadAsync<OrderDetailsDto>(() => _http.GetAsync($"/api/orders/{Uri.EscapeDataString(orderId)}", ct), ct);
@@ -788,6 +792,16 @@ public sealed partial class ApiClient
     {
         return await SendAsync<AddExpenseResult>(() => _http.PostAsJsonAsync("/api/expenses", request, ct), ct);
     }
+
+    public Task<ApiResult<IReadOnlyList<ExpenseDto>>> GetShiftExpensesAsync(string actorUserId, string shiftId, CancellationToken ct = default) =>
+        ReadAsync<IReadOnlyList<ExpenseDto>>(() => _http.GetAsync(
+            $"/api/expenses?actorUserId={Uri.EscapeDataString(actorUserId)}&shiftId={Uri.EscapeDataString(shiftId)}", ct), ct);
+
+    public Task<ApiResult<EditExpenseResult>> EditExpenseAsync(EditExpenseRequest request, CancellationToken ct = default) =>
+        SendAsync<EditExpenseResult>(() => _http.PutAsJsonAsync($"/api/expenses/{Uri.EscapeDataString(request.ExpenseId)}", request, ct), ct);
+
+    public Task<ApiResult<DeleteExpenseResult>> DeleteExpenseAsync(DeleteExpenseRequest request, CancellationToken ct = default) =>
+        SendAsync<DeleteExpenseResult>(() => _http.PostAsJsonAsync($"/api/expenses/{Uri.EscapeDataString(request.ExpenseId)}/delete", request, ct), ct);
 
     /// <summary>AUD-04: cancels a mistaken expense by a linked reversal while its shift is open.</summary>
     public async Task<ApiResult<ReverseExpenseResult>> ReverseExpenseAsync(ReverseExpenseRequest request, CancellationToken ct = default)

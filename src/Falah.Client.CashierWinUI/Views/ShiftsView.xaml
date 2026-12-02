@@ -361,9 +361,8 @@
                                 <Border Background="{ThemeResource NeutralBackgroundBrush}" BorderBrush="{ThemeResource CardBorderBrush}" BorderThickness="1" CornerRadius="14" Padding="12">
                                     <StackPanel Spacing="8">
                                         <TextBlock Text="التسليم" FontWeight="Bold" Foreground="{ThemeResource TextPrimaryBrush}"/>
-                                        <TextBox Header="عهدة تُترك في الدرج للوردية التالية (ج)" MinHeight="44" InputScope="Number"
-                                                 AutomationProperties.Name="عهدة تُترك في الدرج للوردية التالية" AutomationProperties.AutomationId="Shifts_Retained"
-                                                 Text="{Binding CloseShiftRetainedText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                                        <TextBlock Text="المدير يستلم كامل الدرج، ويصرف فكة جديدة للوردية التالية." TextWrapping="Wrap"
+                                                   Foreground="{ThemeResource TextMutedBrush}"/>
                                         <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                             <TextBlock Text="يُسلَّم للمسؤول:" FontWeight="Bold"/>
                                             <TextBlock Grid.Column="1" Text="{Binding CloseShiftHandedOverText}" FontWeight="Black" AutomationProperties.AutomationId="Shifts_HandedOver"/>

@@ -592,23 +592,6 @@ public class PrintRulesTests
     private static ShiftSlipIdentity Shift() => new(
         "فالح أبو العنبه", "ألذ طعم", "A7F3C1", "صباحية", "أحمد محمد", Now);
 
-    [Fact]
-    public void The_shift_opening_slip_states_who_when_and_the_float()
-    {
-        var slip = PrintRules.ComposeShiftOpenTicket(Shift(), Money.FromEgp(500m));
-        var text = TextOf(slip.Lines);
-
-        Assert.Equal(PrintRoute.Receipt, slip.Route);
-        Assert.Contains("افتتاح وردية", text);
-        Assert.Contains("أحمد محمد", text);
-        Assert.Contains("A7F3C1", text);
-        Assert.Contains("رصيد افتتاحي", text);
-        Assert.Contains("500 ج", text);
-        // A slip is one piece of paper and carries no menu QR.
-        Assert.Empty(slip.Lines.OfType<TicketQr>());
-        Assert.Empty(slip.Lines.OfType<TicketCut>());
-    }
-
     /// <summary>The handover slip states every figure that produced the expected cash, then the
     /// count and the difference - and the difference is worded, never signed.</summary>
     [Fact]
@@ -625,7 +608,7 @@ public class PrintRulesTests
             new[] { "طلبات بانتظار تأكيد تحويل إلكتروني: 2" }, note: "باقي عميل لم يُستلم");
         var text = TextOf(slip.Lines);
 
-        foreach (var label in new[] { "إغلاق وتسليم وردية", "رصيد الافتتاح", "مبيعات الكاش", "إيداعات / إضافات",
+        foreach (var label in new[] { "إغلاق وتسليم وردية", "الفكة المستلمة (عهدة - خارج الإيراد)", "نقد مبيعات الوردية للدرج", "إيداعات / إضافات",
                                       "المصاريف", "المرتجعات", "المسحوبات", "توريد للخزنة",
                                       "النقدية المتوقعة", "النقدية الفعلية", "إجمالي المصاريف", "تنبيهات قبل التسليم" })
             Assert.Contains(label, text);
@@ -640,23 +623,5 @@ public class PrintRulesTests
         var reconciled = cash.OpeningCash + (cash.CashSales - cash.Refunds) + cash.CashIn
             - cash.Expenses - cash.Withdrawals - cash.SafeDrops;
         Assert.Equal(cash.ExpectedCash, reconciled);
-    }
-
-    [Fact]
-    public void The_expense_slip_states_the_amount_category_payer_and_account()
-    {
-        var slip = PrintRules.ComposeExpenseTicket(new ExpenseSlipInfo(
-            "فالح أبو العنبه", "ألذ طعم", "exp-1", Now, Money.FromEgp(160m), "مستلزمات مطبخ",
-            "شراء أكياس", "أحمد محمد", "درج الكاشير", "اعتماد: مدير المحل"));
-        var text = TextOf(slip.Lines);
-
-        Assert.Contains("مصروف", text);
-        Assert.Contains("160 ج", text);
-        Assert.Contains("مستلزمات مطبخ", text);
-        Assert.Contains("درج الكاشير", text);
-        Assert.Contains("أحمد محمد", text);
-        Assert.Contains(text, l => l.Contains("شراء أكياس"));
-        Assert.Contains(text, l => l.Contains("اعتماد"));
-        Assert.Empty(slip.Lines.OfType<TicketQr>());
     }
 }

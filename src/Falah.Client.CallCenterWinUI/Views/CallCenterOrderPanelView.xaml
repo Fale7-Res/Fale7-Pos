@@ -1,4 +1,4 @@
-﻿<UserControl x:Class="Falah.Client.CallCenterWinUI.Views.CallCenterOrderPanelView" x:Name="Root"
+<UserControl x:Class="Falah.Client.CallCenterWinUI.Views.CallCenterOrderPanelView" x:Name="Root"
  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
  FlowDirection="RightToLeft">
 <!-- Owner 2026-11-24: the Call Center's order panel has the till's shape - CashierWinUI/Views/CartPanelView.xaml:
@@ -11,36 +11,31 @@
  <Border.Shadow><ThemeShadow/></Border.Shadow>
  <Grid>
   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-  <StackPanel Padding="14,10" Spacing="8" IsHitTestVisible="{Binding CanEditOperation}">
-   <Grid ColumnSpacing="8"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+  <StackPanel Padding="10,6" Spacing="4" IsHitTestVisible="{Binding CanEditOperation}">
+   <Grid ColumnSpacing="6"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
     <TextBlock Text="{Binding OrderTitle}" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{ThemeResource TextPrimaryBrush}"
                AutomationProperties.AutomationId="CallCenter_OrderTitle"/>
-    <Border Grid.Column="1" VerticalAlignment="Center" Background="{ThemeResource InfoBackgroundBrush}" CornerRadius="10" Padding="10,4"><TextBlock Foreground="{ThemeResource BrandPrimaryBrush}" FontSize="13"><Run Text="{Binding CartItemCount}"/><Run Text=" صنف"/></TextBlock></Border></Grid>
-   <Grid ColumnSpacing="4" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="12" Padding="4" AutomationProperties.Name="نوع الطلب">
-    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-    <Button Grid.Column="0" Content="استلام من المطعم" Style="{StaticResource SegmentButtonStyle}" AutomationProperties.AutomationId="CallCenter_TypePickup"
-     Command="{Binding SetOrderTypeCommand}" CommandParameter="pickup"
-     Background="{Binding OrderType, Converter={StaticResource StringEqualsToBrushConverter}, ConverterParameter=pickup|CardBackgroundBrush|TransparentBrush}"
-     Foreground="{Binding OrderType, Converter={StaticResource StringEqualsToBrushConverter}, ConverterParameter=pickup|BrandPrimaryBrush|TextMutedBrush}"/><Button Grid.Column="1" Content="توصيل" Style="{StaticResource SegmentButtonStyle}" AutomationProperties.AutomationId="CallCenter_TypeDelivery"
-     Command="{Binding SetOrderTypeCommand}" CommandParameter="delivery"
-     Background="{Binding OrderType, Converter={StaticResource StringEqualsToBrushConverter}, ConverterParameter=delivery|CardBackgroundBrush|TransparentBrush}"
-     Foreground="{Binding OrderType, Converter={StaticResource StringEqualsToBrushConverter}, ConverterParameter=delivery|BrandPrimaryBrush|TextMutedBrush}"/>
+    <Button Grid.Column="1" Content="نوع الطلب" MinHeight="38" Style="{StaticResource SecondaryButtonStyle}" Padding="8,4">
+     <Button.Flyout><MenuFlyout>
+      <MenuFlyoutItem Text="استلام من المطعم" Command="{Binding SetOrderTypeCommand}" CommandParameter="pickup"/>
+      <MenuFlyoutItem Text="توصيل" Command="{Binding SetOrderTypeCommand}" CommandParameter="delivery"/>
+     </MenuFlyout></Button.Flyout>
+    </Button>
+    <Border Grid.Column="2" VerticalAlignment="Center" Background="{ThemeResource InfoBackgroundBrush}" CornerRadius="10" Padding="8,3"><TextBlock Foreground="{ThemeResource BrandPrimaryBrush}" FontSize="12"><Run Text="{Binding CartItemCount}"/><Run Text=" صنف"/></TextBlock></Border></Grid>
+   <Grid ColumnSpacing="8">
+    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+    <!-- Name and phone stay visible together while the operator takes the call. -->
+    <TextBox MaxLength="200" PlaceholderText="اسم العميل" MinHeight="38" AutomationProperties.Name="اسم العميل"
+             Text="{Binding CustomerName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+    <TextBox Grid.Column="1" MaxLength="30" PlaceholderText="رقم الهاتف" InputScope="TelephoneNumber" MinHeight="38"
+             ToolTipService.ToolTip="{Binding CustomerLookupNote}" AutomationProperties.Name="رقم هاتف العميل"
+             Text="{Binding CustomerPhone, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+    <Button Grid.Column="2" MinWidth="42" MinHeight="38" Style="{StaticResource SecondaryButtonStyle}"
+            AutomationProperties.Name="{Binding DeliverySummary}" ToolTipService.ToolTip="{Binding DeliverySummary}"
+            Command="{Binding OpenDeliveryEditorCommand}">
+     <FontIcon Glyph="&#xE707;" FontSize="16" Foreground="{ThemeResource BrandPrimaryBrush}"/>
+    </Button>
    </Grid>
-   <!-- The caller's phone is typed the moment the call connects: it finds a known customer and their addresses. -->
-   <TextBox MaxLength="30" PlaceholderText="رقم هاتف العميل" InputScope="TelephoneNumber" MinHeight="44"
-            AutomationProperties.Name="رقم هاتف العميل" Text="{Binding CustomerPhone, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
-   <TextBlock Text="{Binding CustomerLookupNote}" FontSize="12" TextWrapping="Wrap" Foreground="{ThemeResource BrandPrimaryBrush}"
-              Visibility="{Binding CustomerLookupNote, Converter={StaticResource NullToCollapsedConverter}}"/>
-   <!-- Same "tap to fill in, see what you filled in" button as the till's delivery and pickup details. -->
-   <Button AutomationProperties.Name="{Binding DeliverySummary}" Command="{Binding OpenDeliveryEditorCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Style="{StaticResource SecondaryButtonStyle}">
-    <Grid ColumnSpacing="8"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-     <TextBlock Text="{Binding DeliverySummary}" TextWrapping="Wrap" FontSize="13" MaxLines="2" VerticalAlignment="Center"/>
-     <FontIcon Grid.Column="1" Glyph="&#xE73E;" FontSize="14" VerticalAlignment="Center" Foreground="{ThemeResource SuccessBrush}"
-               Visibility="{Binding HasDeliveryDetails, Converter={StaticResource BoolToVisibleConverter}}"/>
-     <FontIcon Grid.Column="1" Glyph="&#xE7BA;" FontSize="14" VerticalAlignment="Center" Foreground="{ThemeResource WarningBrush}"
-               Visibility="{Binding HasDeliveryDetails, Converter={StaticResource InverseBoolToVisibleConverter}}"/>
-    </Grid>
-   </Button>
   </StackPanel>
   <Grid Grid.Row="1" IsHitTestVisible="{Binding CanEditOperation}">
    <StackPanel x:Name="EmptyCartHint" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="8" Margin="12">
@@ -52,23 +47,23 @@
     <ItemsControl ItemsSource="{Binding Cart}" Margin="14,0"><ItemsControl.ItemTemplate><DataTemplate>
      <!-- Two rows per item, as at the till. Row 1: name, line total, remove. Row 2: quantity, kitchen notes,
           unit price. Every touch target stays 44 px. -->
-     <Border BorderBrush="{ThemeResource CardBorderBrush}" BorderThickness="0,0,0,1" Padding="0,6">
-      <Grid ColumnSpacing="8" RowSpacing="2">
+     <Border BorderBrush="{ThemeResource CardBorderBrush}" BorderThickness="0,0,0,1" Padding="0,2">
+      <Grid ColumnSpacing="6" RowSpacing="0">
        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="44"/></Grid.ColumnDefinitions>
        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
        <StackPanel Spacing="1" VerticalAlignment="Center">
-        <TextBlock Text="{Binding ProductName}" Style="{StaticResource CartItemNameText}" TextWrapping="Wrap"/>
+        <TextBlock Text="{Binding ProductName}" Style="{StaticResource CartItemNameText}" TextWrapping="NoWrap" MaxLines="1" TextTrimming="CharacterEllipsis"/>
         <TextBlock Text="{Binding VariantName}" FontSize="12" Foreground="{ThemeResource TextMutedBrush}" Visibility="{Binding VariantName, Converter={StaticResource NullToCollapsedConverter}}"/>
         <TextBlock Text="{Binding AppliedOfferName}" FontSize="12" Foreground="{ThemeResource BrandPrimaryBrush}" Visibility="{Binding AppliedOfferName, Converter={StaticResource NullToCollapsedConverter}}"/>
        </StackPanel>
        <TextBlock Grid.Column="1" Text="{Binding LineTotalDisplay}" FontSize="16" FontWeight="Bold" VerticalAlignment="Center" Foreground="{ThemeResource TextPrimaryBrush}"/>
-       <Button Grid.Column="2" Content="×" AutomationProperties.Name="حذف الصنف" Style="{StaticResource GhostButtonStyle}" MinHeight="44" MinWidth="44" Padding="0" FontSize="22" VerticalAlignment="Center"
+       <Button Grid.Column="2" Content="×" AutomationProperties.Name="حذف الصنف" Style="{StaticResource GhostButtonStyle}" MinHeight="34" MinWidth="36" Padding="0" FontSize="22" VerticalAlignment="Center"
         Command="{Binding ElementName=Root, Path=DataContext.RemoveLineCommand}" CommandParameter="{Binding}"/>
        <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-        <Button Content="+" AutomationProperties.Name="زيادة الكمية" Style="{StaticResource QuantityButtonStyle}" Command="{Binding ElementName=Root, Path=DataContext.IncreaseQuantityCommand}" CommandParameter="{Binding}"/>
-        <Button Content="{Binding Quantity}" MinWidth="44" MinHeight="44" Padding="4,0" FontSize="17" FontWeight="SemiBold" Style="{StaticResource GhostButtonStyle}" ToolTipService.ToolTip="اضغط لكتابة العدد" AutomationProperties.Name="كتابة العدد" Command="{Binding ElementName=Root, Path=DataContext.OpenQuantityPadCommand}" CommandParameter="{Binding}"/>
-        <Button Content="−" AutomationProperties.Name="تقليل الكمية" Style="{StaticResource QuantityButtonStyle}" Command="{Binding ElementName=Root, Path=DataContext.DecreaseQuantityCommand}" CommandParameter="{Binding}"/>
-        <Button Content="ملاحظات" AutomationProperties.Name="ملاحظات التحضير" Style="{StaticResource GhostButtonStyle}" FontSize="12" Padding="8,0" MinHeight="44" Margin="6,0,0,0">
+        <Button Content="+" AutomationProperties.Name="زيادة الكمية" Style="{StaticResource QuantityButtonStyle}" MinHeight="34" MinWidth="34" Command="{Binding ElementName=Root, Path=DataContext.IncreaseQuantityCommand}" CommandParameter="{Binding}"/>
+        <Button Content="{Binding Quantity}" MinWidth="36" MinHeight="34" Padding="4,0" FontSize="17" FontWeight="SemiBold" Style="{StaticResource GhostButtonStyle}" ToolTipService.ToolTip="اضغط لكتابة العدد" AutomationProperties.Name="كتابة العدد" Command="{Binding ElementName=Root, Path=DataContext.OpenQuantityPadCommand}" CommandParameter="{Binding}"/>
+        <Button Content="−" AutomationProperties.Name="تقليل الكمية" Style="{StaticResource QuantityButtonStyle}" MinHeight="34" MinWidth="34" Command="{Binding ElementName=Root, Path=DataContext.DecreaseQuantityCommand}" CommandParameter="{Binding}"/>
+        <Button Content="ملاحظات" AutomationProperties.Name="ملاحظات التحضير" Style="{StaticResource GhostButtonStyle}" FontSize="12" Padding="8,0" MinHeight="34" Margin="6,0,0,0">
          <Button.Flyout><Flyout><StackPanel Width="260" Spacing="8">
           <TextBox MaxLength="500" Header="ملاحظات للمطبخ" Text="{Binding Notes, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" TextWrapping="Wrap" AcceptsReturn="True"/>
           <Button Content="بدون بصل" Tag="بدون بصل" Click="OnNoteChipClicked" Style="{StaticResource SecondaryButtonStyle}"/>
@@ -116,11 +111,14 @@
             Command="{Binding DiscardRefusedCheckoutCommand}"
             Visibility="{Binding HasRefusedCheckoutRetry, Converter={StaticResource BoolToVisibleConverter}}"
             AutomationProperties.Name="تجاهل الطلب السابق المرفوض" AutomationProperties.AutomationId="DiscardRefusedCheckoutButton"/>
-    <Button Grid.Row="8" Grid.ColumnSpan="2" Margin="0,6,0,0" AutomationProperties.Name="{Binding SubmitLabel}" AutomationProperties.AutomationId="SubmitCallCenterOrderButton"
-            Content="{Binding SubmitLabel}" MinHeight="52" Height="Auto" FontSize="18" Style="{StaticResource CtaButtonStyle}" HorizontalAlignment="Stretch"
-            Command="{Binding SubmitOrderCommand}" IsEnabled="{Binding IsShiftOpen}"/>
-    <Button Grid.Row="9" Grid.ColumnSpan="2" Margin="0,6,0,0" Content="إلغاء الطلب" Style="{StaticResource GhostButtonStyle}" Foreground="{ThemeResource TextMutedBrush}" FontSize="13" MinHeight="44"
+   <Grid Grid.Row="8" Grid.ColumnSpan="2" ColumnSpacing="8" Margin="0,6,0,0">
+    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+    <Button Content="إلغاء" Style="{StaticResource GhostButtonStyle}" Foreground="{ThemeResource TextMutedBrush}" FontSize="12" MinHeight="44"
             HorizontalAlignment="Stretch" IsEnabled="{Binding CanEditOperation}" Command="{Binding RequestClearOrderCommand}"/>
+    <Button Grid.Column="1" AutomationProperties.Name="{Binding SubmitLabel}" AutomationProperties.AutomationId="SubmitCallCenterOrderButton"
+            Content="{Binding SubmitLabel}" MinHeight="48" FontSize="16" Style="{StaticResource CtaButtonStyle}" HorizontalAlignment="Stretch"
+            Command="{Binding SubmitOrderCommand}" IsEnabled="{Binding IsShiftOpen}"/>
+   </Grid>
    </Grid>
   </Border>
  </Grid>

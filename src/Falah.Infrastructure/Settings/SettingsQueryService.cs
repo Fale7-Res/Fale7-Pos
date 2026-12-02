@@ -26,8 +26,9 @@ public sealed class SettingsQueryService
         // What this system has always done. Changing the default would change how every restaurant
         // running it behaves, without anyone asking for it.
         HoldPreparationUntilPaymentConfirmed: false,
-        // 1000 ج - what the restaurant actually puts in the drawer to start a shift.
-        DefaultOpeningCashPiastres: 100_000);
+        // Owner, 2026-12-02: no float in the drawer - a shift opens on 0. (Until then it was 1000 ج, and a database that already
+        // has its Settings row keeps whatever that row says; the owner sets it on the settings screen.)
+        DefaultOpeningCashPiastres: 0);
 
     public async Task<SettingsDto> GetAsync(CancellationToken ct = default)
     {

@@ -44,6 +44,50 @@ public sealed class OrderQueueScreenTests : IDisposable
             type == "delivery" ? "delivery-" + id : null, type == "delivery" ? "Ready" : null, null, null, 0, false, null,
             DateTimeOffset.UtcNow, null, null, null, payment == "pay_at_counter");
 
+    [Fact]
+    public void Queue_elapsed_warning_changes_at_twenty_and_thirty_minutes_and_keeps_service_name()
+    {
+        var now = DateTimeOffset.UtcNow;
+        DeliveryViewModel.QueueCard CardAt(int minutes, string? service = null) => new()
+        {
+            Order = Q("late", "delivery", "new", "mark_ready") with
+            {
+                CreatedAtUtc = now.AddMinutes(-minutes),
+                DeliveryServiceName = service,
+            },
+        };
+
+        var fresh = CardAt(19, "Blue Van");
+        Assert.True(fresh.IsElapsedFresh);
+        Assert.False(fresh.IsElapsedWarning);
+        Assert.False(fresh.IsOverdue);
+        Assert.Equal("Blue Van", fresh.DeliveryServiceName);
+
+        var warning = CardAt(20);
+        Assert.True(warning.IsElapsedWarning);
+        Assert.False(warning.IsOverdue);
+
+        var overdue = CardAt(30);
+        Assert.True(overdue.IsOverdue);
+        Assert.False(overdue.IsElapsedWarning);
+
+        var delivered = new DeliveryViewModel.QueueCard
+        {
+            Order = CardAt(90).Order with { Stage = "delivered" },
+        };
+        Assert.False(delivered.IsOverdue);
+        Assert.False(delivered.IsElapsedWarning);
+        Assert.False(delivered.IsElapsedFresh);
+        Assert.Equal("", delivered.ElapsedDisplay);
+
+        var completedPickup = new DeliveryViewModel.QueueCard
+        {
+            Order = Q("pickup-done", "pickup", "completed", null) with { CreatedAtUtc = now.AddHours(-3) },
+        };
+        Assert.False(completedPickup.IsOverdue);
+        Assert.Equal("", completedPickup.ElapsedDisplay);
+    }
+
     private sealed record Sent(string Path, JsonElement Body);
 
     private static (DeliveryViewModel Vm, List<Sent> Sent) Screen(IReadOnlyList<QueueOrderDto> queue, string role = "cashier",
@@ -76,13 +120,18 @@ public sealed class OrderQueueScreenTests : IDisposable
         var (vm, _) = Screen(new[]
         {
             Q("d2", "delivery", "ready", "assign"), Q("d1", "delivery", "new", "print_kitchen"),
+            Q("d3", "delivery", "failed", null), Q("d4", "delivery", "returned", null),
             Q("p1", "pickup", "preparing", "collect", "pay_at_counter"), Q("p2", "pickup", "completed", null),
         });
 
         await vm.LoadAsync();
 
-        Assert.Equal(new[] { "new", "ready" }, vm.DeliveryStages.Select(s => s.Key));
+        Assert.Equal(new[] { "new", "ready", "failed", "returned" }, vm.DeliveryStages.Select(s => s.Key));
         Assert.Equal(new[] { "preparing", "completed" }, vm.PickupStages.Select(s => s.Key));
+        Assert.Equal(new[] { "new", "ready", "out", "delivered", "pickup" }, vm.QueueColumns.Select(s => s.Key));
+        Assert.Equal(2, vm.QueueColumns.Single(s => s.Key == "new").Cards.Count + vm.QueueColumns.Single(s => s.Key == "ready").Cards.Count);
+        Assert.Equal(2, vm.QueueColumns.Single(s => s.Key == "pickup").Cards.Count);
+        Assert.Equal(2, vm.QueueColumns.Single(s => s.Key == "delivered").Cards.Count);
         Assert.Equal("خطوة collect", vm.PickupStages[0].Cards.Single().NextActionLabel);
         Assert.Equal("يدفع وهو بيستلم", vm.PickupStages[0].Cards.Single().PaymentLabel);
         Assert.False(vm.PickupStages[1].Cards.Single().HasNextAction);

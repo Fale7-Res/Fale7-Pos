@@ -23,10 +23,23 @@
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
             <StackPanel Spacing="4">
-                <TextBlock Text="طابور الطلبات والتوصيل" Style="{StaticResource PageTitleText}"/>
+                <TextBlock Text="قائمة الانتظار" Style="{StaticResource PageTitleText}"/>
                 <TextBlock Text="كل طلب توصيل واستلام في مرحلته، والخطوة الجاية عليه" Style="{StaticResource PageSubtitleText}"/>
                 <TextBlock Text="{Binding QueueSummary}" Style="{StaticResource CaptionText}" FontWeight="SemiBold"
                            Visibility="{Binding QueueSummary, Converter={StaticResource NullToCollapsedConverter}}"/>
+                <!-- Owner, 2026-12-02: search the queue - deliveries and pickups - by number, name, phone, address or driver. -->
+                <TextBox Style="{StaticResource SearchBoxStyle}" MinHeight="44" Width="460" HorizontalAlignment="Left"
+                         PlaceholderText="ابحث برقم الطلب أو الاسم أو التليفون أو العنوان"
+                         AutomationProperties.AutomationId="Queue_Search" AutomationProperties.Name="بحث في قائمة الانتظار"
+                         Text="{Binding QueueSearch, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                <Border Background="{ThemeResource TextPrimaryBrush}" CornerRadius="8" Padding="10,6"
+                        Visibility="{Binding ActionNote, Converter={StaticResource NullToCollapsedConverter}}">
+                    <TextBlock Text="{Binding ActionNote}" Foreground="{ThemeResource CardBackgroundBrush}" FontWeight="SemiBold"/>
+                </Border>
+                <Border Background="{ThemeResource DangerBackgroundBrush}" CornerRadius="8" Padding="10,6"
+                        Visibility="{Binding ActionError, Converter={StaticResource NullToCollapsedConverter}}">
+                    <TextBlock Text="{Binding ActionError}" Foreground="{ThemeResource DangerBrush}" FontWeight="SemiBold" TextWrapping="Wrap" MaxWidth="520"/>
+                </Border>
                 <!-- A delivery command whose answer never came back (the station closed or the network dropped). -->
                 <Border Background="{ThemeResource WarningPillBrush}" CornerRadius="10" Padding="12,8" Margin="0,6,0,0"
                         AutomationProperties.AutomationId="Delivery_RecoveredRequest"
@@ -38,15 +51,17 @@
                         <TextBlock Text="{Binding RecoveryError}" Foreground="{ThemeResource DangerBrush}" VerticalAlignment="Center" TextWrapping="Wrap"
                                    Visibility="{Binding RecoveryError, Converter={StaticResource NullToCollapsedConverter}}"/>
                         <!-- Review 2026-11-28: a refused retry can be let go after checking the queue. -->
-                        <Button Content="اتأكدت من الطابور - تجاهلها" MinHeight="44" Style="{StaticResource SecondaryButtonStyle}"
+                        <Button Content="اتأكدت من قائمة الانتظار - تجاهلها" MinHeight="44" Style="{StaticResource SecondaryButtonStyle}"
                                 AutomationProperties.AutomationId="Delivery_DiscardRecovered" Command="{Binding DiscardRecoveredCommand}"
                                 Visibility="{Binding CanDiscardRecovered, Converter={StaticResource BoolToVisibleConverter}}"/>
                     </StackPanel>
                 </Border>
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                <Button Content="السائقون" MinHeight="44" Style="{StaticResource SecondaryButtonStyle}"
+                        AutomationProperties.AutomationId="Delivery_Drivers" Command="{Binding OpenDriversListCommand}"/>
                 <Button Content="ترحيل" MinHeight="44" Style="{StaticResource SecondaryButtonStyle}"
-                        AutomationProperties.AutomationId="Queue_Clear" AutomationProperties.Name="ترحيل الطابور"
+                        AutomationProperties.AutomationId="Queue_Clear" AutomationProperties.Name="ترحيل قائمة الانتظار"
                         ToolTipService.ToolTip="يشيل الطلبات اللي خلصت من الواجهة علشان الوردية الجاية - ما بيمسحش حاجة"
                         Command="{Binding OpenQueueClearCommand}"/>
                 <Button Content="كشف يومية السائق" MinHeight="44" Style="{StaticResource SecondaryButtonStyle}"
@@ -61,23 +76,10 @@
             </StackPanel>
         </Grid>
 
-        <Grid Grid.Row="1" Padding="28,0,28,24" ColumnSpacing="16">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="240"/>
-            </Grid.ColumnDefinitions>
-
-            <!-- ===== THE ORDER QUEUE (workflow redesign, owner 2026-11-24) =====
-                 Deliveries and pickups side by side, grouped by the stage the server says each order is in. A
-                 card shows who, where, how much, how it is paid, and ONE next step; Cancel only when allowed. -->
-            <Grid ColumnSpacing="16">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="3*"/>
-                    <ColumnDefinition Width="2*"/>
-                </Grid.ColumnDefinitions>
-                <Grid.Resources>
-                    <DataTemplate x:Key="QueueCardTemplate">
-                        <Border Background="{ThemeResource CardBackgroundBrush}" BorderBrush="{ThemeResource CardBorderBrush}" BorderThickness="1"
+        <Grid Grid.Row="1" Padding="28,0,28,24">
+    <Grid.Resources><DataTemplate x:Key="QueueCardTemplate">
+                        <Border Background="{Binding IsOverdue, Converter={StaticResource BoolToBrushConverter}, ConverterParameter=DangerBackgroundBrush|CardBackgroundBrush}"
+                                BorderBrush="{Binding IsOverdue, Converter={StaticResource BoolToBrushConverter}, ConverterParameter=DangerBrush|CardBorderBrush}" BorderThickness="1"
                                 CornerRadius="12" Padding="14,12" Margin="0,0,0,10">
                             <StackPanel Spacing="6">
                                 <Grid ColumnSpacing="8">
@@ -90,10 +92,21 @@
                                             <TextBlock Text="معدّل" FontSize="12" FontWeight="Bold" Foreground="{ThemeResource AccentTextBrush}" AutomationProperties.AutomationId="Queue_Amended"/>
                                         </Border>
                                     </StackPanel>
-                                    <TextBlock Grid.Column="1" Text="{Binding StageLabel}" Style="{StaticResource CaptionText}" FontWeight="SemiBold"
-                                               VerticalAlignment="Center" TextWrapping="Wrap" Foreground="{ThemeResource BrandPrimaryBrush}"/>
-                                    <TextBlock Grid.Column="2" Text="{Binding ElapsedDisplay}" Style="{StaticResource CaptionText}" VerticalAlignment="Center"
-                                               Foreground="{ThemeResource TextMutedBrush}"/>
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                        <TextBlock Text="{Binding StageLabel}" Style="{StaticResource CaptionText}" FontWeight="SemiBold"
+                                                   TextWrapping="Wrap" Foreground="{ThemeResource BrandPrimaryBrush}"/>
+                                        <TextBlock Text="{Binding Order.DeliveryServiceName}" Style="{StaticResource CaptionText}" FontWeight="SemiBold"
+                                                   Foreground="{ThemeResource BrandPrimaryBrush}"
+                                                   Visibility="{Binding Order.DeliveryServiceName, Converter={StaticResource NullToCollapsedConverter}}"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding ElapsedDisplay}" Style="{StaticResource CaptionText}" FontWeight="SemiBold" Foreground="{ThemeResource SuccessBrush}"
+                                                   Visibility="{Binding IsElapsedFresh, Converter={StaticResource BoolToVisibleConverter}}"/>
+                                        <TextBlock Text="{Binding ElapsedDisplay}" Style="{StaticResource CaptionText}" FontWeight="SemiBold" Foreground="{ThemeResource WarningBrush}"
+                                                   Visibility="{Binding IsElapsedWarning, Converter={StaticResource BoolToVisibleConverter}}"/>
+                                        <TextBlock Text="{Binding ElapsedDisplay}" Style="{StaticResource CaptionText}" FontWeight="Bold" Foreground="{ThemeResource DangerBrush}"
+                                                   Visibility="{Binding IsOverdue, Converter={StaticResource BoolToVisibleConverter}}"/>
+                                    </StackPanel>
                                 </Grid>
                                 <StackPanel Orientation="Horizontal" Spacing="8">
                                     <TextBlock Text="{Binding CustomerDisplay}" Style="{StaticResource BodyText}" FontWeight="SemiBold"/>
@@ -149,116 +162,72 @@
                             <ItemsControl ItemsSource="{Binding Cards}" ItemTemplate="{StaticResource QueueCardTemplate}"/>
                         </StackPanel>
                     </DataTemplate>
-                </Grid.Resources>
-
-                <!-- Deliveries -->
-                <Border Style="{StaticResource PageCardStyle}" Padding="0">
-                    <Grid>
-                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-                        <Grid Style="{StaticResource TableHeaderRowStyle}" Padding="16,10">
-                            <TextBlock Text="التوصيل" Style="{StaticResource TableHeaderText}"/>
-                        </Grid>
-                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="14,12">
-                            <ItemsControl ItemsSource="{Binding DeliveryStages}" ItemTemplate="{StaticResource QueueStageTemplate}"
-                                          AutomationProperties.AutomationId="Queue_Delivery"/>
-                        </ScrollViewer>
-                        <StackPanel Grid.Row="1" Spacing="12" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                    Visibility="{Binding IsLoading, Converter={StaticResource BoolToVisibleConverter}}">
-                            <ProgressRing IsActive="True" Width="36" Height="36"/>
-                            <TextBlock Text="جاري تحميل الطلبات..." Style="{StaticResource MutedText}"/>
-                        </StackPanel>
-                        <StackPanel Grid.Row="1" Spacing="10" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="360"
-                                    Visibility="{Binding LoadError, Converter={StaticResource NullToCollapsedConverter}}">
-                            <TextBlock Text="{Binding LoadError}" Style="{StaticResource BodyText}" TextAlignment="Center" TextWrapping="Wrap"/>
-                            <Button Content="إعادة المحاولة" MinHeight="44" Style="{StaticResource PrimaryButtonStyle}"
-                                    HorizontalAlignment="Center" Command="{Binding LoadCommand}"/>
-                        </StackPanel>
-                        <StackPanel Grid.Row="1" Spacing="10" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                    Visibility="{Binding HasNoDeliveries, Converter={StaticResource BoolToVisibleConverter}}">
-                            <TextBlock Text="لا توجد طلبات توصيل جارية" Style="{StaticResource SectionTitleText}" HorizontalAlignment="Center"/>
-                            <TextBlock Text="ستظهر هنا فور تسجيل أول طلب توصيل" Style="{StaticResource MutedText}" HorizontalAlignment="Center"/>
-                        </StackPanel>
-                    </Grid>
-                </Border>
-
-                <!-- Pickups -->
-                <Border Grid.Column="1" Style="{StaticResource PageCardStyle}" Padding="0">
-                    <Grid>
-                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-                        <Grid Style="{StaticResource TableHeaderRowStyle}" Padding="16,10">
-                            <TextBlock Text="الاستلام من المطعم" Style="{StaticResource TableHeaderText}"/>
-                        </Grid>
-                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="14,12">
-                            <ItemsControl ItemsSource="{Binding PickupStages}" ItemTemplate="{StaticResource QueueStageTemplate}"
-                                          AutomationProperties.AutomationId="Queue_Pickup"/>
-                        </ScrollViewer>
-                        <StackPanel Grid.Row="1" Spacing="10" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                    Visibility="{Binding HasNoPickups, Converter={StaticResource BoolToVisibleConverter}}">
-                            <TextBlock Text="لا توجد طلبات استلام مفتوحة" Style="{StaticResource SectionTitleText}" HorizontalAlignment="Center"/>
-                        </StackPanel>
-                    </Grid>
-                </Border>
-            </Grid>
-
-            <!-- ===== DRIVERS ===== -->
-            <Border Grid.Column="1" Style="{StaticResource PageCardStyle}" Padding="0">
-                <Grid>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="*"/>
-                    </Grid.RowDefinitions>
-                    <Grid Style="{StaticResource TableHeaderRowStyle}" Padding="16,10">
-                        <TextBlock Text="السائقون" Style="{StaticResource TableHeaderText}" VerticalAlignment="Center"/>
-                    </Grid>
-                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
-                        <ItemsControl ItemsSource="{Binding Drivers}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Button AutomationProperties.Name="{Binding Name}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" MinHeight="52"
-                                            Background="Transparent" BorderThickness="0,0,0,1" BorderBrush="{ThemeResource CardBorderBrush}"
-                                            CornerRadius="0" Padding="16,12"
-                                            Command="{Binding ElementName=Root, Path=DataContext.OpenDriverAccountCommand}" CommandParameter="{Binding}">
-                                        <Grid ColumnSpacing="8">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="Auto"/>
-                                            </Grid.ColumnDefinitions>
-                                            <!-- Owner decision 2026-11-25 (audit U24): the driver's phone under the name, when there is one. -->
-                                            <StackPanel>
-                                                <TextBlock Text="{Binding Name}" Style="{StaticResource TableCellText}" TextWrapping="Wrap"/>
-                                                <TextBlock Text="{Binding Phone}" Style="{StaticResource CaptionText}"
-                                                           Visibility="{Binding Phone, Converter={StaticResource NullToCollapsedConverter}}"/>
-                                            </StackPanel>
-                                            <FontIcon Grid.Column="1" Glyph="&#xE76C;" FontSize="12" Foreground="{ThemeResource TextMutedBrush}"/>
-                                        </Grid>
-                                    </Button>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </ScrollViewer>
-                    <!-- Audit 2026-11-23, F-11: say so when there is nobody to assign. -->
-                    <TextBlock Grid.Row="1" Margin="16" TextWrapping="Wrap" TextAlignment="Center" VerticalAlignment="Center"
-                               Style="{StaticResource MutedText}" AutomationProperties.AutomationId="Delivery_NoDrivers"
-                               Text="لا يوجد سائقون نشطون. يُضاف السائق أو يُفعَّل من شاشة الكاشير: مركز التحكم ← السائقون وخدمات التوصيل."
-                               Visibility="{Binding HasNoDrivers, Converter={StaticResource BoolToVisibleConverter}}"/>
-                </Grid>
-            </Border>
-        </Grid>
-
-        <!-- Action feedback -->
-        <Border Grid.Row="1" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,28"
-                Background="{ThemeResource TextPrimaryBrush}" CornerRadius="12" Padding="18,12"
-                Visibility="{Binding ActionNote, Converter={StaticResource NullToCollapsedConverter}}">
-            <TextBlock Text="{Binding ActionNote}" Foreground="{ThemeResource CardBackgroundBrush}" FontWeight="SemiBold"/>
-        </Border>
-        <Border Grid.Row="1" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,28"
-                Background="{ThemeResource DangerBrush}" CornerRadius="12" Padding="18,12"
-                Visibility="{Binding ActionError, Converter={StaticResource NullToCollapsedConverter}}">
-            <TextBlock Text="{Binding ActionError}" Foreground="{ThemeResource AccentTextBrush}" FontWeight="SemiBold" TextWrapping="Wrap" MaxWidth="420"/>
-        </Border>
+                                    <DataTemplate x:Key="QueueColumnTemplate">
+                        <Border Style="{StaticResource PageCardStyle}" Width="340" Padding="0" Margin="0,0,10,0">
+                            <Grid>
+                                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                                <Grid Style="{StaticResource TableHeaderRowStyle}" Padding="14,10">
+                                    <TextBlock Text="{Binding Header}" Style="{StaticResource TableHeaderText}" TextWrapping="Wrap"/>
+                                </Grid>
+                                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="10,10">
+                                    <ItemsControl ItemsSource="{Binding Cards}" ItemTemplate="{StaticResource QueueCardTemplate}"/>
+                                </ScrollViewer>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>    </Grid.Resources>
+    <Grid>
+        <Grid.RowDefinitions><RowDefinition Height="*"/></Grid.RowDefinitions>
+        <ScrollViewer HorizontalScrollBarVisibility="Auto" HorizontalScrollMode="Enabled" VerticalScrollBarVisibility="Disabled">
+            <ItemsControl ItemsSource="{Binding QueueColumns}" ItemTemplate="{StaticResource QueueColumnTemplate}">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="8"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                <ItemsControl.ItemContainerStyle><Style TargetType="ContentPresenter"><Setter Property="VerticalAlignment" Value="Stretch"/></Style></ItemsControl.ItemContainerStyle>
+            </ItemsControl>
+        </ScrollViewer>
+        <StackPanel Spacing="12" HorizontalAlignment="Center" VerticalAlignment="Center"
+                    Visibility="{Binding IsLoading, Converter={StaticResource BoolToVisibleConverter}}">
+            <ProgressRing IsActive="True" Width="36" Height="36"/>
+            <TextBlock Text="جاري تحميل الطلبات..." Style="{StaticResource MutedText}"/>
+        </StackPanel>
+        <StackPanel Spacing="10" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="360"
+                    Visibility="{Binding LoadError, Converter={StaticResource NullToCollapsedConverter}}">
+            <TextBlock Text="{Binding LoadError}" Style="{StaticResource BodyText}" TextAlignment="Center" TextWrapping="Wrap"/>
+            <Button Content="إعادة المحاولة" MinHeight="44" Style="{StaticResource PrimaryButtonStyle}"
+                    HorizontalAlignment="Center" Command="{Binding LoadCommand}"/>
+        </StackPanel>
+    </Grid>
+</Grid>
 
         <views:DeliveryModalsView Grid.Row="0" Grid.RowSpan="2"/>
         <views:DeliveryEditView Grid.Row="0" Grid.RowSpan="2"/>
+
+        <Grid Grid.Row="0" Grid.RowSpan="2" Background="{ThemeResource OverlayBrush}"
+              Visibility="{Binding IsDriversListOpen, Converter={StaticResource BoolToVisibleConverter}}">
+            <Border Background="{ThemeResource CardBackgroundBrush}" CornerRadius="18" Padding="20" Width="480" MaxHeight="720"
+                    HorizontalAlignment="Center" VerticalAlignment="Center">
+                <Grid RowDefinitions="Auto,*" RowSpacing="12">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Text="السائقون" Style="{StaticResource SectionTitleText}" VerticalAlignment="Center"/>
+                        <Button Grid.Column="1" Content="إغلاق" MinHeight="44" Style="{StaticResource GhostButtonStyle}"
+                                Command="{Binding CloseDriversListCommand}"/>
+                    </Grid>
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                        <ItemsControl ItemsSource="{Binding Drivers}">
+                            <ItemsControl.ItemTemplate><DataTemplate>
+                                <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" MinHeight="52"
+                                        Background="Transparent" BorderThickness="0,0,0,1" BorderBrush="{ThemeResource CardBorderBrush}"
+                                        Command="{Binding ElementName=Root, Path=DataContext.OpenDriverAccountCommand}" CommandParameter="{Binding}">
+                                    <StackPanel Spacing="3">
+                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
+                                        <TextBlock Text="{Binding Phone}" Style="{StaticResource CaptionText}"
+                                                   Visibility="{Binding Phone, Converter={StaticResource NullToCollapsedConverter}}"/>
+                                    </StackPanel>
+                                </Button>
+                            </DataTemplate></ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Grid>
+            </Border>
+        </Grid>
 
         <!-- UI-REQ-001 -->
         <views:DriverStatementView Grid.RowSpan="10" Grid.ColumnSpan="10" DataContext="{Binding DriverStatement}"/>

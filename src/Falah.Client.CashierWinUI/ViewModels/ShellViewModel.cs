@@ -20,6 +20,9 @@ public partial class ShellViewModel : ObservableObject
 
     [ObservableProperty] private object? _currentPage;
     [ObservableProperty] private ShellNavItem? _selectedItem;
+    [ObservableProperty] private string _queueBadgeText = "";
+    [ObservableProperty] private bool _queueHasOverdue;
+    private bool _queueBadgeLoading;
 
     public ObservableCollection<ShellNavItem> NavItems { get; } = new();
 
@@ -33,10 +36,31 @@ public partial class ShellViewModel : ObservableObject
     public HeaderViewModel Header => _header;
     public ManagementRecovery Recovery => _session.Recovery;
 
+    public async Task RefreshQueueBadgeAsync()
+    {
+        // The server answers the queue only to «pos» / «delivery_manage»: for anyone else every 30-second tick was a refusal (audit 2026-12-02).
+        if (!_session.HasPermission("pos") && !_session.HasPermission("delivery_manage")) return;
+        if (_queueBadgeLoading) return;
+        _queueBadgeLoading = true;
+        try
+        {
+            var result = await _session.Api.GetOrderQueueAsync();
+            if (!result.Success || result.Value is null) return;
+            var rows = result.Value;
+            QueueBadgeText = rows.Count > 99 ? "99+" : rows.Count.ToString();
+            var now = DateTimeOffset.UtcNow;
+            QueueHasOverdue = rows.Any(q => now - q.CreatedAtUtc >= TimeSpan.FromMinutes(30)
+                && (q.OrderType == "delivery" && q.Stage is "new" or "preparing" or "ready" or "out"
+                    || q.OrderType == "pickup" && q.Stage is "new" or "preparing"));
+        }
+        finally { _queueBadgeLoading = false; }
+    }
+
     public ShellViewModel(AppSession session, HeaderViewModel header)
     {
         _session = session;
         _header = header;
+        _session.NavigateToScreen = NavigateWithIntent;
 
         foreach (var candidate in AllCandidates())
         {
@@ -116,8 +140,8 @@ public partial class ShellViewModel : ObservableObject
         // Cash flow per account, unconfirmed electronic payments, voids, refunds with their sale's
         // date - the reports the owner checks money against. Same gate as every report.
         new("financial_control", "الرقابة المالية", "reports_view"),
-        new("orders", "الطلبات", "orders_view_all"),
-        new("delivery", "طابور الطلبات والتوصيل", "delivery_manage"),
+        new("orders", "سجل الطلبات", "orders_view_all"),
+        new("delivery", "قائمة الانتظار", "delivery_manage"),
         new("customers", "العملاء", "delivery_manage"),
         new("reports", "التقارير", "reports_view"),
         // The fuller owner statement - keeps daily_summary's own compact sheet unchanged and
@@ -220,7 +244,7 @@ public partial class ShellViewModel : ObservableObject
 
     private ControlCenterViewModel CreateControlCenter()
     {
-        var vm = new ControlCenterViewModel(_session);
+        var vm = new ControlCenterViewModel(_session, NavigateWithIntent);
         _ = vm.LoadAsync();
         return vm;
     }
@@ -290,7 +314,7 @@ public partial class ShellViewModel : ObservableObject
 
     private TreasuryViewModel CreateTreasury()
     {
-        var vm = new TreasuryViewModel(_session);
+        var vm = new TreasuryViewModel(_session, NavigateWithIntent);
         _ = vm.LoadAsync();
         return vm;
     }
@@ -319,9 +343,17 @@ public partial class ShellViewModel : ObservableObject
         return vm;
     }
 
-    private void NavigateByKey(string key)
+    private void NavigateByKey(string key) => NavigateWithIntent(key, null);
+
+    /// <summary>Owner, 2026-12-02: opens a screen from a close blocker or a treasury number, and for the till what to show on it (the
+    /// pending transfers, the awaiting pickups). False when this user has no such screen - it is not in their navigation at all.</summary>
+    private bool NavigateWithIntent(string key, string? intent)
     {
-        if (NavItems.FirstOrDefault(i => i.Key == key) is { } target) Navigate(target);
+        if (NavItems.FirstOrDefault(i => i.Key == key) is not { } target) return false;
+        Navigate(target);
+        if (SelectedItem != target) return false;   // refused: an operation is still unresolved
+        if (intent is not null && CurrentPage is CashierViewModel cashier) _ = cashier.ShowPendingAsync(intent);
+        return true;
     }
 
     private ReportsViewModel CreateReports()

@@ -80,23 +80,37 @@
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
-                        <StackPanel Spacing="2">
-                            <TextBlock Text="تحويلات لم تُؤكَّد" Style="{StaticResource CaptionText}"
-                                       Foreground="{ThemeResource TextMutedBrush}"/>
-                            <TextBlock Text="{Binding PendingElectronicDisplay}" Style="{StaticResource MetricValueText}"
-                                       FontSize="19" Foreground="{ThemeResource WarningTextBrush}"/>
-                            <TextBlock Text="{Binding PendingElectronicNote}" Style="{StaticResource CaptionText}"
-                                       Foreground="{ThemeResource TextMutedBrush}" TextWrapping="Wrap"/>
-                        </StackPanel>
-                        <StackPanel Grid.Column="1" Spacing="2">
-                            <TextBlock Text="نقدية مع السائقين" Style="{StaticResource CaptionText}"
-                                       Foreground="{ThemeResource TextMutedBrush}"/>
-                            <TextBlock Text="{Binding DriverCustodyDisplay}" Style="{StaticResource MetricValueText}"
-                                       FontSize="19" Foreground="{ThemeResource WarningTextBrush}"/>
-                            <TextBlock Text="{Binding DriverCustodyNote}" Style="{StaticResource CaptionText}"
-                                       Foreground="{ThemeResource TextMutedBrush}" TextWrapping="Wrap"/>
-                        </StackPanel>
+                        <Button Command="{Binding OpenPendingTransfersCommand}" Background="Transparent" BorderThickness="0" Padding="0"
+                                HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                AutomationProperties.AutomationId="Treasury_OpenPendingTransfers" AutomationProperties.Name="فتح التحويلات اللي لم تُؤكَّد">
+                            <StackPanel Spacing="2">
+                                <TextBlock Text="تحويلات لم تُؤكَّد" Style="{StaticResource CaptionText}"
+                                           Foreground="{ThemeResource TextMutedBrush}"/>
+                                <TextBlock Text="{Binding PendingElectronicDisplay}" Style="{StaticResource MetricValueText}"
+                                           FontSize="19" Foreground="{ThemeResource WarningTextBrush}"/>
+                                <TextBlock Text="{Binding PendingElectronicNote}" Style="{StaticResource CaptionText}"
+                                           Foreground="{ThemeResource TextMutedBrush}" TextWrapping="Wrap"/>
+                                <TextBlock Text="اضغط للفتح والتأكيد أو الإلغاء" Style="{StaticResource CaptionText}"
+                                           Foreground="{ThemeResource InfoBrush}"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Grid.Column="1" Command="{Binding OpenDriverCustodyCommand}" Background="Transparent" BorderThickness="0" Padding="0"
+                                HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                AutomationProperties.AutomationId="Treasury_OpenDriverCustody" AutomationProperties.Name="فتح النقدية اللي مع السائقين">
+                            <StackPanel Spacing="2">
+                                <TextBlock Text="نقدية مع السائقين" Style="{StaticResource CaptionText}"
+                                           Foreground="{ThemeResource TextMutedBrush}"/>
+                                <TextBlock Text="{Binding DriverCustodyDisplay}" Style="{StaticResource MetricValueText}"
+                                           FontSize="19" Foreground="{ThemeResource WarningTextBrush}"/>
+                                <TextBlock Text="{Binding DriverCustodyNote}" Style="{StaticResource CaptionText}"
+                                           Foreground="{ThemeResource TextMutedBrush}" TextWrapping="Wrap"/>
+                                <TextBlock Text="اضغط للفتح وتسوية السائق" Style="{StaticResource CaptionText}"
+                                           Foreground="{ThemeResource InfoBrush}"/>
+                            </StackPanel>
+                        </Button>
                     </Grid>
+                    <TextBlock Text="{Binding JumpError}" Foreground="{ThemeResource DangerBrush}" TextWrapping="Wrap"
+                               Visibility="{Binding JumpError, Converter={StaticResource NullToCollapsedConverter}}"/>
                 </StackPanel>
             </Border>
         </Grid>

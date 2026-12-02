@@ -65,14 +65,25 @@ public sealed class OwnerFinancialReportQueryService
     {
         var cancelled = OrderStatus.Cancelled.ToWireString();
         var entities = await _db.Orders.AsNoTracking().Include(o => o.Items).Include(o => o.Refunds)
-            .Where(o => o.Status != cancelled && !o.AwaitingCollection && o.CreatedAtUtc >= start && o.CreatedAtUtc < end)
+            .Where(o => o.Status != cancelled && o.CreatedAtUtc >= start && o.CreatedAtUtc < end)
+            .Where(Falah.Infrastructure.Orders.PaidPickupAccounting.CountsAsSale)
             .ToListAsync(ct);
+        // Review 2026-12-02: the same two figures as the sales report. A paid pickup edited upwards is its original sale here
+        // (at the instant it was made, even while its balance waits), and each balance collected in the span is a sale of its own
+        // with its own money - cash and card from the balance's record, so the bridge still closes with no residual. (A balance
+        // taken electronically arrives through its confirmation movement, which stays with the order's own sale.)
+        await Falah.Infrastructure.Orders.PaidPickupAccounting.ApplyBaselinesAsync(_db, entities, ct);
         var orders = entities.Select(OrderMapper.ToDomain).ToList();
         var ids = orders.Select(o => o.Id).ToList();
+        var allBalances = await Falah.Infrastructure.Orders.PaidPickupAccounting.LoadAdjustmentsAsync(_db, null, null, ct);
+        var spanBalances = allBalances.Where(b => b.TimestampUtc >= start && b.TimestampUtc < end).ToList();
 
-        var collections = await _db.TreasuryMovements.AsNoTracking()
+        var movementRows = await _db.TreasuryMovements.AsNoTracking()
             .Where(m => m.Type == "sale_collection" && m.Status == nameof(MovementStatus.Posted) && ids.Contains(m.ReferenceId))
-            .Select(m => new { m.AmountPiastres, m.CreatedAtUtc }).ToListAsync(ct);
+            .Select(m => new { m.AmountPiastres, m.CreatedAtUtc, m.IdempotencyKey }).ToListAsync(ct);
+        var collections = movementRows
+            .Where(m => !Falah.Infrastructure.Orders.PaidPickupAccounting.IsBalanceMovement(m.IdempotencyKey, allBalances))
+            .Select(m => new { m.AmountPiastres, m.CreatedAtUtc }).ToList();
 
         var codIds = orders.Where(o => CheckoutRules.IsCashOnDelivery(o.OrderType, o.PaymentMethod, o.Total)).Select(o => o.Id).ToHashSet();
         var custodies = await (from c in _db.DriverCustodies.AsNoTracking()
@@ -104,16 +115,20 @@ public sealed class OwnerFinancialReportQueryService
             codNotYet += order.Total.Piastres - due;
         }
 
-        var gross = orders.Sum(o => o.Total.Piastres);
-        var throughTreasury = collections.Sum(m => m.AmountPiastres);
-        var pending = orders.Sum(o => o.ElectronicPayment is { Status: ElectronicPaymentStatus.Pending } leg ? leg.Amount.Piastres : 0);
+        var gross = orders.Sum(o => o.Total.Piastres) + spanBalances.Sum(b => b.Value.TotalPiastres);
+        var throughTreasury = collections.Sum(m => m.AmountPiastres) + spanBalances.Sum(b => b.Value.CashPiastres + b.Value.CardPiastres);
+        var pending = orders.Sum(o => o.ElectronicPayment is { Status: ElectronicPaymentStatus.Pending } leg ? leg.Amount.Piastres : 0)
+            + spanBalances.Sum(b => b.Value.PendingElectronicPiastres);
         var residual = gross - (throughTreasury + codSettled + codHeld + codNotYet + pending + unresolved + receivable + realised);
 
-        var earlier = await (from m in _db.TreasuryMovements.AsNoTracking()
-                             join o in _db.Orders.AsNoTracking() on m.ReferenceId equals o.Id
-                             where m.Type == "sale_collection" && m.Status == nameof(MovementStatus.Posted)
-                                 && m.CreatedAtUtc >= start && m.CreatedAtUtc < end && o.CreatedAtUtc < start
-                             select m.AmountPiastres).SumAsync(x => (long?)x, ct) ?? 0;
+        // A balance collected in the span is this span's own sale (above), not money received for an earlier one.
+        var earlier = (await (from m in _db.TreasuryMovements.AsNoTracking()
+                              join o in _db.Orders.AsNoTracking() on m.ReferenceId equals o.Id
+                              where m.Type == "sale_collection" && m.Status == nameof(MovementStatus.Posted)
+                                  && m.CreatedAtUtc >= start && m.CreatedAtUtc < end && o.CreatedAtUtc < start
+                              select new { m.AmountPiastres, m.IdempotencyKey }).ToListAsync(ct))
+            .Where(m => !Falah.Infrastructure.Orders.PaidPickupAccounting.IsBalanceMovement(m.IdempotencyKey, allBalances))
+            .Sum(m => m.AmountPiastres);
 
         return new SalesBridgeDto(gross, throughTreasury, codSettled, codHeld, codNotYet, pending, unresolved, receivable, realised,
             residual, above, refundsMade, netSales, collections.Where(m => m.CreatedAtUtc >= end).Sum(m => m.AmountPiastres), earlier);

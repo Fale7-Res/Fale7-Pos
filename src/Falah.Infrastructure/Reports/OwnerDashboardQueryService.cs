@@ -143,7 +143,7 @@ public sealed class OwnerDashboardQueryService
     private async Task<List<TrendPointDto>> LoadDailySeriesAsync(BusinessDateRange range, CancellationToken ct)
     {
         var (start, end) = range.ToUtcRange();
-        var rows = await LoadNetSalesEventsAsync(start, end, ct);
+        var rows = await LoadNetSalesEventsAsync(range, start, end, ct);
 
         var byDate = rows
             .GroupBy(r => BusinessClock.BusinessDate(r.AtUtc))
@@ -163,7 +163,7 @@ public sealed class OwnerDashboardQueryService
     private async Task<List<TrendPointDto>> LoadHourlySeriesAsync(BusinessDateRange range, CancellationToken ct)
     {
         var (start, end) = range.ToUtcRange();
-        var rows = await LoadNetSalesEventsAsync(start, end, ct);
+        var rows = await LoadNetSalesEventsAsync(range, start, end, ct);
 
         // Bucketed by the hour a Cairo clock on the wall would show, not by UTC.
         var byHour = rows
@@ -180,20 +180,28 @@ public sealed class OwnerDashboardQueryService
     }
 
     /// <summary>Every sale (at its full value) and every refund (negative) made in the span, each at
-    /// the instant it happened. Cancelled orders are not sales, matching SalesRules' selection.</summary>
+    /// the instant it happened. Cancelled orders are not sales, matching SalesRules' selection.
+    ///
+    /// Review 2026-12-02: a paid pickup edited upwards is its ORIGINAL sale at the instant it was made, plus the balance at the
+    /// instant that was collected - the same two figures the sales report adds - not its edited total on the first date, and
+    /// it is a sale from the moment it was paid even while its balance is still waiting.</summary>
     private async Task<List<(DateTimeOffset AtUtc, long NetPiastres, bool IsSale)>> LoadNetSalesEventsAsync(
-        DateTimeOffset start, DateTimeOffset end, CancellationToken ct)
+        BusinessDateRange range, DateTimeOffset start, DateTimeOffset end, CancellationToken ct)
     {
         var sales = await _db.Orders.AsNoTracking()
-            .Where(o => o.Status != Falah.Infrastructure.Orders.OrderEnumMapping.CancelledWire && !o.AwaitingCollection && o.CreatedAtUtc >= start && o.CreatedAtUtc < end)
-            .Select(o => new { o.CreatedAtUtc, o.TotalPiastres })
+            .Where(o => o.Status != Falah.Infrastructure.Orders.OrderEnumMapping.CancelledWire && o.CreatedAtUtc >= start && o.CreatedAtUtc < end)
+            .Where(Falah.Infrastructure.Orders.PaidPickupAccounting.CountsAsSale)
+            .Select(o => new { o.Id, o.CreatedAtUtc, o.TotalPiastres })
             .ToListAsync(ct);
+        var baselines = await Falah.Infrastructure.Orders.PaidPickupAccounting.LoadBaselinesAsync(_db, sales.Select(o => o.Id).ToList(), ct);
+        var balances = await Falah.Infrastructure.Orders.PaidPickupAccounting.LoadAdjustmentsAsync(_db, range, shiftId: null, ct);
         var refunds = await _db.OrderRefunds.AsNoTracking()
             .Where(r => r.CreatedAtUtc >= start && r.CreatedAtUtc < end)
             .Select(r => new { r.CreatedAtUtc, r.AmountPiastres })
             .ToListAsync(ct);
 
-        return sales.Select(s => (s.CreatedAtUtc, s.TotalPiastres, true))
+        return sales.Select(s => (s.CreatedAtUtc, baselines.TryGetValue(s.Id, out var baseline) ? baseline.TotalPiastres : s.TotalPiastres, true))
+            .Concat(balances.Select(b => (b.TimestampUtc, b.Value.TotalPiastres, false)))
             .Concat(refunds.Select(r => (r.CreatedAtUtc, -r.AmountPiastres, false)))
             .ToList();
     }
@@ -549,7 +557,8 @@ public sealed class OwnerDashboardQueryService
                 select new { g.Key.Route, g.Key.Succeeded, Last = g.Max(x => x.AttemptedAtUtc) })
             .ToListAsync(ct);
 
-        foreach (var route in Enum.GetNames<PrintRoute>())
+        // The delivery order paper is retired (owner, 2026-12-02): its route is not a printer to watch any more.
+        foreach (var route in Enum.GetNames<PrintRoute>().Where(r => r != nameof(PrintRoute.DeliveryOrder)))
         {
             var pending = jobCounts.FirstOrDefault(c => c.Route == route && c.Status == pendingStatus);
             var failedCount = jobCounts.FirstOrDefault(c => c.Route == route && c.Status == failedStatus)?.Count ?? 0;

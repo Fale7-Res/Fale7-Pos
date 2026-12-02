@@ -137,17 +137,14 @@ public class CloseoutRegressionTests
         // The opening slip's reprint is gone (paper redesign spec 2026-11-17, Goal 5).
         await shifts.ReprintShiftCloseCommand.ExecuteAsync(row);
 
-        var statement = new DailyStatementViewModel(Session(Record));
-        await statement.ReprintExpenseCommand.ExecuteAsync(new Falah.Application.Reports.DailyExpenseLineDto(
-            "exp-9", DateTimeOffset.UtcNow, "مستلزمات", "أكياس", 16_000, "أحمد", null, "tre-drawer", "shift-77"));
+        // Owner, 2026-12-02: the expense voucher is no longer printed, so the closing paper is the one document left to reprint.
+        Assert.Null(typeof(DailyStatementViewModel).GetProperty("ReprintExpenseCommand"));
 
-        Assert.Equal(2, calls.Count);
+        Assert.Single(calls);
         Assert.All(calls, c => Assert.Equal("/api/print-jobs/reprint-document", c.Path));
-        Assert.Equal(new[] { "ShiftClose", "Expense" }, calls.Select(c => c.Body.DocumentKind));
-        Assert.Equal(new[] { "shift-77", "exp-9" }, calls.Select(c => c.Body.DocumentId));
+        Assert.Equal(new[] { "ShiftClose" }, calls.Select(c => c.Body.DocumentKind));
+        Assert.Equal(new[] { "shift-77" }, calls.Select(c => c.Body.DocumentId));
         Assert.All(calls, c => Assert.False(string.IsNullOrWhiteSpace(c.Body.Reason)));
-        // Every press is its own reprint, so a reviewer sees each one.
-        Assert.Equal(2, calls.Select(c => c.Body.RequestId).Distinct().Count());
     }
 
     [Fact]

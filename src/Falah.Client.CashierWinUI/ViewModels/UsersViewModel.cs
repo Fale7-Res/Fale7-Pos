@@ -34,6 +34,7 @@ public partial class UsersViewModel : ObservableObject
             "orders_view_all" => "عرض جميع الطلبات", "shifts_blind_close" => "إغلاق الوردية بالعد الفعلي",
             "shifts_manage" => "إدارة الورديات", "shifts_open_own" => "فتح ورديتي",
             "expenses_add_drawer" => "مصروفات درج النقد", "expenses_main_treasury" => "مصروفات الخزنة الرئيسية",
+            "expenses_edit" => "تعديل مصروفات الوردية المفتوحة", "expenses_delete" => "حذف مصروفات الوردية المفتوحة نهائيًا",
             "treasury_manage" => "إدارة الخزائن", "safe_drop" => "توريد النقد إلى الخزنة", "cash_drawer" => "فتح درج النقد",
             "business_day_open" => "فتح يوم العمل", "business_day_close" => "إغلاق يوم العمل",
             "business_day_reopen" => "إعادة فتح يوم العمل", "control_center" => "مراجعة مركز الرقابة", "cash_count" => "عد النقد",

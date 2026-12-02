@@ -1,5 +1,6 @@
 namespace Falah.Infrastructure.Orders;
 
+using System.Text.Json;
 using Falah.Application.Orders;
 using Falah.Domain.Audit;
 using Falah.Domain.Authorization;
@@ -56,31 +57,46 @@ public sealed class CollectPickupPaymentHandler
 
             var order = await _db.Orders
                 .FromSqlRaw("SELECT * FROM Orders WITH (UPDLOCK, ROWLOCK, HOLDLOCK) WHERE Id = {0}", request.OrderId)
+                .Include(o => o.Items)
                 .FirstOrDefaultAsync(ct)
                 ?? throw new DomainException("الطلب غير موجود.");
             if (order.Status == OrderStatus.Cancelled.ToWireString()) throw new DomainException("الطلب ده اتلغى.");
             if (!order.AwaitingCollection) throw new DomainException("الطلب ده مش مستني دفع عند الاستلام - غالبًا اتدفع قبل كده.");
 
-            var total = Money.FromPiastres(order.TotalPiastres);
-            var plan = CheckoutRules.BuildCollectionPlan(total, paymentMethod, Money.FromPiastres(request.AmountPaidPiastres), splits, request.WalletProvider);
+            var previouslyPaid = Math.Max(0, order.AmountPaidPiastres - order.ChangeDuePiastres);
+            var paidPickupBaseline = previouslyPaid > 0
+                ? await PaidPickupAccounting.LoadBaselineAsync(_db, order.Id, ct)
+                : null;
+            var balanceDuePiastres = Math.Max(0, order.TotalPiastres - previouslyPaid);
+            if (balanceDuePiastres <= 0) throw new DomainException("الأوردر مدفوع بالكامل بالفعل.");
+            var balanceDue = Money.FromPiastres(balanceDuePiastres);
+            var plan = CheckoutRules.BuildCollectionPlan(balanceDue, paymentMethod, Money.FromPiastres(request.AmountPaidPiastres), splits, request.WalletProvider);
+            if (previouslyPaid > 0 && order.ElectronicPaymentMethod is not null && plan.ElectronicLeg is not null)
+                throw new DomainException("الأوردر عليه تحويل إلكتروني مؤكد بالفعل. حصّل الزيادة نقدًا أو بالبطاقة حتى لا يتكرر تسجيل التحويل.");
             var now = DateTimeOffset.UtcNow;
             var saleKey = $"sale-collect-{request.RequestId}";
             if (!plan.DefersAllMoney && !new EfFinancialJournal(_db).TryStart(saleKey, "sale"))
                 throw new CheckoutConflictException("مفتاح العملية المالية هذا مستخدم بالفعل.");
 
-            order.RegisteredAtUtc = order.CreatedAtUtc;
-            order.RegisteredShiftId = order.ShiftId;
-            order.CreatedAtUtc = now;
-            order.ShiftId = request.ShiftId;
-            order.PaymentMethod = plan.PaymentMethod.ToWireString();
-            order.SplitPaymentsJson = OrderMapper.SerializeSplits(plan.SplitPayments);
-            order.AmountPaidPiastres = plan.AmountPaid.Piastres;
-            order.ChangeDuePiastres = plan.ChangeDue.Piastres;
+            // An originally unpaid pickup becomes a sale now. An edited, already-paid pickup keeps its
+            // original sale/shift and adds only this balance to the current shift's financial ledger.
+            if (previouslyPaid == 0)
+            {
+                order.RegisteredAtUtc = order.CreatedAtUtc;
+                order.RegisteredShiftId = order.ShiftId;
+                order.CreatedAtUtc = now;
+                order.ShiftId = request.ShiftId;
+            }
+            var combined = CombinePaymentHistory(order, plan, balanceDuePiastres, request.WalletProvider);
+            order.PaymentMethod = combined.Method.ToWireString();
+            order.SplitPaymentsJson = OrderMapper.SerializeSplits(combined.Splits);
+            order.AmountPaidPiastres = checked(order.AmountPaidPiastres + plan.AmountPaid.Piastres);
+            order.ChangeDuePiastres = checked(order.ChangeDuePiastres + plan.ChangeDue.Piastres);
             order.IsPaid = plan.IsPaid;
-            order.ElectronicPaymentMethod = plan.ElectronicLeg?.Method.ToWireString();
-            order.ElectronicPaymentProvider = plan.ElectronicLeg?.Provider;
-            order.ElectronicPaymentAmountPiastres = plan.ElectronicLeg?.Amount.Piastres;
-            order.ElectronicPaymentStatus = plan.ElectronicLeg?.Status.ToWireString();
+            order.ElectronicPaymentMethod = combined.ElectronicMethod?.ToWireString();
+            order.ElectronicPaymentProvider = combined.ElectronicProvider;
+            order.ElectronicPaymentAmountPiastres = combined.ElectronicAmountPiastres;
+            order.ElectronicPaymentStatus = combined.ElectronicStatus;
             order.AwaitingCollection = false;
             order.CollectionRequestId = request.RequestId;
             order.CollectedBy = cashierUser.Name;
@@ -89,6 +105,28 @@ public sealed class CollectPickupPaymentHandler
             order.HandedOverAtUtc = now;
             order.HandedOverBy = cashierUser.Name;
             order.Status = OrderStatus.Completed.ToWireString();
+
+            if (paidPickupBaseline is not null)
+            {
+                var adjustment = PaidPickupAccounting.Difference(paidPickupBaseline, order, plan, balanceDuePiastres);
+                _db.AuditEvents.Add(new AuditEventEntity
+                {
+                    Id = PaidPickupAccounting.CollectionId(request.RequestId),
+                    UserId = cashierUser.Id,
+                    UserName = cashierUser.Name,
+                    UserRole = cashierUser.Role,
+                    Action = $"تحصيل زيادة أوردر استلام {order.OrderNumber}",
+                    Category = "order",
+                    Details = "فرق تعديل أوردر الاستلام سُجل في وردية التحصيل فقط.",
+                    Severity = "normal",
+                    TimestampUtc = now,
+                    ShiftId = request.ShiftId,
+                    PreviousValue = JsonSerializer.Serialize(paidPickupBaseline),
+                    NewValue = JsonSerializer.Serialize(adjustment),
+                    OperationId = request.RequestId,
+                    ReferenceId = order.Id,
+                });
+            }
 
             if (!plan.DefersAllMoney)
             {
@@ -108,7 +146,7 @@ public sealed class CollectPickupPaymentHandler
                 {
                     _db.TreasuryMovements.Add(OrderMapper.ToEntity(TreasuryMovementFactory.BuildSaleMovement($"tm-{Guid.NewGuid():N}",
                         $"op-{Guid.NewGuid():N}", $"collect-{request.RequestId}", order.Id,
-                        plan.PaymentMethod, total, businessDayId, request.ShiftId, cashierUser.Name, now)));
+                        plan.PaymentMethod, balanceDue, businessDayId, request.ShiftId, cashierUser.Name, now)));
                 }
                 new EfFinancialJournal(_db).Complete(saleKey);
             }
@@ -116,7 +154,10 @@ public sealed class CollectPickupPaymentHandler
             _auditLog.Append(new AuditEvent(
                 $"audit-collect-{order.Id}", cashierUser.Id, cashierUser.Name, cashierUser.Role,
                 $"تحصيل طلب استلام {order.OrderNumber}", "order",
-                $"العميل دفع {order.TotalPiastres} قرش ({order.PaymentMethod}) وهو بيستلم", "normal", now,
+                // «زيادة» only for the balance of an edited pickup that was paid before; an ordinary pickup pays its whole total here.
+                previouslyPaid > 0
+                    ? $"العميل دفع {balanceDuePiastres} قرش زيادة عند الاستلام ({order.PaymentMethod})"
+                    : $"العميل دفع {order.TotalPiastres} قرش ({order.PaymentMethod}) وهو بيستلم", "normal", now,
                 ShiftId: request.ShiftId, ReferenceId: order.Id));
 
             await _db.SaveChangesAsync(ct);
@@ -133,6 +174,54 @@ public sealed class CollectPickupPaymentHandler
 
     private Task<OrderEntity?> FindPaidByAsync(string requestId, CancellationToken ct) =>
         _db.Orders.AsNoTracking().FirstOrDefaultAsync(o => o.CollectionRequestId == requestId, ct);
+
+    private static CombinedPayment CombinePaymentHistory(OrderEntity order, CheckoutRules.CollectionPlan added,
+        long amountDuePiastres, string? walletProvider)
+    {
+        var legs = new List<PaymentSplit>();
+        if (order.SplitPaymentsJson is { Length: > 0 })
+        {
+            var previous = JsonSerializer.Deserialize<List<StoredSplit>>(order.SplitPaymentsJson) ?? new();
+            legs.AddRange(previous.Select(p => new PaymentSplit(OrderEnumMapping.ParsePaymentMethod(p.method), Money.FromPiastres(p.amountPiastres))));
+        }
+        else
+        {
+            var previousNet = Math.Max(0, order.AmountPaidPiastres - order.ChangeDuePiastres);
+            if (previousNet > 0)
+                legs.Add(new PaymentSplit(OrderEnumMapping.ParsePaymentMethod(order.PaymentMethod), Money.FromPiastres(previousNet)));
+        }
+
+        if (added.PaymentMethod == PaymentMethod.Multi && added.SplitPayments is { } addedLegs)
+            legs.AddRange(addedLegs);
+        else
+            legs.Add(new PaymentSplit(added.PaymentMethod, Money.FromPiastres(amountDuePiastres)));
+
+        var merged = legs.GroupBy(l => l.Method).Select(g => new PaymentSplit(g.Key, Money.FromPiastres(g.Sum(x => x.Amount.Piastres)))).ToList();
+        var electronicMethods = merged.Where(l => l.Method is PaymentMethod.InstaPay or PaymentMethod.Wallet).ToList();
+        if (electronicMethods.Count > 1)
+            throw new DomainException("لا يمكن إضافة طريقة تحويل إلكتروني مختلفة على أوردر مدفوع بتحويل. استخدم نفس طريقة التحويل أو وسيلة نقدية/بطاقة.");
+
+        var method = merged.Count == 1 ? merged[0].Method : PaymentMethod.Multi;
+        var savedSplits = method == PaymentMethod.Multi ? merged : null;
+        PaymentMethod? electronicMethod = null;
+        string? provider = null, status = null;
+        long? electronicAmount = null;
+        if (electronicMethods.Count == 1)
+        {
+            var leg = electronicMethods[0];
+            electronicMethod = leg.Method;
+            provider = leg.Method == PaymentMethod.Wallet
+                ? (added.ElectronicLeg?.Method == leg.Method ? added.ElectronicLeg.Provider : order.ElectronicPaymentProvider)
+                : null;
+            electronicAmount = leg.Amount.Piastres;
+            status = added.ElectronicLeg?.Method == leg.Method ? added.ElectronicLeg.Status.ToWireString() : order.ElectronicPaymentStatus;
+        }
+        return new CombinedPayment(method, savedSplits, electronicMethod, provider, electronicAmount, status);
+    }
+
+    private sealed record StoredSplit(string method, long amountPiastres);
+    private sealed record CombinedPayment(PaymentMethod Method, IReadOnlyList<PaymentSplit>? Splits,
+        PaymentMethod? ElectronicMethod, string? ElectronicProvider, long? ElectronicAmountPiastres, string? ElectronicStatus);
 
     private static CheckoutOrderResult ToResult(OrderEntity entity, bool wasReplayed) => new(
         entity.Id, entity.OrderNumber, entity.SequenceNumber, entity.TotalPiastres, entity.AmountPaidPiastres,

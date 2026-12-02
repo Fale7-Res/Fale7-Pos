@@ -557,6 +557,10 @@
   ],
   "later_phases_reference": "All Issues/03_PRIORITIZED_FIX_ROADMAP.md phases 3-7 (batches to be defined after B13)",
   "owner_questions_pending": [
+    "EDIT-CLOSED-SHIFT (2026-12-02, DECIDED by the owner: leave as is - refused; use a refund or a new order): a delivery order taken in a shift that has since CLOSED can no longer have its items or delivery service changed (its sale is part of a closed period); only the address may change. Is that right, or should the difference be recorded in the shift that takes the edit (as a prepaid pickup's balance is)? Today: refused with a message.",
+    "PAID-PICKUP-DELETE (2026-12-02, DECIDED by the owner: leave as is - refund from the order lookup; revisit after go-live if cashiers ask): a PAID pickup cannot be cancelled from its card - it is refunded from the order lookup (استرداد مبلغ). Add a «إلغاء واسترداد» button on the card (manager permission)? Not built: it is a money decision.",
+    "EDITED-PICKUP-ITEMS (2026-12-02, DECIDED by the owner: accepted as is): item reports (top items, categories, hours, food cost) read an edited paid pickup's EDITED lines at its original date and count it from the moment it was paid; the sales reports hold its original total there and the balance at collection. Acceptable, or split the lines too?",
+    "CLOSE-PAPER-REVENUE (2026-12-02, decided): «الإيراد» on the shift-close paper stays cash sales + driver settlements received + other cash-in (the owner chose to leave it); revisit if a treasury top-up must not read as revenue.",
     "WF-PICKUP-CLOSE (2026-11-24, workflow redesign): should a PREPAID pickup that was never marked handed over block the business-day close, the way an unpaid one does? Today it does not; the order queue shows it for the open day / last 24 h only (OrderQueueQueryService).",
     "B17: who may void a cash-on-delivery order before dispatch (FIN-0051)",
     "B07 Q1: tighten the already reports_view-gated cost/employee reads (inventory cost/overview/detail/loss/variance, recipe costs, food-cost, employees financial-report) to owner/all? (permission grant)",

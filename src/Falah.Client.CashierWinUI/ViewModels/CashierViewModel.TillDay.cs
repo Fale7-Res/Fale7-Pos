@@ -15,6 +15,7 @@ public partial class CashierViewModel
             if (_tillDay is not null) return _tillDay;
             _tillDay = new TillBusinessDayViewModel(_session);
             _tillDay.DayChanged += note => { OpenShiftError = null; TillDayNote = note; };
+            _tillDay.PendingRequested += intent => _ = ShowPendingAsync(intent);   // a blocker's button for the till itself
             return _tillDay;
         }
     }

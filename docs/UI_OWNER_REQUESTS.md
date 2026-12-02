@@ -1028,3 +1028,56 @@ Call center, from the full-code review:
 - «قفل» closes the board's dialogs and clears every typed manager PIN, which the next user could otherwise spend.
 - Tests: `CallCenterDeliverySectionTests` +4; client 604/604, domain 665/665, `OperatingLimitsTests` 7/7; both
   WinUI apps build.
+
+## Reports of edited paid pickups, retention of the drawer float, close-paper revenue (owner, 2026-12-02)
+
+Code review of the uncommitted work of 2026-11-29..12-01 and the decisions it needed.
+
+- **No float in the drawer (owner, 2026-12-02: «مفيش ألف في الدرج أصلاً»).** A shift opens on 0, so the count, the server's
+  expected cash and the close paper (which removes the opening cash from its expected / counted / handed-over figures)
+  all speak of the same amount and the cashier can no longer count 1000 ج short. Code: the default of
+  `DefaultOpeningCashPiastres` is 0 (`SettingsQueryService.Defaults`, `SettingsRequests`), test
+  `SettingsValidationTests.A_fresh_installation_offers_no_opening_float`. **An installed restaurant keeps the value in its
+  Settings row (1000 ج from the migration default) until the owner sets it to 0 on the settings screen** — the code
+  default does not rewrite data. The clients already send a retained float of 0 (`CloseShiftRequest`), so nothing
+  is left in the drawer at close.
+- **«الإيراد» on the close paper stays** as drawer cash sales + driver settlements received in the shift + other cash-in
+  (owner, 2026-12-02: leave as is); «إضافات نقدية أخرى» is printed on its own line above it. Revisit if a top-up from
+  the treasury must not read as revenue.
+- Edited paid pickups: see the report items below (business-day basis, shift sales while waiting for the balance,
+  dashboard trend and sales bridge). Item-level reports (products, categories, hours) still read an edited pickup's
+  items at the original date and skip a pickup while it waits for its balance.
+
+### Papers, 2026-12-02 (owner)
+
+- **One address line on every paper:** «العنوان: خدمة المطعم - المعادي، 15 شارع 9…» — the delivery service first, then the area and the rest
+  (`PrintRules.DeliveryAddressLine`: call-center paper, driver paper, customer receipt of a delivery). No separate «خدمة التوصيل» / «المنطقة» lines.
+- **An edited order's paper:** an added or reduced item stays in its own row where the order lists it, with a bold line joined under it inside
+  the grid — «زيادة +N» / «نقص -N»; an item taken off the order has no row, so it follows the last item as «إلغاء: …». No block of additions at the
+  top or the bottom (`PrintRules.MarkAsAmended`).
+- **The driver's paper can be printed again:** order lookup has «إعادة طباعة ورقة السائق» for a delivery order (a reprint, with the manager's approval
+  when the user has no `print_reprint`). The server refuses it before a driver is assigned. The reprint is the same paper - it carries
+  no «إعادة طباعة» (owner, 2026-12-02; every other paper printed again says it, at the top) and no «إعادة إسناد» (a reprint is not an assignment),
+  and it shows the original assignment time. It is still its own print job and audit entry.
+- **Retired papers** (the owner: «هيتشال خالص»): the delivery order paper, the shift-opening slip and the expense voucher are no longer produced or
+  reprinted — the composers, their records and the expense reprint in the daily statement are gone. `PrintRoute.DeliveryOrder` and
+  `PrintDocumentKind.ShiftOpen` / `Expense` stay as names only, so a job an older version queued still reads back (it fails with «لم تعد تُطبع»
+  instead of printing). The shift's closing paper is the only document left to reprint (`/api/print-jobs/reprint-document`).
+- Fixed on the way: editing or deleting an expense answers a retried request from its saved result before it validates or checks the permission again
+  (`MaintainExpenseHandlers`), as every write must.
+
+### What keeps the day open, and one number for two orders (owner, 2026-12-02)
+
+- **Each blocker says which one it is.** The close blockers (preview and close command share them) name the order's number and amount for an
+  unconfirmed transfer («تحويل إنستاباي لسه ما اتأكدش: طلب #177 - 50 ج. أكّده أو الغيه.»), the driver, order and amount for an unsettled custody, and
+  the shift for an open one (`BusinessDayCloseEvaluator.NameTheBlockersAsync`).
+- **Each blocker has a button that opens the screen that resolves it** (Control Center, «موانع إغلاق اليوم»): open shift → الورديات; unconfirmed transfer
+  → the till's order lookup with the pending transfers loaded (confirm or cancel there); unpaid pickup → the same lookup with the awaiting pickups; driver
+  cash / unfinished delivery → التوصيل. A checklist item or a reconciliation check has no button. A user who cannot open the screen is told so. The till's
+  own day dialog (`TillBusinessDayView`, for a cashier granted «إغلاق يوم العمل») has the same buttons: the dialog steps aside, then the till opens
+  its order lookup on the pending transfers / awaiting pickups, or the shell opens the other screen (`AppSession.NavigateToScreen`). Tests: `BlockerActionsTests`,
+  `TillBusinessDayTests`.
+- **Treasury:** «تحويلات لم تُؤكَّد» and «نقدية مع السائقين» (outside the accounts) are buttons that open the same two places.
+- **One printed number can be two orders** (it restarts every shift, #1 per shift and د1 per day): the order lookup lists every order the typed number can
+  mean (`GET /api/orders/lookup-matches`, limited to what the user may open) and the cashier chooses; the pending-transfer and awaiting-pickup lists open
+  their order **by its id**, no longer by its printed number (which opened the newest order carrying it - not necessarily the one clicked).

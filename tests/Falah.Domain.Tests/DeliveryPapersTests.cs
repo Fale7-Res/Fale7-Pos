@@ -49,9 +49,32 @@ public class DeliveryPapersTests
         var prep = Texts(PrintRules.ComposeReceiptTicket(PrintRoute.CallCenter, header, Items, Totals));
         var driver = Texts(PrintRules.ComposeDriverDispatchTicket(header, Items, Totals, Collect, "محمود", Now, false));
 
-        Assert.Contains("خدمة التوصيل: مدينة نصر", prep);
-        Assert.Contains("خدمة التوصيل: مدينة نصر", driver);
-        Assert.DoesNotContain(Texts(PrintRules.ComposeReceiptTicket(PrintRoute.CallCenter, Header(), Items, Totals)), s => s.StartsWith("خدمة التوصيل"));
+        // Owner, 2026-12-02: one address line, the service first - no separate «خدمة التوصيل» line.
+        Assert.Contains(prep, s => s.StartsWith("العنوان: مدينة نصر - "));
+        Assert.Contains(driver, s => s.StartsWith("العنوان: مدينة نصر - "));
+        Assert.DoesNotContain(prep.Concat(driver), s => s.StartsWith("خدمة التوصيل"));
+        Assert.DoesNotContain(Texts(PrintRules.ComposeReceiptTicket(PrintRoute.CallCenter, Header(), Items, Totals)), s => s.Contains("مدينة نصر"));
+    }
+
+    // Owner, 2026-12-02: «في ورق التحضير زوّد رقم التليفون» - the order-taking paper names the customer's phone, for a delivery and a pickup alike.
+    [Theory]
+    [InlineData(OrderType.Delivery)]
+    [InlineData(OrderType.Pickup)]
+    public void The_order_taking_copy_names_the_customers_phone(OrderType type)
+    {
+        var header = Header() with { OrderType = type, CustomerPhone = "01012345678" };
+
+        var text = Texts(PrintRules.ComposeReceiptTicket(PrintRoute.CallCenter, header, Items, Totals));
+
+        Assert.Contains(text, s => s.StartsWith("الهاتف") && s.Contains("01012345678"));
+    }
+
+    [Fact]
+    public void Without_a_phone_the_order_taking_copy_prints_no_phone_line()
+    {
+        var text = Texts(PrintRules.ComposeReceiptTicket(PrintRoute.CallCenter, Header(), Items, Totals));
+
+        Assert.DoesNotContain(text, s => s.StartsWith("الهاتف"));
     }
 
     [Fact]

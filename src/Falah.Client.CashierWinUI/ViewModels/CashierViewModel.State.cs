@@ -10,21 +10,23 @@ public partial class CashierViewModel
     partial void OnIsOpeningShiftChanged(bool value) => RefreshOperationState();
     partial void OnIsClosingShiftChanged(bool value) => RefreshOperationState();
     partial void OnIsSubmittingExpenseChanged(bool value) => RefreshOperationState();
+    partial void OnIsSubmittingExpenseEditChanged(bool value) => RefreshOperationState();
+    partial void OnIsDeletingExpenseChanged(bool value) => RefreshOperationState();
     partial void OnIsSubmittingSafeDropChanged(bool value) => RefreshOperationState();
     partial void OnIsSubmittingCashMovementChanged(bool value) => RefreshOperationState();
     partial void OnIsSubmittingCashDrawerChanged(bool value) => RefreshOperationState();
     partial void OnIsReprintingChanged(bool value) => RefreshOperationState();
     partial void OnIsConfirmingElectronicPaymentChanged(bool value) => RefreshOperationState();
     partial void OnIsCancellingElectronicPaymentChanged(bool value) => RefreshOperationState();
-    public bool IsOperationBusy => IsRefunding || IsProcessingCheckout || IsOpeningShift || IsClosingShift || IsSubmittingExpense ||
+    public bool IsOperationBusy => IsRefunding || IsProcessingCheckout || IsOpeningShift || IsClosingShift || IsSubmittingExpense || IsSubmittingExpenseEdit || IsDeletingExpense ||
         IsSubmittingSafeDrop || IsSubmittingCashMovement || IsSubmittingCashDrawer || IsReprinting ||
         IsConfirmingElectronicPayment || IsCancellingElectronicPayment || IsCollecting || IsCancellingPickup;
     public bool CanEditOperation => !IsOperationBusy && _pendingRefund is null && _pendingReprint is null && _pendingCheckout is null && _pendingExpense is null &&
         _pendingSafeDrop is null && _pendingCashMovement is null && _pendingCashDrawer is null &&
-        _pendingOpenShift is null && _pendingCloseShift is null && !_pendingElectronicConfirm.HasPending && !_pendingElectronicCancel.HasPending &&
+        _pendingOpenShift is null && _pendingCloseShift is null && _pendingExpenseEdit is null && _pendingExpenseDelete is null && !_pendingElectronicConfirm.HasPending && !_pendingElectronicCancel.HasPending &&
         _pendingCollect is null;
     // Read afresh by keyboard accelerators; no shortcut may reach the cart behind a dialog.
-    public bool IsAnyModalOpen => IsCheckoutOpen || IsVariantPickerOpen || IsDeliveryEditorOpen || IsAddExpenseOpen
+    public bool IsAnyModalOpen => IsCheckoutOpen || IsVariantPickerOpen || IsDeliveryEditorOpen || IsAddExpenseOpen || IsExpenseListOpen || IsEditExpenseOpen || IsDeleteExpenseOpen
         || IsSafeDropOpen || IsCashMovementOpen || IsCashDrawerOpen || IsCashCountOpen || IsOrderLookupOpen
         || IsPickupEditorOpen || IsRefundOpen || IsCloseShiftOpen || IsClearCartOpen;
     public bool CanUseWorkspaceShortcuts => CanEditOperation && !HasCheckoutResult && !IsAnyModalOpen;
@@ -131,7 +133,6 @@ public partial class CashierViewModel
             if (settings.Success && settings.Value is not null)
             {
                 _header.SetIdentity(settings.Value.RestaurantName);
-                TargetFloatPiastres = Math.Max(0, settings.Value.DefaultOpeningCashPiastres);
                 _maxDiscountWithoutApprovalBasisPoints = settings.Value.MaxDiscountWithoutApprovalBasisPoints;
                 OnPropertyChanged(nameof(DiscountNeedsApproval));
                 // Offered, not imposed: the cashier can type over it before opening the shift.

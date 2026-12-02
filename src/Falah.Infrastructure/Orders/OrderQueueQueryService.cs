@@ -104,7 +104,13 @@ public sealed class OrderQueueQueryService
                 delivery.DriverId is { } id ? drivers.GetValueOrDefault(id) ?? delivery.DriverNameAtHandover : null)
                 with { IsAmended = amended.Contains(order.Id) });
         }
-        foreach (var pickup in pickups) queue.Add(ForPickup(pickup, printed.Contains(pickup.Id)));
+        var pickupIds = pickups.Select(o => o.Id).ToList();
+        var amendedPickups = pickupIds.Count == 0 ? new HashSet<string>()
+            : (await _db.AuditEvents.AsNoTracking().Where(a => pickupIds.Contains(a.ReferenceId!)
+                    && a.Id.StartsWith("audit-amend-"))
+                .Select(a => a.ReferenceId!).Distinct().ToListAsync(ct)).ToHashSet();
+        foreach (var pickup in pickups)
+            queue.Add(ForPickup(pickup, printed.Contains(pickup.Id)) with { IsAmended = amendedPickups.Contains(pickup.Id) });
 
         return queue.OrderBy(q => q.CreatedAtUtc).ToList();
     }
@@ -155,7 +161,8 @@ public sealed class OrderQueueQueryService
             order.CreatedAtUtc, order.RequestedPickupAtUtc, null, order.ElectronicPaymentStatus, order.AwaitingCollection,
             printMissing ? "print_kitchen" : null, printMissing ? "اطبع ورقة المطبخ" : null,
             // The same conditions AmendDeliveryOrderHandler checks; the server decides again when it is pressed.
-            CanEdit: atRestaurant && payment == "cash_on_delivery" && order.CompAmountPiastres == 0 && order.RefundAmountPiastres == 0);
+            CanEdit: atRestaurant && payment == "cash_on_delivery" && order.CompAmountPiastres == 0 && order.RefundAmountPiastres == 0,
+            DeliveryServiceName: order.DeliveryServiceName);
     }
 
     internal static QueueOrderDto ForPickup(OrderEntity order, bool kitchenPrinted)
@@ -178,6 +185,8 @@ public sealed class OrderQueueQueryService
             CancelNeedsAdmin: kitchenPrinted, KitchenPrinted: kitchenPrinted,
             null, null, null, null, 0, false, attention,
             order.CreatedAtUtc, order.RequestedPickupAtUtc, order.HandedOverAtUtc, order.ElectronicPaymentStatus, order.AwaitingCollection,
-            printMissing ? "print_kitchen" : null, printMissing ? "اطبع ورقة المطبخ" : null);
+            printMissing ? "print_kitchen" : null, printMissing ? "اطبع ورقة المطبخ" : null,
+            CanEdit: open && order.Status != "cancelled" && (payment == "pay_at_counter" || order.IsPaid)
+                && order.ElectronicPaymentStatus != "pending" && order.CompAmountPiastres == 0 && order.RefundAmountPiastres == 0);
     }
 }

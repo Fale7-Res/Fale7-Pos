@@ -44,9 +44,10 @@ public static class PrintRules
         var stationName = route == PrintRoute.Charcoal ? "الفحم" : "الجريل";
 
         var lines = TicketLayout.PrepHeader(restaurantName, stationName, orderNumber).ToList();
+        if (OrderTypeIcon(orderType) is { } icon) lines.Add(icon);
         // Type and time share one line (paper redesign 2026-11-17), in body size (owner, 2026-11-28: the room goes
         // to the items).
-        lines.Add(TicketLayout.SlipLine(DescribeOrderType(orderType), FormatCairo(createdAtUtc), bold: true, size: TicketTextSize.Normal));
+        lines.Add(TicketLayout.SlipLine(DescribePreparationOrderType(orderType), FormatCairo(createdAtUtc), bold: true, size: TicketTextSize.Normal));
 
         // The one thing a prep station needs that the order type alone does not tell it: an order
         // booked for later must not be cooked now. Bold because it changes what the station does.
@@ -104,16 +105,17 @@ public static class PrintRules
             lines.Add(TicketLayout.SectionBand("لا يُحضَّر قبل تأكيد التحويل"));
             lines.Add(new TicketText("غير مدفوع - في انتظار تأكيد التحويل", Bold: true, Align: TicketAlign.Center));
         }
+        if (OrderTypeIcon(header.OrderType) is { } icon) lines.Add(icon);
         // In body size (owner, 2026-11-28: the room goes to the items).
-        lines.Add(TicketLayout.SlipLine(DescribeOrderType(header.OrderType), FormatCairo(header.CreatedAtUtc), bold: true, size: TicketTextSize.Normal));
+        lines.Add(TicketLayout.SlipLine(DescribePreparationOrderType(header.OrderType), FormatCairo(header.CreatedAtUtc), bold: true, size: TicketTextSize.Normal));
         if (DescribeRequestedPickup(header.RequestedPickupAtUtc) is { } wanted)
             lines.Add(new TicketText(wanted, Bold: true));
         if (!string.IsNullOrWhiteSpace(header.CustomerName)) lines.Add(TicketLayout.Field("العميل", header.CustomerName!));
+        // Owner, 2026-12-02: the customer's phone, as on the driver's paper (isolated left-to-right).
+        if (!string.IsNullOrWhiteSpace(header.CustomerPhone)) lines.Add(TicketLayout.Field("الهاتف", TicketFormat.Code(header.CustomerPhone!)));
         if (header.OrderType == OrderType.Delivery)
         {
-            if (!string.IsNullOrWhiteSpace(header.DeliveryServiceName)) lines.Add(new TicketText($"خدمة التوصيل: {header.DeliveryServiceName!.Trim()}", Bold: true));
-            if (!string.IsNullOrWhiteSpace(header.DeliveryArea)) lines.Add(TicketLayout.Field("المنطقة", header.DeliveryArea!));
-            if (!string.IsNullOrWhiteSpace(header.DeliveryAddress)) lines.Add(TicketLayout.Field("العنوان", header.DeliveryAddress!));
+            if (DeliveryAddressLine(header) is { Length: > 0 } address) lines.Add(TicketLayout.Field("العنوان", address));
         }
         lines.Add(TicketLayout.SectionBand("الأصناف"));
         lines.Add(TicketLayout.ItemTableHeader(withPrice: false));
@@ -144,9 +146,7 @@ public static class PrintRules
         lines.Add(TicketLayout.SlipLine("وقت الإسناد", FormatCairo(assignedAtUtc)));
         if (!string.IsNullOrWhiteSpace(header.CustomerName)) lines.Add(TicketLayout.Field("العميل", header.CustomerName!));
         if (!string.IsNullOrWhiteSpace(delivery.CustomerPhone)) lines.Add(TicketLayout.Field("الهاتف", TicketFormat.Code(delivery.CustomerPhone!)));
-        if (!string.IsNullOrWhiteSpace(header.DeliveryServiceName)) lines.Add(new TicketText($"خدمة التوصيل: {header.DeliveryServiceName!.Trim()}", Bold: true));
-        if (!string.IsNullOrWhiteSpace(header.DeliveryArea)) lines.Add(TicketLayout.Field("المنطقة", header.DeliveryArea!));
-        if (!string.IsNullOrWhiteSpace(header.DeliveryAddress)) lines.Add(TicketLayout.Field("العنوان", header.DeliveryAddress!));
+        if (DeliveryAddressLine(header) is { Length: > 0 } address) lines.Add(TicketLayout.Field("العنوان", address));
 
         // Owner, 2026-11-25: an item's note is for the kitchen and prints on the prep paper only.
         lines.AddRange(ComposeCustomerItems(items, withItemNotes: false));
@@ -192,8 +192,7 @@ public static class PrintRules
             if (!string.IsNullOrWhiteSpace(header.CustomerName)) yield return TicketLayout.Field("العميل", header.CustomerName!);
             if (header.OrderType == OrderType.Delivery)
             {
-                if (!string.IsNullOrWhiteSpace(header.DeliveryArea)) yield return TicketLayout.Field("المنطقة", header.DeliveryArea!);
-                if (!string.IsNullOrWhiteSpace(header.DeliveryAddress)) yield return TicketLayout.Field("العنوان", header.DeliveryAddress!);
+                if (DeliveryAddressLine(header) is { Length: > 0 } address) yield return TicketLayout.Field("العنوان", address);
             }
         }
 
@@ -274,68 +273,6 @@ public static class PrintRules
     }
 
 
-    /// <summary>The delivery ORDER ticket - printed once when a delivery order is created at
-    /// checkout, before any driver exists. Distinct from the driver dispatch ticket (printed later,
-    /// at assignment, naming a driver) and from the customer-facing ticket. Carries the full order
-    /// so the dispatch desk can work it end to end: who it is for, where it goes, what is in it,
-    /// and exactly what will have to be collected - or that there is nothing to collect.</summary>
-    public static ComposedTicket ComposeDeliveryOrderTicket(
-        ReceiptHeader header, IReadOnlyList<TicketItem> items, ReceiptTotals totals, DeliveryOrderTicketInfo delivery)
-    {
-        var lines = TicketLayout.InternalHeader(header.RestaurantName, "أوردر دليفري", header.OrderNumber).ToList();
-        lines.Add(TicketLayout.Field("وقت الطلب", FormatCairo(header.CreatedAtUtc)));
-
-        if (!string.IsNullOrWhiteSpace(header.CustomerName)) lines.Add(new TicketText($"العميل: {header.CustomerName}", Bold: true));
-        if (!string.IsNullOrWhiteSpace(delivery.CustomerPhone)) lines.Add(new TicketText($"الهاتف: {delivery.CustomerPhone}", Bold: true));
-        if (!string.IsNullOrWhiteSpace(header.DeliveryServiceName)) lines.Add(new TicketText($"خدمة التوصيل: {header.DeliveryServiceName!.Trim()}", Bold: true));
-        if (!string.IsNullOrWhiteSpace(header.DeliveryArea)) lines.Add(TicketLayout.Field("المنطقة", header.DeliveryArea!));
-        if (!string.IsNullOrWhiteSpace(header.DeliveryAddress)) lines.Add(TicketLayout.Field("العنوان", header.DeliveryAddress!));
-
-        lines.AddRange(ComposeItemTable(items, withPrice: true));
-        lines.AddRange(ComposeTotals(totals));
-        lines.AddRange(ComposeCollectionInstruction(delivery.IsCashOnDelivery, header.ElectronicPaymentPending, delivery.AmountToCollect));
-
-        if (!string.IsNullOrWhiteSpace(delivery.DeliveryNotes))
-        {
-            lines.Add(TicketLayout.Rule());
-            lines.Add(new TicketText("ملاحظات التوصيل:", Bold: true));
-            lines.Add(new TicketText(delivery.DeliveryNotes!));
-        }
-
-        lines.AddRange(TicketLayout.Footer("بون تشغيل - ليس إيصال العميل"));
-        return new ComposedTicket(PrintRoute.DeliveryOrder, header.OrderId, header.OrderNumber, lines);
-    }
-
-
-    private static IEnumerable<TicketElement> ComposeItemTable(IReadOnlyList<TicketItem> items, bool withPrice)
-    {
-        yield return TicketLayout.SectionBand("الأصناف");
-        yield return TicketLayout.ItemTableHeader(withPrice);
-        foreach (var item in items)
-        {
-            yield return TicketLayout.ItemRow(item, withPrice);
-            // Printed from the order's own frozen snapshot, so a ticket reprinted after an offer is
-            // edited or disabled still shows the offer that was actually applied at sale time.
-            foreach (var annotation in TicketLayout.ItemAnnotations(item, withPriceRule: withPrice)) yield return annotation;
-        }
-    }
-
-    private static IEnumerable<TicketElement> ComposeTotals(ReceiptTotals totals)
-    {
-        yield return TicketLayout.SectionBand("الحساب");
-        yield return TicketLayout.MoneyLine("المجموع الفرعي", TicketFormat.Amount(totals.Subtotal));
-        if (totals.Discount.IsPositive) yield return TicketLayout.MoneyLine("الخصم", "-" + TicketFormat.Amount(totals.Discount));
-        if (totals.CompAmount.IsPositive) yield return TicketLayout.MoneyLine("ضيافة", "-" + TicketFormat.Amount(totals.CompAmount));
-        if (totals.TaxAmount.IsPositive) yield return TicketLayout.MoneyLine(totals.TaxRuleName ?? "الضريبة", TicketFormat.Amount(totals.TaxAmount));
-        if (totals.DeliveryFee.IsPositive) yield return TicketLayout.MoneyLine("خدمة التوصيل", "+" + TicketFormat.Amount(totals.DeliveryFee));
-        yield return TicketLayout.Rule();
-        yield return TicketLayout.MoneyLine("الإجمالي", TicketFormat.Amount(totals.Total), bold: true, size: TicketTextSize.Large);
-        yield return TicketLayout.Rule();
-        yield return TicketLayout.Field("طريقة الدفع", DescribePaymentMethod(totals.PaymentMethod));
-        // The amount actually tendered is its own line, distinct from the change line below it.
-        if (totals.AmountPaid.IsPositive) yield return TicketLayout.MoneyLine("المدفوع", TicketFormat.Amount(totals.AmountPaid));
-        if (totals.ChangeDue.IsPositive) yield return TicketLayout.MoneyLine("الباقي", TicketFormat.Amount(totals.ChangeDue));
-    }
 
     /// <summary>The one instruction the dispatch desk and the driver both act on, shaped identically
     /// on both delivery tickets. Said explicitly either way - "nothing to collect" is an instruction
@@ -394,6 +331,39 @@ public static class PrintRules
         _ => orderType.ToString(),
     };
 
+    private static string DescribePreparationOrderType(OrderType orderType) => orderType switch
+    {
+        OrderType.Pickup => "\u0627\u0633\u062a\u0644\u0627\u0645 \u0645\u0646 \u0627\u0644\u0645\u0637\u0639\u0645",
+        OrderType.Delivery => "\u062f\u0644\u064a\u0641\u0631\u064a",
+        _ => DescribeOrderType(orderType),
+    };
+
+    private static TicketElement? OrderTypeIcon(OrderType orderType) => orderType switch
+    {
+        OrderType.Delivery => new TicketOrderIcon(TicketOrderIconKind.Delivery),
+        OrderType.Pickup => new TicketOrderIcon(TicketOrderIconKind.Pickup),
+        _ => null,
+    };
+
+    /// <summary>Owner, 2026-12-02: the address is ONE line on every paper - the delivery service first, then the area and the rest
+    /// («خدمة المطعم - المعادي، 15 شارع 9، عمارة 4»), never «خدمة التوصيل» / «المنطقة» / «العنوان» on three.</summary>
+    internal static string DeliveryAddressLine(ReceiptHeader header)
+    {
+        var place = CombineDeliveryAddress(header.DeliveryArea, header.DeliveryAddress);
+        var service = header.DeliveryServiceName?.Trim();
+        return string.IsNullOrEmpty(service) ? place : string.IsNullOrEmpty(place) ? service : $"{service} - {place}";
+    }
+
+    private static string CombineDeliveryAddress(string? area, string? address)
+    {
+        var normalizedArea = area?.Trim();
+        var normalizedAddress = address?.Trim();
+        if (string.IsNullOrEmpty(normalizedArea)) return normalizedAddress ?? "";
+        if (string.IsNullOrEmpty(normalizedAddress)) return normalizedArea;
+        if (normalizedAddress.Contains(normalizedArea, StringComparison.OrdinalIgnoreCase)) return normalizedAddress;
+        return $"{normalizedArea}\u060c {normalizedAddress}";
+    }
+
     private static string DescribePaymentMethod(Financial.PaymentMethod method) => method switch
     {
         Financial.PaymentMethod.Cash => "نقدي",
@@ -434,36 +404,115 @@ public static class PrintRules
     }
 
     /// <summary>
-    /// Owner, restaurant trial 2026-11-27: a delivery order edited before it left prints again under the same number,
-    /// opened by «#n — معدّل» and the lines that changed (زيادة / إلغاء), then the order as it now stands - so the
-    /// kitchen makes the difference, not a second order. Every physical piece gets the banner, like a reprint's.
+    /// Owner, restaurant trial 2026-11-27: a delivery order edited before it left prints again under the same number, and
+    /// the kitchen makes the difference, not a second order. Every physical piece is marked, like a reprint's.
+    ///
+    /// Owner, 2026-12-02 («الإضافات وسط الأصناف مش فوق ولا تحت»): the paper is the order as it now stands, and an item that was
+    /// added or whose quantity changed stays IN ITS OWN ROW, where the order lists it, with a bold line under it inside the grid -
+    /// «زيادة +1», «نقص -1» - not in a separate block of rows at the end. Only what is no longer in the order has no row of its own: it follows the
+    /// last item as «إلغاء: …». A change whose item is not on the paper (it should not happen) is listed the same way.
     /// </summary>
     public static ComposedTicket MarkAsAmended(ComposedTicket ticket, IReadOnlyList<Falah.Domain.Orders.AmendmentChange> changes)
     {
-        var banner = AmendedBanner(ticket.OrderNumber, changes).ToList();
         var lines = new List<TicketElement>();
-        var startOfPiece = true;
+        var piece = new List<TicketElement>();
         foreach (var element in ticket.Lines)
         {
-            if (startOfPiece) { lines.AddRange(banner); startOfPiece = false; }
-            lines.Add(element);
-            if (element is TicketCut) startOfPiece = true;
+            if (element is TicketCut)
+            {
+                lines.AddRange(MarkPiece(piece, changes));
+                lines.Add(element);
+                piece.Clear();
+                continue;
+            }
+            piece.Add(element);
         }
-        if (lines.Count == 0) lines.AddRange(banner);
+        lines.AddRange(MarkPiece(piece, changes));
         return ticket with { Lines = lines };
     }
 
-    private static IEnumerable<TicketElement> AmendedBanner(string orderNumber, IReadOnlyList<Falah.Domain.Orders.AmendmentChange> changes)
+    private static List<TicketElement> MarkPiece(List<TicketElement> piece, IReadOnlyList<Falah.Domain.Orders.AmendmentChange> changes)
     {
-        yield return TicketLayout.CenteredLine($"{orderNumber} — معدّل", bold: true, size: TicketTextSize.Title);
+        var marks = new Dictionary<int, string>();
+        var unplaced = new List<Falah.Domain.Orders.AmendmentChange>();
         foreach (var change in changes.OrderByDescending(c => c.QuantityDelta > 0))
         {
-            var what = change.VariantName is { Length: > 0 } v ? $"{change.ProductName} - {v}" : change.ProductName;
-            var note = change.Notes is { Length: > 0 } n ? $" ({n})" : "";
-            yield return new TicketText($"{(change.QuantityDelta > 0 ? "زيادة" : "إلغاء")}: {Math.Abs(change.QuantityDelta)} × {what}{note}",
-                Bold: true, Align: TicketAlign.Start, Size: TicketTextSize.Large);
+            var index = FindItemRow(piece, change, marks.Keys);
+            if (index < 0) { unplaced.Add(change); continue; }
+            marks[index] = change.QuantityDelta > 0 ? $"زيادة +{change.QuantityDelta}" : $"نقص -{Math.Abs(change.QuantityDelta)}";
         }
-        yield return TicketLayout.ThinRule();
+
+        // The item row itself stays as the order lists it (its quantity is the new total); a bold line joined under it, inside
+        // the grid, says what changed - like its notes, so a long name never has to wrap around a marker.
+        var marked = new List<TicketElement>(piece.Count + marks.Count);
+        for (var i = 0; i < piece.Count; i++)
+        {
+            if (!marks.TryGetValue(i, out var what)) { marked.Add(piece[i]); continue; }
+            var row = (TicketRow)piece[i];
+            var cells = row.Cells.ToList();
+            cells[1] = cells[1] with { Bold = true };
+            marked.Add(row with { Cells = cells });
+            marked.Add(new TicketRow(new[] { new TicketCell(what, 100, TicketAlign.Start, Bold: true) }, TicketTextSize.Large, Boxed: true, Continuation: true));
+        }
+        if (changes.Count == 0 || unplaced.Count > 0)
+            AppendAmendmentAtItemsEnd(marked, AmendedItemRows(changes.Count == 0 ? changes : unplaced).ToList());
+        return marked;
+    }
+
+    /// <summary>The item row an amendment change is about: the same product and size (and, when the change has notes, the same
+    /// notes under it), not yet marked. Item rows are the boxed rows with a quantity, an item and a size or price cell - a
+    /// customer paper's row may carry «name - size» in one cell.</summary>
+    private static int FindItemRow(List<TicketElement> piece, Falah.Domain.Orders.AmendmentChange change, IEnumerable<int> taken)
+    {
+        var variant = string.IsNullOrWhiteSpace(change.VariantName) ? null : change.VariantName!.Trim();
+        var combined = variant is null ? change.ProductName : $"{change.ProductName} - {variant}";
+        var wantedNotes = string.IsNullOrWhiteSpace(change.Notes) ? null : change.Notes!.Trim();
+        for (var i = 0; i < piece.Count; i++)
+        {
+            if (taken.Contains(i) || piece[i] is not TicketRow { Boxed: true, Continuation: false, Inverted: false } row || row.Cells.Count < 3) continue;
+            var item = row.Cells[1].Text;
+            var sameItem = item == combined
+                || (item == change.ProductName && row.Cells[2].Text == (variant ?? TicketLayout.NoValue));
+            if (!sameItem) continue;
+            // The notes sit in the rows right under the item row, before the next item.
+            string? notes = null;
+            for (var j = i + 1; j < piece.Count && piece[j] is TicketRow { Continuation: true } note; j++)
+                if (note.Cells.Count > 0 && note.Cells[0].Text.StartsWith("ملاحظات:", StringComparison.Ordinal))
+                    notes = note.Cells[0].Text["ملاحظات:".Length..].Trim();
+            if (notes == wantedNotes) return i;
+        }
+        return -1;
+    }
+
+    private static void AppendAmendmentAtItemsEnd(List<TicketElement> piece, IReadOnlyList<TicketElement> amendmentRows)
+    {
+        // Keep what has no row of its own inside the existing item grid, after its last row (an item or the note under it), wherever
+        // the grid sits on the paper. There is no separate amendment title or banner.
+        var lastGridRow = piece.FindLastIndex(element => element is TicketRow { Boxed: true, Inverted: false });
+        if (lastGridRow >= 0) { piece.InsertRange(lastGridRow + 1, amendmentRows); return; }
+        var footerIndex = piece.FindLastIndex(element => element is TicketText { Align: TicketAlign.Center });
+        if (footerIndex >= 0 && footerIndex >= piece.Count - 2) piece.InsertRange(footerIndex, amendmentRows);
+        else piece.AddRange(amendmentRows);
+    }
+
+    private static IEnumerable<TicketElement> AmendedItemRows(IReadOnlyList<Falah.Domain.Orders.AmendmentChange> changes)
+    {
+        if (changes.Count == 0)
+        {
+            yield return new TicketRow(new[]
+            {
+                new TicketCell("—", 16, TicketAlign.Center),
+                new TicketCell("سبق تعديل الأوردر", 58, Bold: true),
+                new TicketCell("—", 26),
+            }, TicketTextSize.Large, Boxed: true);
+            yield break;
+        }
+        foreach (var change in changes.OrderByDescending(c => c.QuantityDelta > 0))
+        {
+            yield return TicketLayout.AmendmentItemRow(change);
+            if (!string.IsNullOrWhiteSpace(change.Notes))
+                yield return TicketLayout.GridNote($"ملاحظة التعديل: {change.Notes.Trim()}", size: TicketTextSize.Large);
+        }
     }
 
     private static IEnumerable<TicketElement> ReprintBanner(DateTimeOffset reprintedAtUtc, string byUserName)
@@ -476,24 +525,6 @@ public static class PrintRules
     }
 
     // ---- Shift and expense slips -----------------------------------------------------------
-
-    /// <summary>The slip a cashier keeps when a shift is opened: who, when, and the float they were
-    /// handed. Compact on purpose - it is a receipt for cash, not a report.</summary>
-    public static ComposedTicket ComposeShiftOpenTicket(ShiftSlipIdentity shift, Money openingCash)
-    {
-        var lines = new List<TicketElement>();
-        lines.AddRange(SlipHeading(shift.RestaurantName, shift.SubName, "افتتاح وردية"));
-        lines.Add(TicketLayout.SlipLine("الكاشير", shift.CashierName));
-        lines.Add(TicketLayout.SlipLine("الوردية", shift.ShiftName));
-        lines.Add(TicketLayout.SlipLine("رقم الوردية", shift.ShiftReference));
-        lines.Add(TicketLayout.SlipLine("التاريخ", FormatCairoDate(shift.OpenedAtUtc)));
-        lines.Add(TicketLayout.SlipLine("وقت الافتتاح", FormatCairoTime(shift.OpenedAtUtc)));
-        lines.Add(TicketLayout.ThinRule());
-        lines.Add(TicketLayout.MoneyLine("رصيد افتتاحي", TicketFormat.Amount(openingCash), bold: true, size: TicketTextSize.Title));
-        lines.Add(TicketLayout.Space());
-        lines.Add(TicketLayout.CenteredLine("توقيع الكاشير: ..............................", size: TicketTextSize.Normal));
-        return new ComposedTicket(PrintRoute.Receipt, shift.ShiftReference, ShiftOpenLabel, lines);
-    }
 
     /// <summary>
     /// The handover slip: every figure that produced the expected cash, then the count and the
@@ -519,8 +550,8 @@ public static class PrintRules
             lines.Add(TicketLayout.SlipLine("تاريخ الإغلاق", FormatCairoDate(closedAtUtc)));
 
         lines.Add(TicketLayout.ThinRule());
-        lines.Add(TicketLayout.MoneyLine("رصيد الافتتاح", TicketFormat.Amount(cash.OpeningCash), size: TicketTextSize.Large));
-        lines.Add(TicketLayout.MoneyLine("مبيعات الكاش", TicketFormat.Amount(cash.CashSales), size: TicketTextSize.Large));
+        lines.Add(TicketLayout.MoneyLine("الفكة المستلمة (عهدة - خارج الإيراد)", TicketFormat.Amount(cash.OpeningCash), size: TicketTextSize.Large));
+        lines.Add(TicketLayout.MoneyLine("نقد مبيعات الوردية للدرج", TicketFormat.Amount(cash.CashSales), size: TicketTextSize.Large));
         if (cash.CashIn.IsPositive) lines.Add(TicketLayout.MoneyLine("إيداعات / إضافات", TicketFormat.Amount(cash.CashIn), size: TicketTextSize.Large));
         if (cash.Expenses.IsPositive) lines.Add(TicketLayout.MoneyLine("المصاريف", TicketFormat.Amount(cash.Expenses), size: TicketTextSize.Large));
         if (cash.Refunds.IsPositive) lines.Add(TicketLayout.MoneyLine("المرتجعات", TicketFormat.Amount(cash.Refunds), size: TicketTextSize.Large));
@@ -590,7 +621,7 @@ public static class PrintRules
 
         var sales = s.Sales;
         lines.Add(TicketLayout.ThinRule());
-        lines.Add(TicketLayout.SectionBand("المبيعات"));
+        lines.Add(TicketLayout.SectionBand("ملخص المبيعات"));
         lines.Add(TicketLayout.MoneyLine("عدد الطلبات", sales.OrderCount.ToString(System.Globalization.CultureInfo.InvariantCulture), size: TicketTextSize.Large));
         if (sales.CancelledOrderCount > 0)
             lines.Add(TicketLayout.MoneyLine("طلبات ملغاة (خارج المبيعات)", sales.CancelledOrderCount.ToString(System.Globalization.CultureInfo.InvariantCulture), size: TicketTextSize.Large));
@@ -603,7 +634,7 @@ public static class PrintRules
         lines.Add(TicketLayout.MoneyLine("صافي المبيعات", Egp(sales.NetSalesPiastres), bold: true, size: TicketTextSize.Large));
 
         lines.Add(TicketLayout.ThinRule());
-        lines.Add(TicketLayout.SectionBand("طرق الدفع"));
+        lines.Add(TicketLayout.SectionBand("طرق الدفع والتحصيل"));
         lines.Add(TicketLayout.MoneyLine("نقدًا", Egp(sales.CashPiastres), size: TicketTextSize.Large));
         lines.Add(TicketLayout.MoneyLine("بطاقة", Egp(sales.CardPiastres), size: TicketTextSize.Large));
         lines.Add(TicketLayout.MoneyLine("إنستاباي (مؤكد)", Egp(sales.InstaPayPiastres), size: TicketTextSize.Large));
@@ -630,26 +661,27 @@ public static class PrintRules
         }
 
         var cash = s.Cash;
+        // The manager takes the whole drawer and issues a fresh float to the next cashier. The
+        // incoming float is therefore removed from both the expected and counted amounts shown here.
+        var expectedForHandover = cash.ExpectedPiastres - cash.OpeningPiastres;
+        var countedForHandover = cash.CountedPiastres - cash.OpeningPiastres;
+        var handedOverForHandover = Math.Max(0, cash.HandedOverPiastres - cash.OpeningPiastres);
+        var shiftRevenue = cash.CashSalesPiastres + cash.DriverCashPiastres + cash.CashInPiastres;
+
         lines.Add(TicketLayout.ThinRule());
-        lines.Add(TicketLayout.SectionBand("نقدية الدرج"));
-        if (cash.InheritedFloatPiastres is { } inherited)
-        {
-            lines.Add(TicketLayout.MoneyLine("عهدة متروكة من الوردية السابقة", Egp(inherited), size: TicketTextSize.Large));
-            if (inherited != cash.OpeningPiastres)
-                lines.Add(TicketLayout.MoneyLine(cash.OpeningPiastres < inherited ? "عجز عند الاستلام (مسجل منفصلًا)" : "زيادة عند الاستلام (مسجلة منفصلًا)",
-                    Egp(Math.Abs(cash.OpeningPiastres - inherited)), size: TicketTextSize.Large));
-        }
-        lines.Add(TicketLayout.MoneyLine("رصيد الافتتاح", Egp(cash.OpeningPiastres), size: TicketTextSize.Large));
-        lines.Add(TicketLayout.MoneyLine("مبيعات الكاش", Egp(cash.CashSalesPiastres), size: TicketTextSize.Large));
-        if (cash.CashInPiastres > 0) lines.Add(TicketLayout.MoneyLine("إيداعات / إضافات من الخزنة", Egp(cash.CashInPiastres), size: TicketTextSize.Large));
-        if (cash.DriverCashPiastres > 0) lines.Add(TicketLayout.MoneyLine("توريدات السائقين", Egp(cash.DriverCashPiastres), size: TicketTextSize.Large));
+        lines.Add(TicketLayout.SectionBand("حساب الإيراد والتسليم"));
+        lines.Add(TicketLayout.MoneyLine("نقد مبيعات دخل الدرج", Egp(cash.CashSalesPiastres), size: TicketTextSize.Large));
+        lines.Add(TicketLayout.MoneyLine("تسويات السائقين المستلمة في الوردية", Egp(cash.DriverCashPiastres), size: TicketTextSize.Large));
+        if (cash.CashInPiastres > 0)
+            lines.Add(TicketLayout.MoneyLine("إضافات نقدية أخرى", Egp(cash.CashInPiastres), size: TicketTextSize.Large));
+        lines.Add(TicketLayout.MoneyLine("الإيراد", Egp(shiftRevenue), bold: true, size: TicketTextSize.Title));
+        lines.Add(TicketLayout.MoneyLine("\u0627\u0644\u0645\u0635\u0631\u0648\u0641", Egp(cash.DrawerExpensesPiastres), size: TicketTextSize.Large));
         if (cash.DriverPayoutsPiastres > 0) lines.Add(TicketLayout.MoneyLine("صرف أجر توصيل للسائقين", Egp(cash.DriverPayoutsPiastres), size: TicketTextSize.Large));
         if (cash.RefundsPiastres > 0) lines.Add(TicketLayout.MoneyLine("مرتجعات نقدية من الدرج", Egp(cash.RefundsPiastres), size: TicketTextSize.Large));
-        if (cash.DrawerExpensesPiastres > 0) lines.Add(TicketLayout.MoneyLine("مصروفات من الدرج", Egp(cash.DrawerExpensesPiastres), size: TicketTextSize.Large));
-        if (cash.WithdrawalsPiastres > 0) lines.Add(TicketLayout.MoneyLine("المسحوبات", Egp(cash.WithdrawalsPiastres), size: TicketTextSize.Large));
+        if (cash.WithdrawalsPiastres > 0) lines.Add(TicketLayout.MoneyLine("مسحوبات أخرى", Egp(cash.WithdrawalsPiastres), size: TicketTextSize.Large));
         if (cash.SafeDropsPiastres > 0) lines.Add(TicketLayout.MoneyLine("توريد للخزنة", Egp(cash.SafeDropsPiastres), size: TicketTextSize.Large));
-        lines.Add(TicketLayout.MoneyLine("النقدية المتوقعة", Egp(cash.ExpectedPiastres), bold: true, size: TicketTextSize.Title));
-        lines.Add(TicketLayout.MoneyLine("النقدية الفعلية", Egp(cash.CountedPiastres), bold: true, size: TicketTextSize.Large));
+        lines.Add(TicketLayout.MoneyLine("المطلوب تسليمه", Egp(expectedForHandover), bold: true, size: TicketTextSize.Title));
+        lines.Add(TicketLayout.MoneyLine("المعدود فعليًا", Egp(countedForHandover), bold: true, size: TicketTextSize.Large));
         lines.Add(TicketLayout.MoneyLine(DescribeDifference(Money.FromPiastres(cash.DifferencePiastres)), Egp(Math.Abs(cash.DifferencePiastres)),
             bold: true, size: TicketTextSize.Large));
         if (!string.IsNullOrWhiteSpace(s.DifferenceReason))
@@ -659,10 +691,8 @@ public static class PrintRules
 
         lines.Add(TicketLayout.ThinRule());
         lines.Add(TicketLayout.SectionBand("التسليم"));
-        lines.Add(TicketLayout.MoneyLine($"سُلِّم إلى {cash.HandoverDestinationName}", Egp(cash.HandedOverPiastres), bold: true, size: TicketTextSize.Large));
+        lines.Add(TicketLayout.MoneyLine($"المسلّم إلى {cash.HandoverDestinationName}", Egp(handedOverForHandover), bold: true, size: TicketTextSize.Large));
         if (!string.IsNullOrWhiteSpace(cash.HandoverReceiverName)) lines.Add(TicketLayout.SlipLine("المستلم", cash.HandoverReceiverName!));
-        if (cash.RetainedFloatPiastres > 0)
-            lines.Add(TicketLayout.MoneyLine("عهدة متروكة في الدرج للوردية التالية", Egp(cash.RetainedFloatPiastres), bold: true, size: TicketTextSize.Large));
 
         lines.Add(TicketLayout.ThinRule());
         lines.Add(TicketLayout.SectionBand("بنود مفتوحة عند التسليم"));
@@ -756,33 +786,9 @@ public static class PrintRules
         "Assigned" => "مُسند", "Settled" => "مُسوّى", "Cancelled" => "ملغى", "Ready" => "جاهز", _ => status,
     };
 
-    /// <summary>One expense as its own voucher: what was paid, for what, by whom, out of which
-    /// account. Printing it posts nothing - the expense was already recorded when it was entered.</summary>
-    public static ComposedTicket ComposeExpenseTicket(ExpenseSlipInfo expense)
-    {
-        var lines = new List<TicketElement>();
-        lines.AddRange(SlipHeading(expense.RestaurantName, expense.SubName, "مصروف"));
-        lines.Add(TicketLayout.MoneyLine("المبلغ", TicketFormat.Amount(expense.Amount), bold: true, size: TicketTextSize.Title));
-        lines.Add(TicketLayout.ThinRule());
-        lines.Add(TicketLayout.SlipLine("التاريخ", FormatCairoDate(expense.CreatedAtUtc)));
-        lines.Add(TicketLayout.SlipLine("الوقت", FormatCairoTime(expense.CreatedAtUtc)));
-        lines.Add(TicketLayout.SlipLine("التصنيف", expense.Category));
-        lines.Add(TicketLayout.SlipLine("طريقة الدفع", expense.PaymentMethodLabel));
-        lines.Add(TicketLayout.SlipLine("الموظف", expense.EmployeeName));
-        if (!string.IsNullOrWhiteSpace(expense.Description))
-            lines.Add(new TicketText($"الوصف: {expense.Description.Trim()}", Size: TicketTextSize.Large));
-        if (!string.IsNullOrWhiteSpace(expense.Notes))
-            lines.Add(new TicketText($"ملاحظات: {expense.Notes!.Trim()}", Size: TicketTextSize.Large));
-        lines.Add(TicketLayout.Space());
-        lines.Add(TicketLayout.SlipLine("توقيع المستلم", "..................."));
-        return new ComposedTicket(PrintRoute.Receipt, expense.Reference, ExpenseLabel, lines);
-    }
-
     /// <summary>What the Printing screen calls each slip - these stand where an order number stands
     /// on an order's ticket, so a queue of jobs reads as words rather than as ids.</summary>
-    public const string ShiftOpenLabel = "افتتاح وردية";
     public const string ShiftCloseLabel = "إغلاق وردية";
-    public const string ExpenseLabel = "مصروف";
 
     /// <summary>Every slip opens with the shared internal header (paper redesign 2026-11-17). The
     /// sub-name is the customer header's line; internal papers carry the name and their own title.</summary>

@@ -84,7 +84,7 @@
             <Border Background="{ThemeResource CardBackgroundBrush}" CornerRadius="20" Padding="24" Width="480"
                     HorizontalAlignment="Center" VerticalAlignment="Center">
                 <StackPanel Spacing="14">
-                    <controls:ModalHeaderView Title="ترحيل الطابور" CloseCommand="{Binding CloseQueueClearCommand}"/>
+                    <controls:ModalHeaderView Title="ترحيل قائمة الانتظار" CloseCommand="{Binding CloseQueueClearCommand}"/>
                     <TextBlock Text="اختار اللي عايز تشيله من الواجهة:" Style="{StaticResource SectionTitleText}"/>
                     <CheckBox Content="التوصيل" MinHeight="44" IsChecked="{Binding QueueClearDeliveries, Mode=TwoWay}"
                               AutomationProperties.AutomationId="QueueClear_Deliveries"/>

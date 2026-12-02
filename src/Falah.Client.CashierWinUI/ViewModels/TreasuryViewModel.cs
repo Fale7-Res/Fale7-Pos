@@ -21,9 +21,12 @@ public partial class TreasuryViewModel : ObservableObject
 {
     private readonly AppSession _session;
 
-    public TreasuryViewModel(AppSession session)
+    private readonly Func<string, string?, bool>? _navigate;
+
+    public TreasuryViewModel(AppSession session, Func<string, string?, bool>? navigate = null)
     {
         _session = session;
+        _navigate = navigate;
         // UI-0001: a movement whose outcome was never learned survives a crash or power cut. It comes
         // back as the open action, to be re-sent with its ORIGINAL request id (the server replays it),
         // never retyped as a new one that would record the money twice.
@@ -182,6 +185,19 @@ public partial class TreasuryViewModel : ObservableObject
 
     public string DriverCustodyNote =>
         Position is { UnsettledDriverCount: > 0 } p ? $"مع {p.UnsettledDriverCount} سائق" : "";
+
+    [ObservableProperty] private string? _jumpError;
+
+    /// <summary>Owner, 2026-12-02: «تحويلات لم تُؤكَّد» opens the till's pending transfers, «نقدية مع السائقين» the delivery board - the
+    /// money outside the accounts is something to resolve, not only to read.</summary>
+    [RelayCommand] private void OpenPendingTransfers() => Jump("cashier", BlockerRow.PendingTransfers);
+    [RelayCommand] private void OpenDriverCustody() => Jump("delivery", null);
+
+    private void Jump(string key, string? intent)
+    {
+        JumpError = null;
+        if (_navigate is null || !_navigate(key, intent)) JumpError = BlockerRow.CannotOpen;
+    }
 
     public string TotalInAccountsDisplay =>
         Position is { } p ? CashInput.Display(p.TotalInAccountsPiastres) + " ج" : "—";

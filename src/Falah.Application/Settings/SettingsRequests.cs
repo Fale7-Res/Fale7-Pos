@@ -18,7 +18,7 @@ public sealed record SettingsDto(
     /// <summary>What the open-shift dialog offers as the float, in piastres. Only a starting value:
     /// the cashier can change it, and what they enter is what the shift stores and reconciles
     /// against. Changing this never touches a shift that is already open or closed.</summary>
-    long DefaultOpeningCashPiastres = 100_000,
+    long DefaultOpeningCashPiastres = 0,
     /// <summary>Where the menu QR on the customer receipt points. Null means no menu link is
     /// configured, and the receipt then prints no QR at all - it never falls back to a guessed or
     /// placeholder address, because a QR that opens the wrong page is worse than none.</summary>

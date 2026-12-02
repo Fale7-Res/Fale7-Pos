@@ -14,7 +14,15 @@ public sealed record AmendDeliveryOrderRequest(
     string ActorUserId,
     string? ManagerApprovalId = null,
     string? ManagerApproverUserId = null,
-    string? CustomerPrintRoute = null);
+    string? CustomerPrintRoute = null,
+    DeliveryOrderAddressUpdate? Address = null,
+    string? DeliveryServiceId = null);
+
+/// <summary>Optional structured address change on the same eligible delivery edit. Null means
+/// leave the address as it is; null fields inside a supplied value clear that optional part.</summary>
+public sealed record DeliveryOrderAddressUpdate(
+    string? Area, string? Street, string? Building, string? Floor, string? Apartment, string? Landmark, string? Notes);
 
 public sealed record AmendDeliveryOrderResult(
-    string OrderId, string OrderNumber, long TotalPiastres, bool WasReplayed, bool PrintJobsQueued = true);
+    string OrderId, string OrderNumber, long TotalPiastres, bool WasReplayed, bool PrintJobsQueued = true,
+    bool AddressOnly = false, bool DeliveryServiceChanged = false);

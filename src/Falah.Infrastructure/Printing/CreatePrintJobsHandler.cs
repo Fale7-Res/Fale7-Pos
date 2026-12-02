@@ -40,7 +40,11 @@ public sealed class CreatePrintJobsHandler
         PrintRoute? customerRoute = null;
         if (!string.IsNullOrEmpty(request.CustomerRoute))
         {
-            if (!Enum.TryParse<PrintRoute>(request.CustomerRoute, out var parsed) || parsed is not (PrintRoute.Receipt or PrintRoute.CallCenter))
+            // Owner, 2026-12-02: the driver's paper (DriverDispatch) can be printed again, as a reprint only - the first one comes from
+            // assigning the driver.
+            if (!Enum.TryParse<PrintRoute>(request.CustomerRoute, out var parsed)
+                || parsed is not (PrintRoute.Receipt or PrintRoute.CallCenter or PrintRoute.DriverDispatch)
+                || (parsed == PrintRoute.DriverDispatch && !request.IsReprint))
                 throw new DomainException("مسار الطباعة المطلوب للعميل غير صالح.");
             customerRoute = parsed;
         }
@@ -54,6 +58,10 @@ public sealed class CreatePrintJobsHandler
             ?? throw new InvalidOperationException("المستخدم غير موجود.");
         if (request.IsReprint)
             await ReprintAuthorization.AuthorizeAsync(_db, _approvalRegistry, actorUser, request.ManagerApprovalId, request.ManagerApproverUserId, request.Reason, ct);
+
+        if (customerRoute == PrintRoute.DriverDispatch
+            && !await _db.Deliveries.AsNoTracking().AnyAsync(d => d.OrderId == order.Id && d.DriverId != null, ct))
+            throw new DomainException("الطلب ده مفيهوش سائق مسند. أسند سائق الأول وبعدين اطبع ورقته.");
 
         IReadOnlyCollection<PrintRoute> kitchenRoutes = request.IncludeKitchenRoutes
             ? PrintRules.DetermineKitchenRoutes(order.Items.Select(i => i.PreparationStation))

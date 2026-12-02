@@ -27,7 +27,8 @@ public sealed record QueueOrderDto(
     string? SecondaryAction = null, string? SecondaryActionLabel = null,
     /// <summary>Owner, 2026-11-27: a cash-on-delivery order still at the restaurant can be edited (same number);
     /// IsAmended once it was - the card says «معدّل».</summary>
-    bool CanEdit = false, bool IsAmended = false);
+    bool CanEdit = false, bool IsAmended = false,
+    string? DeliveryServiceName = null);
 
 /// <summary>Owner, 2026-11-25 («ترحيل»): clears the queue's screen for the next shift. Every order of the chosen kinds
 /// taken up to now whose cycle has finished leaves the queue; one still in progress stays until it finishes and then
@@ -37,6 +38,11 @@ public sealed record ClearOrderQueueRequest(string RequestId, bool Deliveries, b
 /// <param name="Removed">Finished orders that left the queue.</param>
 /// <param name="Kept">Orders still in progress, kept until they finish.</param>
 public sealed record ClearOrderQueueResult(int Removed, int Kept, bool WasReplayed);
+
+/// <summary>End-of-shift activity summary for the call-center operator who registered the orders.</summary>
+public sealed record CallCenterShiftSummaryDto(
+    string ShiftId, int OrderCount, int DeliveryOrderCount, int PickupOrderCount,
+    int CancelledOrderCount, long RegisteredOrderValuePiastres);
 
 /// <summary>Sends the kitchen papers of an order whose kitchen invoice never reached the printer (printing was off,
 /// failed, or is still waiting): the missing first papers are queued and a failed one is sent again. StationRoute is
