@@ -290,6 +290,10 @@
                                         <DatePicker Header="إلى" MinHeight="40" HorizontalAlignment="Stretch" Date="{Binding StatsToDate, Mode=TwoWay}"/>
                                     </StackPanel>
 
+                                    <TextBlock Text="{Binding StatsDatesText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap"
+                                               AutomationProperties.AutomationId="Stats_Dates"
+                                               Visibility="{Binding HasStatistics, Converter={StaticResource BoolToVisibleConverter}}"/>
+
                                     <ProgressRing IsActive="True" Width="24" Height="24" HorizontalAlignment="Center"
                                                   Visibility="{Binding IsLoadingStatistics, Converter={StaticResource BoolToVisibleConverter}}"/>
                                     <TextBlock Text="{Binding StatisticsError}" Foreground="{ThemeResource DangerBrush}" TextWrapping="Wrap"

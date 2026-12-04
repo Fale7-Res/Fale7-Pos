@@ -226,8 +226,10 @@ public sealed class CloseShiftHandler
 
             // The handover paper. Same transaction as the close, keyed on the shift, so it is
             // queued exactly once and only for a close that actually committed.
+            // Owner, 2026-12-02: the paper that goes with the money is the SHORT one. The full closing statement is not printed
+            // by the close; it comes out when someone asks for it (ReprintDocumentHandler), from the same frozen statement.
             _db.PrintJobs.Add(Falah.Infrastructure.Printing.DocumentPrintJobs.Build(
-                PrintDocumentKind.ShiftClose, entity.Id, PrintRules.ShiftCloseLabel, cashierUser.Name, now));
+                PrintDocumentKind.ShiftHandover, entity.Id, PrintRules.ShiftHandoverLabel, cashierUser.Name, now));
 
             await _db.SaveChangesAsync(ct);
             await transaction.CommitAsync(ct);

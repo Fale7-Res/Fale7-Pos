@@ -779,6 +779,94 @@ public class DeliveryVerticalSliceTests : IAsyncLifetime
         Assert.Null(stats.LastSettlementAtUtc);
     }
 
+    /// <summary>Restaurant, 2026-12-04: the night runs past midnight, and "today" counted from midnight - one driver
+    /// read zero after a full shift and another read more delivered than assigned. The figures follow the business day.</summary>
+    [Fact]
+    public async Task Driver_statistics_follow_the_business_day_across_midnight()
+    {
+        var shiftId = await OpenShiftAsync();
+        var driverId = await CreateDriverAsync("سائق نص الليل");
+        var orderIds = new List<string>();
+        var deliveryIds = new List<string>();
+        for (var i = 0; i < 3; i++)
+        {
+            var order = await CheckoutDeliveryOrderAsync(shiftId, 15000);
+            var deliveryId = await GetDeliveryIdForOrderAsync(order.OrderId);
+            await MarkReadyAsync(deliveryId);
+            (await AssignAsync(deliveryId, driverId)).EnsureSuccessStatusCode();
+            orderIds.Add(order.OrderId);
+            deliveryIds.Add(deliveryId);
+        }
+        await RecordResultAsync(deliveryIds[0], "Delivered");
+        await RecordResultAsync(deliveryIds[2], "Delivered");
+        (await RecordResultAsync(deliveryIds[1], "Delivered")).EnsureSuccessStatusCode();
+        (await SettleAsync(driverId, 45000)).EnsureSuccessStatusCode();
+
+        // The business day is yesterday's: orders 0 and 1 went out before midnight, order 1 arrived after it.
+        // Order 2 belongs to a day closed ten days earlier.
+        var today = Falah.Domain.Common.BusinessClock.Today();
+        var night = today.AddDays(-1);
+        var older = today.AddDays(-11);
+        var midnight = Falah.Domain.Common.BusinessClock.UtcRangeForBusinessDate(today).Start;
+        await _factory.QueryAsync(async db =>
+        {
+            Assert.StartsWith("FalahTest_", db.Database.GetDbConnection().Database);
+            var day = await db.BusinessDays.SingleAsync();
+            day.BusinessDate = night;
+            db.BusinessDays.Add(new Falah.Infrastructure.Persistence.Entities.BusinessDayEntity
+            {
+                Id = "day-older", BusinessDate = older, OpenedBy = day.OpenedBy, OpenedAtUtc = day.OpenedAtUtc.AddDays(-10),
+                Status = "Closed", OpenRequestId = "older-open",
+            });
+            (await db.Orders.SingleAsync(o => o.Id == orderIds[2])).BusinessDayId = "day-older";
+            var rows = await db.Deliveries.ToDictionaryAsync(d => d.Id);
+            rows[deliveryIds[0]].AssignedAtUtc = midnight.AddHours(-2);
+            rows[deliveryIds[0]].DeliveredAtUtc = midnight.AddHours(-1);
+            rows[deliveryIds[1]].AssignedAtUtc = midnight.AddHours(-1);
+            rows[deliveryIds[1]].DeliveredAtUtc = midnight.AddMinutes(30);
+            await db.SaveChangesAsync();
+            return true;
+        });
+
+        async Task<DriverStatisticsDto> Stats(string query) =>
+            (await _client.GetFromJsonAsync<DriverStatisticsDto>($"/api/delivery/drivers/{driverId}/statistics?{query}"))!;
+
+        var current = await Stats("period=day");
+        Assert.Equal(2, current.AssignedCount);
+        Assert.Equal(2, current.DeliveredCount);
+        Assert.Equal(30000, current.OrderValuePiastres);
+        Assert.Equal(30000, current.CashCollectedPiastres);
+        Assert.Equal(1, current.SettlementCount);
+        Assert.Equal(night, current.FromBusinessDate);
+        Assert.Equal(night, current.ToBusinessDate);
+
+        var week = await Stats("period=last7");
+        Assert.Equal(2, week.AssignedCount);
+        Assert.Equal(night.AddDays(-6), week.FromBusinessDate);
+        Assert.Equal(night, week.ToBusinessDate);
+
+        var month = await Stats("period=month");
+        Assert.Equal(new DateOnly(night.Year, night.Month, 1), month.FromBusinessDate);
+        Assert.Equal(night, month.ToBusinessDate);
+
+        var oldDay = await Stats($"period=custom&fromDate={older:yyyy-MM-dd}&toDate={older:yyyy-MM-dd}");
+        Assert.Equal(1, oldDay.AssignedCount);
+        Assert.Equal(1, oldDay.DeliveredCount);
+        Assert.Equal(15000, oldDay.OrderValuePiastres);
+        Assert.Equal(0, oldDay.SettlementCount);
+
+        // A closed day still reads as the current one until the next is opened.
+        await _factory.QueryAsync(async db =>
+        {
+            (await db.BusinessDays.SingleAsync(d => d.Id != "day-older")).Status = "Closed";
+            await db.SaveChangesAsync();
+            return true;
+        });
+        var closed = await Stats("period=day");
+        Assert.Equal(2, closed.AssignedCount);
+        Assert.Equal(night, closed.ToBusinessDate);
+    }
+
     // ---- Driver settlement ----
 
     [Fact]
@@ -929,7 +1017,7 @@ public class DeliveryVerticalSliceTests : IAsyncLifetime
         Assert.Equal("Open", custody.Status);
 
         var slip = await _factory.QueryAsync(db => db.PrintJobs.AsNoTracking()
-            .FirstAsync(j => j.OrderId == shiftId && j.DocumentKind == "ShiftClose"));
+            .FirstAsync(j => j.OrderId == shiftId && j.DocumentKind == "ShiftHandover"));
         var ticket = await (await _ticketClient.GetAsync($"/api/print-jobs/{slip.Id}/ticket"))
             .Content.ReadFromJsonAsync<Falah.Application.Printing.ComposedTicketDto>();
         Assert.Contains(ticket!.Lines.SelectMany(TicketDtoText.Of), t => t is not null && t.Contains("عهدة سائقين غير مسواة"));

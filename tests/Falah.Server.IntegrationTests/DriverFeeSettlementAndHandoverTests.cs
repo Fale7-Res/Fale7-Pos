@@ -340,6 +340,30 @@ public class DriverFeeSettlementAndHandoverTests : IAsyncLifetime
         Assert.Equal(0, settled.DifferencePiastres);
     }
 
+    /// <summary>Restaurant, 2026-12-04: a driver whose only unsettled orders failed shows nothing to collect, yet they
+    /// hold the day open until he is settled - with zero, which posts no money.</summary>
+    [Fact]
+    public async Task A_driver_with_only_failed_orders_holds_the_day_open_until_settled_with_zero()
+    {
+        var shift = await OpenShiftAsync(_cashierA, 50_000);
+        var driverId = await CreateDriverAsync();
+        var failed = await DeliveryOrderAsync(shift.ShiftId, _cashierA, 10_000, 3_000, "cash", "المنطقة-1");
+        await DispatchAsync(failed.DeliveryId, driverId);
+        await Ok(ResultAsync(failed.DeliveryId, "Failed", reason: "customer_unreachable", disposition: "not_prepared"));
+
+        var account = await AccountAsync(driverId);
+        Assert.Equal(0, account.NetDuePiastres);
+        Assert.Equal(1, account.CompletedUnsettledCount);
+        Assert.True(account.CanSettle);
+        Assert.Contains("UNFINISHED_DELIVERY", await BlockerCodesAsync());
+
+        var settled = await SettleOkAsync(Settle(driverId, _dispatcherId, 0));
+
+        Assert.Equal(1, settled.OrderCount);
+        Assert.Equal(0, settled.ActualPiastres);
+        Assert.DoesNotContain("UNFINISHED_DELIVERY", await BlockerCodesAsync());
+    }
+
     /// <summary>UI review 2026-11-24: a shift whose only delivery was delivered and its cash settled closed with
     /// "طلبات غير مدفوعة: 1" under the open items - a cash delivery keeps IsPaid false after its driver settles, and
     /// the line counted IsPaid alone. A settled cash delivery is collected (the rule OrderReadProjection already uses);
@@ -537,7 +561,7 @@ public class DriverFeeSettlementAndHandoverTests : IAsyncLifetime
         await CloseAsync(a.ShiftId, _cashierA, 145_000, retained: 100_000, receiverId: _managerId);
 
         // The printer failed after the close committed (as the print agent reports it).
-        var job = await _factory.QueryAsync(db => db.PrintJobs.SingleAsync(j => j.OrderId == a.ShiftId && j.OrderNumber == PrintRules.ShiftCloseLabel));
+        var job = await _factory.QueryAsync(db => db.PrintJobs.SingleAsync(j => j.OrderId == a.ShiftId && j.OrderNumber == PrintRules.ShiftHandoverLabel));
         await _factory.QueryAsync(async db =>
         {
             var j = await db.PrintJobs.SingleAsync(x => x.Id == job.Id);
@@ -553,8 +577,8 @@ public class DriverFeeSettlementAndHandoverTests : IAsyncLifetime
         await OpenShiftAsync(_cashierB, 100_000, "مسائية");
         var movementsBefore = await _factory.QueryAsync(db => db.TreasuryMovements.CountAsync());
         await Ok(_client.PostAsJsonAsync("/api/print-jobs/reprint-document",
-            new ReprintDocumentRequest($"rp-{Guid.NewGuid():N}", "ShiftClose", a.ShiftId, _managerId, "الطابعة كانت مفصولة")));
-        var reprint = await _factory.QueryAsync(db => db.PrintJobs.SingleAsync(j => j.OrderId == a.ShiftId && j.IsReprint));
+            new ReprintDocumentRequest($"rp-{Guid.NewGuid():N}", "ShiftHandover", a.ShiftId, _managerId, "الطابعة كانت مفصولة")));
+        var reprint = await _factory.QueryAsync(db => db.PrintJobs.SingleAsync(j => j.OrderId == a.ShiftId && j.IsReprint && j.OrderNumber == PrintRules.ShiftHandoverLabel));
         var reprinted = await TicketTextAsync(reprint.Id);
         Assert.Equal(original, reprinted.Skip(reprinted.Count - original.Count).ToList());
         Assert.Equal(movementsBefore, await _factory.QueryAsync(db => db.TreasuryMovements.CountAsync()));

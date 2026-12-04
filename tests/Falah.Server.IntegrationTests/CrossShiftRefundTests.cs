@@ -169,7 +169,7 @@ public class CrossShiftRefundTests : IAsyncLifetime
     private async Task<string> HandoverSlipTextAsync(string shiftId)
     {
         var ticket = await _ticketClient.GetFromJsonAsync<Falah.Application.Printing.ComposedTicketDto>(
-            $"/api/print-jobs/printjob-auto-ShiftClose-{shiftId}-Receipt/ticket");
+            $"/api/print-jobs/printjob-auto-ShiftHandover-{shiftId}-Receipt/ticket");
         return string.Join("\n", ticket!.Lines.SelectMany(TicketDtoText.Of));
     }
 }

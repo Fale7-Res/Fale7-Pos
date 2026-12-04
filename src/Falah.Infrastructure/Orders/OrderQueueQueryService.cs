@@ -19,6 +19,7 @@ using Microsoft.EntityFrameworkCore;
 ///   out        - Assigned / HandedToDriver / OutForDelivery                                    → record_result
 ///   delivered / failed / returned - outcome recorded; no step here (owner, 2026-11-25: the driver is settled from
 ///                his account, opened by his name)
+///                A cash one that failed or came back voids its order; it stays, with nothing to collect, until its driver is settled.
 ///   (Settled or Cancelled leave the queue.)
 /// PICKUP (order + its print jobs)
 ///   new / preparing - not handed over (new while its kitchen paper has not reached the printer, which adds print_kitchen
@@ -80,7 +81,12 @@ public sealed class OrderQueueQueryService
             .ToListAsync(ct);
 
         var deliveryOrders = deliveryOrderIds.Count == 0 ? new List<OrderEntity>()
-            : await _db.Orders.AsNoTracking().Where(o => deliveryOrderIds.Contains(o.Id) && o.Status != "cancelled").ToListAsync(ct);
+            : await _db.Orders.AsNoTracking().Where(o => deliveryOrderIds.Contains(o.Id)).ToListAsync(ct);
+        // A cancelled order that never left with a driver is nobody's work. One that did - a cash delivery that failed or came back
+        // voids its order - holds the business day open until the driver is settled (BusinessDayCloseEvaluator, the same rule), so it
+        // stays here: dropped from the queue it was on no screen at all (restaurant, 2026-12-04).
+        var withDriver = deliveries.Where(d => d.DriverId != null).Select(d => d.OrderId).ToHashSet();
+        deliveryOrders = deliveryOrders.Where(o => o.Status != "cancelled" || withDriver.Contains(o.Id)).ToList();
         var allOrderIds = deliveryOrders.Select(o => o.Id).Concat(pickups.Select(p => p.Id)).ToList();
         var printed = allOrderIds.Count == 0 ? new HashSet<string>()
             : (await _db.PrintJobs.AsNoTracking()
@@ -99,7 +105,7 @@ public sealed class OrderQueueQueryService
                 .Select(e => e.OrderId).Distinct().ToListAsync(ct)).ToHashSet();
         foreach (var delivery in deliveries)
         {
-            if (!ordersById.TryGetValue(delivery.OrderId, out var order)) continue;   // a cancelled order's leftover row
+            if (!ordersById.TryGetValue(delivery.OrderId, out var order)) continue;   // cancelled before it left: leftover row
             queue.Add(ForDelivery(order, delivery, printed.Contains(order.Id),
                 delivery.DriverId is { } id ? drivers.GetValueOrDefault(id) ?? delivery.DriverNameAtHandover : null)
                 with { IsAmended = amended.Contains(order.Id) });
@@ -124,7 +130,8 @@ public sealed class OrderQueueQueryService
     internal static QueueOrderDto ForDelivery(OrderEntity order, DeliveryEntity delivery, bool kitchenPrinted, string? driverName)
     {
         var status = Enum.Parse<DeliveryStatus>(delivery.Status);
-        var payment = PaymentStateOf(order);
+        var voided = order.Status == "cancelled";
+        var payment = voided ? "nothing_to_collect" : PaymentStateOf(order);
         var pending = payment == "pending_transfer";
         var atRestaurant = status is DeliveryStatus.New or DeliveryStatus.Preparing or DeliveryStatus.Ready;
         // The kitchen paper not reaching the printer is a warning with its own button, never a gate: a printer that is
@@ -144,6 +151,7 @@ public sealed class OrderQueueQueryService
             DeliveryStatus.Returned => ("returned", "رجع للمطعم", null, null),
             _ => ("out", delivery.Status, (string?)null, (string?)null),
         };
+        if (voided && stage is "failed" or "returned") label += " - مستني تسوية السائق";
         // A paid order that never reached its customer still holds their money: it is refunded by hand (owner, 2026-11-24).
         var needsRefund = status is DeliveryStatus.Failed or DeliveryStatus.Returned && payment == "paid"
             && order.RefundAmountPiastres < order.TotalPiastres;

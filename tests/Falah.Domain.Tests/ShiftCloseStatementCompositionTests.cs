@@ -67,6 +67,47 @@ public class ShiftCloseStatementCompositionTests
         Assert.DoesNotContain(text, t => t.Contains("محسوبة من السجلات الحالية"));
     }
 
+    /// <summary>Owner, 2026-12-02: a second, short paper goes with the money - who, the expenses, the revenue and the
+    /// handover, the open items and the signatures - while the full statement stays the record. Same figures, same
+    /// wording, nothing recomputed: it is the same statement with the sales summary and the payment methods left out.</summary>
+    [Fact]
+    public void The_short_handover_paper_keeps_who_expenses_revenue_handover_open_items_and_signatures_but_not_the_sales_summary()
+    {
+        var statement = Statement(DateTimeOffset.UtcNow.AddHours(-8), DateTimeOffset.UtcNow, difference: -1_000,
+            outstanding: new[] { "تحويلات إلكترونية بانتظار التأكيد: 1 (#0131)" });
+        var full = Text(PrintRules.ComposeShiftCloseStatement(statement));
+        var ticket = PrintRules.ComposeShiftHandoverPaper(statement);
+        var text = Text(ticket);
+
+        Assert.Equal(PrintRoute.Receipt, ticket.Route);
+        Assert.Equal(PrintRules.ShiftHandoverLabel, ticket.OrderNumber);
+        Assert.Equal(statement.ShiftReference, ticket.OrderId);
+        Assert.Contains("تسليم وردية", text);
+        Assert.DoesNotContain("إغلاق وتسليم وردية", text);
+
+        foreach (var kept in new[] { "رقم الوردية", "الوردية", "الكاشير", "المصروفات", "مصروفات من الدرج", "حساب الإيراد والتسليم", "الإيراد",
+                     "المطلوب تسليمه", "المعدود فعليًا", "الفرق - عجز", "التسليم", "المسلّم إلى الخزينة الرئيسية", "بنود مفتوحة عند التسليم",
+                     "تسليم الكاشير", "استلام المسؤول", "اعتمد الفرق" })
+            Assert.Contains(kept, text);
+        Assert.Contains(text, t => t.Contains("سبب الفرق: عد مرة أخرى"));
+        Assert.Contains("- تحويلات إلكترونية بانتظار التأكيد: 1 (#0131)", text);
+        Assert.Contains(text, t => t.Contains("ثلج - من الدرج"));
+
+        foreach (var left in new[] { "ملخص المبيعات", "طرق الدفع والتحصيل", "عدد الطلبات", "صافي المبيعات", "المحصّل فعليًا", "نقدًا" })
+            Assert.DoesNotContain(left, text);
+
+        // The handover block is the full paper's block, line for line: same words, same figures.
+        var fromRevenue = full.Skip(full.IndexOf("حساب الإيراد والتسليم")).ToList();
+        Assert.Equal(fromRevenue, text.Skip(text.IndexOf("حساب الإيراد والتسليم")).ToList());
+    }
+
+    [Fact]
+    public void The_short_handover_paper_of_a_recomputed_statement_says_it_was_recomputed()
+    {
+        var text = Text(PrintRules.ComposeShiftHandoverPaper(Statement(DateTimeOffset.UtcNow.AddHours(-8), DateTimeOffset.UtcNow), recomputed: true));
+        Assert.Contains(text, t => t.Contains("محسوبة من السجلات الحالية"));
+    }
+
     [Fact]
     public void A_shortage_says_so_with_its_reason_and_approver_and_a_recomputed_paper_says_it_was_recomputed()
     {

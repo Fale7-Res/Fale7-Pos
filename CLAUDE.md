@@ -108,13 +108,37 @@ offers, queue «ترحيل», full addresses, number pad, waste at estimated cos
 `docs/GO_LIVE_ACCEPTANCE_20261114.md` §2 and the §4 owner decisions. SQL/DPAPI capability depends on the execution
 account: owner-account passes do not establish sandbox-account access. Preserve the evidence limits.
 
-Working tree after RC `6bb150c` (2026-12-02, **uncommitted**, no new migration): close-out audit and fixes - paid-pickup
+Commit `2efed2f` after RC `6bb150c` (2026-12-02, on `main`, **not pushed**, no new migration): close-out audit and fixes - paid-pickup
 accounting across every report, named close-day blockers with action buttons, order-number allocation, pickup search/edit,
 retired papers (expense, shift-open, delivery order), driver-paper reprint, queue search. Full run on this tree
 (scratchpad copy): integration 1248/1248 (2 h 37 m), domain 679/679, client 642/642. Four owner questions (three decided on 2026-12-02: leave as is) are in
 `docs/ASSESSMENT.md` and `state.json` (EDIT-CLOSED-SHIFT, PAID-PICKUP-DELETE, EDITED-PICKUP-ITEMS, CLOSE-PAPER-REVENUE).
 Settings "opening float" must be 0 on the restaurant PC. A live-UI smoke pass (till, Control Center, Treasury, queue) ran
 against a scratch database, not `Falah`.
+
+Work after `2efed2f` (2026-12-03, no new migration; committed 2026-12-04 with the items below): closing a shift prints the short «تسليم وردية»
+paper and the full statement only on request; shifts-screen labels say which expenses they count. Domain 681/681, client
+642/642, integration 1250 passed across three runs, not one (SQL memory failures on this laptop; see the last section of
+`docs/UI_OWNER_REQUESTS.md`). The new buttons and labels were not run on screen. Open, from the restaurant 2026-12-02: saved
+addresses reported missing on both the till and the call center - cause unknown, station and server logs awaited. Seen in
+code, not changed: the call center shows «عميل جديد» for any failed customer lookup, not only a 404.
+
+2026-12-03, first trading day on the restaurant PCs (wiped, menu and customers kept; installed
+`Falah-Setup-B746A33581FE2178`): order numbers jumped after an old unpaid pickup was collected in a new shift. Fixed in
+`OrderNumberAllocator` (server only, no new migration): domain 681/681, the numbering/pickup classes 27/27
+and checkout/pickup-workflow/intake/shift-close 76/76. Built `Falah-Setup-A4800D775744124F.exe` (SHA-256
+`DED870C1…26F05`, 51 migrations; B746 plus this fix only), **not yet confirmed installed**. The restaurant server backs up
+to `E:\FalahBackups`. A 1,969 ج shift deficit that day: server data and logs showed no counting error; the owner later
+reported it found. Restaurant logs of 2026-12-04 show the stations run `B746A33581FE2178-2efed2f-dirty`.
+
+2026-12-04 (no new migration): a driver holding only failed orders kept the day from closing and no screen
+showed it. Failed orders now stay on the waiting list, both queue screens name every driver with an open account, and the
+till's «تسوية السائقين» button is back (removed in `2efed2f`). Client 646/646, domain 681/681, delivery/day-close
+integration classes 218/218 (full suite not run); till and call center run on screen against a scratch database. The same
+day the owner's screenshots showed the driver statistics counting from midnight; they now follow the business day (owner
+approved; client 647/647, delivery/statement classes 184/184, both screens run). Latest installer
+`Falah-Setup-5B9745FBB40DE4EF.exe` (SHA-256 `7619426D…B1603E`, 51 migrations), **not yet confirmed installed**; the full
+integration suite was not run on this tree and nothing was printed.
 
 ## Documentation navigation
 

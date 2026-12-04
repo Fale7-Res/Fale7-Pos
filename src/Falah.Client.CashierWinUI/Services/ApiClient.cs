@@ -761,10 +761,10 @@ public sealed partial class ApiClient
     /// query string decodes as a SPACE, which silently turns the range into an unparseable value and
     /// the whole report into zeros.</summary>
     public Task<ApiResult<DriverStatisticsDto>> GetDriverStatisticsAsync(
-        string driverId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct = default) =>
+        string driverId, string period, DateOnly? fromDate = null, DateOnly? toDate = null, CancellationToken ct = default) =>
         ReadAsync<DriverStatisticsDto>(() => _http.GetAsync(
-            $"/api/delivery/drivers/{Uri.EscapeDataString(driverId)}/statistics" +
-            $"?from={Uri.EscapeDataString(from.ToString("O"))}&to={Uri.EscapeDataString(to.ToString("O"))}", ct), ct);
+            $"/api/delivery/drivers/{Uri.EscapeDataString(driverId)}/statistics?period={period}" +
+            (fromDate is { } first ? $"&fromDate={first:yyyy-MM-dd}" : "") + (toDate is { } last ? $"&toDate={last:yyyy-MM-dd}" : ""), ct), ct);
 
     public Task<ApiResult<IReadOnlyList<DeliveryEventDto>>> GetDeliveryTimelineAsync(string deliveryId, CancellationToken ct = default) =>
         ReadAsync<IReadOnlyList<DeliveryEventDto>>(() => _http.GetAsync($"/api/delivery/{Uri.EscapeDataString(deliveryId)}/timeline", ct), ct);

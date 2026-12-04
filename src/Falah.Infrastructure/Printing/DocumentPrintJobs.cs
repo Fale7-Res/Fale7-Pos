@@ -21,9 +21,11 @@ public static class DocumentPrintJobs
 {
     public static PrintJobEntity Build(
         PrintDocumentKind kind, string documentId, string label, string createdByName, DateTimeOffset now,
-        string? reprintRequestId = null, string? requestId = null)
+        string? reprintRequestId = null, string? requestId = null, bool? markAsReprint = null)
     {
-        var isReprint = reprintRequestId is not null;
+        // A press with its own request id is a reprint unless the caller says otherwise: the first time the full closing
+        // statement is asked for (owner, 2026-12-02) it is the paper itself, not a copy of one.
+        var isReprint = markAsReprint ?? reprintRequestId is not null;
         // A report printed on request (the driver statement) carries the caller's own request id: each
         // press is a separate paper, and a replay of the same press is the same job.
         requestId ??= reprintRequestId ?? $"auto-{kind}-{documentId}";

@@ -380,6 +380,85 @@ public class DeliveryPickupWorkflowTests : IAsyncLifetime
         Assert.Contains("مرتجع", queued.Attention);
     }
 
+    /// <summary>Restaurant, 2026-12-04: a failed cash delivery voids its order, and the queue dropped it - while it still
+    /// held the business day open until its driver was settled. «4 orders on no screen, and the day will not close».</summary>
+    [Fact]
+    public async Task A_failed_cash_delivery_stays_on_the_queue_and_names_its_driver_until_he_is_settled()
+    {
+        var product = await _factory.SeedProductAsync(10_000);
+        var order = await OrderAsync("delivery", "cash", product, 10_000, "ما ردش");
+        _factory.StationUserId = _dispatcherId;
+        var deliveryId = await DispatchAsync(order.OrderId);
+        var driverId = await _factory.QueryAsync(db => db.Deliveries.Where(d => d.Id == deliveryId).Select(d => d.DriverId!).FirstAsync());
+        (await _client.PostAsJsonAsync($"/api/delivery/{deliveryId}/result", new RecordDeliveryResultRequest(
+            $"req-{Guid.NewGuid():N}", deliveryId, "failed", null, "phone_off", null, _dispatcherId, null, null, "not_prepared"))).EnsureSuccessStatusCode();
+
+        var queued = await QueuedAsync(order.OrderId);
+        Assert.Equal(("failed", "nothing_to_collect", "سائق", driverId), (queued.Stage, queued.PaymentState, queued.DriverName, queued.DriverId));
+        Assert.Equal((null, false, false, false, 0L), (queued.NextAction, queued.CanCancel, queued.CanEdit, queued.NeedsRefund, queued.AmountToCollectPiastres));
+        var dayId = await _factory.QueryAsync(db => db.BusinessDays.Select(d => d.Id).SingleAsync());
+        var manager = ManagerClient();
+        var blockers = await manager.GetStringAsync($"/api/business-day/{dayId}/close-blockers");
+        var message = System.Text.Json.JsonDocument.Parse(blockers).RootElement.EnumerateArray()
+            .Single(b => b.GetProperty("code").GetString() == "UNFINISHED_DELIVERY").GetProperty("message").GetString()!;
+        Assert.Contains("سائق", message);
+        Assert.Contains("تسوية العهدة", message);
+
+        (await _client.PostAsJsonAsync($"/api/delivery/drivers/{driverId}/settle",
+            new SettleDriverCustodyRequest($"req-{Guid.NewGuid():N}", driverId, 0, null, _dispatcherId, null, null))).EnsureSuccessStatusCode();
+
+        Assert.DoesNotContain((await QueueAsync())!, q => q.OrderId == order.OrderId);
+    }
+
+    /// <summary>Restaurant, 2026-12-04: a driver holding nothing but failed orders owed no money, so every screen read them as
+    /// clear - the drivers list showed a bare name, their account said «متاح» and their statement «مُسوّى» - while those
+    /// orders held the business day open.</summary>
+    [Fact]
+    public async Task A_driver_holding_only_failed_orders_reads_as_not_settled_on_every_screen()
+    {
+        var product = await _factory.SeedProductAsync(10_000);
+        var failed = await OrderAsync("delivery", "cash", product, 10_000, "ما ردش");
+        var stillOut = await OrderAsync("delivery", "cash", product, 10_000, "في الطريق");
+        _factory.StationUserId = _dispatcherId;
+        var failedDeliveryId = await DispatchAsync(failed.OrderId);
+        var driverId = await _factory.QueryAsync(db => db.Deliveries.Where(d => d.Id == failedDeliveryId).Select(d => d.DriverId!).FirstAsync());
+        var outDeliveryId = await DeliveryIdAsync(stillOut.OrderId);
+        (await _client.PostAsJsonAsync($"/api/delivery/{outDeliveryId}/ready", new MarkDeliveryReadyRequest(outDeliveryId, _dispatcherId, null, null))).EnsureSuccessStatusCode();
+        (await _client.PostAsJsonAsync($"/api/delivery/{outDeliveryId}/assign", new AssignDeliveryRequest($"req-{Guid.NewGuid():N}", outDeliveryId, driverId, _dispatcherId, null, null))).EnsureSuccessStatusCode();
+        (await _client.PostAsJsonAsync($"/api/delivery/{failedDeliveryId}/result", new RecordDeliveryResultRequest(
+            $"req-{Guid.NewGuid():N}", failedDeliveryId, "failed", null, "phone_off", null, _dispatcherId, null, null, "not_prepared"))).EnsureSuccessStatusCode();
+
+        var manager = ManagerClient();
+        async Task<DriverDto> ListedAsync(string url) => (await manager.GetFromJsonAsync<List<DriverDto>>(url))!.Single(d => d.Id == driverId);
+        var listed = await ListedAsync("/api/delivery/drivers");
+        Assert.Equal((2, 1, 0L), (listed.UnsettledOrders, listed.StillOutOrders, listed.CarriedBalancePiastres));
+
+        (await _client.PostAsJsonAsync($"/api/delivery/{outDeliveryId}/result", new RecordDeliveryResultRequest(
+            $"req-{Guid.NewGuid():N}", outDeliveryId, "failed", null, "phone_off", null, _dispatcherId, null, null, "not_prepared"))).EnsureSuccessStatusCode();
+        // A driver switched off while still holding orders must stay reachable.
+        (await _client.PostAsJsonAsync($"/api/delivery/drivers/{driverId}/set-active", new SetDriverActiveRequest(driverId, false, _dispatcherId))).EnsureSuccessStatusCode();
+        listed = await ListedAsync("/api/delivery/drivers/all");
+        Assert.Equal((false, 2, 0), (listed.Active, listed.UnsettledOrders, listed.StillOutOrders));
+
+        var account = await manager.GetFromJsonAsync<DriverAccountDto>($"/api/delivery/drivers/{driverId}/account");
+        Assert.Equal((Falah.Application.Delivery.DriverOperationalStatus.SettlementPending, true, 0L), (account!.OperationalStatus, account.CanSettle, account.NetDuePiastres));
+        var statementUrl = $"/api/delivery/drivers/{driverId}/daily-statement?businessDate={Falah.Domain.Common.BusinessClock.Today():yyyy-MM-dd}";
+        Assert.All((await manager.GetFromJsonAsync<DriverDailyStatementDto>(statementUrl))!.Orders, o => Assert.False(o.CustodySettled));
+
+        (await _client.PostAsJsonAsync($"/api/delivery/drivers/{driverId}/settle",
+            new SettleDriverCustodyRequest($"req-{Guid.NewGuid():N}", driverId, 0, null, _dispatcherId, null, null))).EnsureSuccessStatusCode();
+
+        Assert.Equal(0, (await ListedAsync("/api/delivery/drivers/all")).UnsettledOrders);
+        Assert.All((await manager.GetFromJsonAsync<DriverDailyStatementDto>(statementUrl))!.Orders, o => Assert.True(o.CustodySettled));
+    }
+
+    private HttpClient ManagerClient()
+    {
+        var manager = _factory.CreateClient();   // reads that are the manager's, not the till's
+        manager.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", _factory.TokenFor(_managerId));
+        return manager;
+    }
+
     // ---- Pickup ----
 
     [Fact]

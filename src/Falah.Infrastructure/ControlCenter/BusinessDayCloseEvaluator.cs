@@ -107,7 +107,10 @@ public static class BusinessDayCloseEvaluator
             .Where(o => pickupIds.Contains(o.Id) && o.AmountPaidPiastres - o.ChangeDuePiastres > 0)
             .Select(o => new { o.Id, o.OrderNumber, o.TotalPiastres, Paid = o.AmountPaidPiastres - o.ChangeDuePiastres }).ToDictionaryAsync(o => o.Id, ct);
 
-        var driverIds = custodies.Values.Select(c => c.DriverId).Concat(Ids("UNSETTLED_DRIVER_BALANCE")).Distinct().ToList();
+        var deliveryIds = Ids("UNFINISHED_DELIVERY");
+        var deliveries = deliveryIds.Count == 0 ? new() : await db.Deliveries.AsNoTracking().Where(d => deliveryIds.Contains(d.Id) && d.DriverId != null)
+            .Select(d => new { d.Id, DriverId = d.DriverId! }).ToDictionaryAsync(d => d.Id, d => d.DriverId, ct);
+        var driverIds = custodies.Values.Select(c => c.DriverId).Concat(Ids("UNSETTLED_DRIVER_BALANCE")).Concat(deliveries.Values).Distinct().ToList();
         var drivers = driverIds.Count == 0 ? new() : await db.Drivers.AsNoTracking().Where(d => driverIds.Contains(d.Id)).ToDictionaryAsync(d => d.Id, d => d.Name, ct);
 
         return blockers.Select(b =>
@@ -125,6 +128,9 @@ public static class BusinessDayCloseEvaluator
                     return b with { Message = $"عهدة السائق {driver} على طلب {custody.OrderNumber} ({Egp(custody.ExpectedPiastres)}) لسه ما اتسوّتش. سوّيها." };
                 case "UNCOLLECTED_PICKUP" when partlyPaid.TryGetValue(b.EntityId, out var part):
                     return b with { Message = $"طلب الاستلام {part.OrderNumber} اتدفع منه {Egp(part.Paid)} وفاضل {Egp(Math.Max(0, part.TotalPiastres - part.Paid))}. حصّل الباقي من العميل أو رجّع الأصناف لقيمة اللي اتدفع." };
+                // Whose account to open (restaurant, 2026-12-04): the order number alone did not say which driver still holds it.
+                case "UNFINISHED_DELIVERY" when deliveries.TryGetValue(b.EntityId, out var holder) && drivers.TryGetValue(holder, out var holderName):
+                    return b with { Message = $"{b.Message} السائق: {holderName} - من «قائمة الانتظار» دوس على اسمه، وبعدين «تسوية العهدة» (حتى لو المبلغ صفر - ولازم وردية مفتوحة)." };
                 case "UNSETTLED_DRIVER_BALANCE" when drivers.TryGetValue(b.EntityId, out var balanceDriver):
                     return b with { Message = $"السائق {balanceDriver}: {b.Message}" };
                 default:

@@ -70,7 +70,7 @@ public sealed class ShiftStatementViewModelTests : IDisposable
 
     [Theory]
     [InlineData("Pending", "في انتظار الطابعة")]
-    [InlineData("Succeeded", "أُرسلت ورقة الإغلاق للطابعة")]
+    [InlineData("Succeeded", "أُرسلت ورقة التسليم للطابعة")]
     [InlineData("Sending", "قيد الإرسال")]
     public void The_print_state_is_said_plainly(string status, string expected)
     {

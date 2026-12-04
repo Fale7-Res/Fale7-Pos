@@ -5,6 +5,7 @@ using Falah.Application.Approvals;
 using Falah.Application.Expenses;
 using Falah.Application.Orders;
 using Falah.Application.Printing;
+using Falah.Application.Reports;
 using Falah.Application.Shifts;
 using Falah.Domain.Printing;
 using Falah.Infrastructure.Reports;
@@ -124,6 +125,20 @@ public class ShiftCloseStatementTests : IAsyncLifetime
         Assert.Equal(3_000, statement.Cash.DrawerExpensesPiastres);             // only the drawer one enters the cash count
         Assert.Equal(50_000 + 20_000 - 2_000 - 3_000, statement.Cash.ExpectedPiastres);
 
+        // ---- the Shifts management screen's row (owner, 2026-12-02: "how are its numbers computed?") says the same thing ----
+        var history = await _client.GetFromJsonAsync<List<ShiftSummaryDto>>($"/api/reports/shifts?actorUserId={_managerId}");
+        var row = Assert.Single(history!, s => s.ShiftId == shiftId);
+        Assert.Equal(statement.Sales.NetSalesPiastres, row.Sales.NetSalesPiastres);
+        Assert.Equal(53_000, row.Sales.NetSalesPiastres);                       // 55,000 sold - 2,000 refunded
+        Assert.Equal(50_000, row.OpeningCashPiastres);
+        Assert.Equal(8_000, row.ExpensesTotalPiastres);                         // every account: 3,000 drawer + 5,000 main treasury
+        Assert.Equal(statement.Cash.ExpectedPiastres, row.ExpectedCashPiastres);
+        Assert.Equal(statement.Cash.CountedPiastres, row.ActualCashPiastres);
+        Assert.Equal(-1_000, row.CashDifferencePiastres);
+        Assert.Equal("عجز بسيط", row.DifferenceReason);
+        // the expected drawer is the float + cash sales - cash refunds - the DRAWER expenses (3,000 of the 8,000)
+        Assert.Equal(row.OpeningCashPiastres + statement.Cash.CashSalesPiastres - statement.Cash.RefundsPiastres - statement.Cash.DrawerExpensesPiastres, row.ExpectedCashPiastres);
+
         var shift = await _factory.QueryAsync(db => db.Shifts.AsNoTracking().SingleAsync(s => s.Id == shiftId));
         Assert.Equal(shift.ExpectedCashPiastres, statement.Cash.ExpectedPiastres);
         Assert.Equal(shift.ActualCashPiastres, statement.Cash.CountedPiastres);
@@ -135,6 +150,9 @@ public class ShiftCloseStatementTests : IAsyncLifetime
         Assert.Contains(statement.Outstanding, o => o.Contains(pending.OrderNumber));
 
         // ---- the printed statement states the same figures ----
+        // The close itself prints only the short handover paper; the full statement is asked for (owner, 2026-12-02).
+        await Ok(_client.PostAsJsonAsync("/api/print-jobs/reprint-document",
+            new ReprintDocumentRequest($"rp-{Guid.NewGuid():N}", "ShiftClose", shiftId, _managerId, "الورقة الكاملة")));
         var closeJob = await _factory.QueryAsync(db => db.PrintJobs.AsNoTracking().SingleAsync(j => j.OrderId == shiftId && j.OrderNumber == PrintRules.ShiftCloseLabel));
         var original = await TicketTextAsync(closeJob.Id);
         foreach (var heading in new[] { "ملخص المبيعات", "طرق الدفع والتحصيل", "المصروفات", "حساب الإيراد والتسليم", "التسليم", "بنود مفتوحة عند التسليم" })
@@ -158,7 +176,7 @@ public class ShiftCloseStatementTests : IAsyncLifetime
 
         await Ok(_client.PostAsJsonAsync("/api/print-jobs/reprint-document",
             new ReprintDocumentRequest($"rp-{Guid.NewGuid():N}", "ShiftClose", shiftId, _managerId, "نسخة للمحاسب")));
-        var reprintJob = await _factory.QueryAsync(db => db.PrintJobs.AsNoTracking().SingleAsync(j => j.OrderId == shiftId && j.IsReprint));
+        var reprintJob = await _factory.QueryAsync(db => db.PrintJobs.AsNoTracking().SingleAsync(j => j.OrderId == shiftId && j.IsReprint && j.OrderNumber == PrintRules.ShiftCloseLabel));
         var reprinted = await TicketTextAsync(reprintJob.Id);
         // Same paper as the close produced, plus the reprint banner - the later confirmation moved nothing.
         Assert.Contains("إعادة طباعة", reprinted);
@@ -173,6 +191,114 @@ public class ShiftCloseStatementTests : IAsyncLifetime
         Assert.Equal(1, await CountAsync(db => db.TreasuryMovements.CountAsync(m => m.ShiftId == shiftId && m.Type == "shift_handover")));
         Assert.Equal(1, await CountAsync(db => db.PrintJobs.CountAsync(j => j.OrderId == shiftId && j.OrderNumber == PrintRules.ShiftCloseLabel && !j.IsReprint)));
         Assert.Equal(movementsAfterConfirm, await CountAsync(db => db.TreasuryMovements.CountAsync()));
+    }
+
+    /// <summary>Owner, 2026-12-02: the Shifts screen's live card and each history row hold only THEIR shift's own numbers - what the
+    /// shift before it sold, spent and counted never leaks into the next one.</summary>
+    [Fact]
+    public async Task A_shifts_numbers_on_the_shifts_screen_are_its_own_and_nobody_elses()
+    {
+        var first = (await (await _client.PostAsJsonAsync("/api/shifts/open",
+            new OpenShiftRequest($"open-{Guid.NewGuid():N}", "صباحية", _managerId, 0)))
+            .Content.ReadFromJsonAsync<OpenShiftResult>())!.ShiftId;
+        await SellAsync(first, 10_000, "cash");
+        await SellAsync(first, 4_000, "card");
+        (await _client.PostAsJsonAsync("/api/expenses", new AddExpenseRequest(
+            $"exp-{Guid.NewGuid():N}", first, "مستلزمات تشغيل", 1_000, "ثلج", "tre-drawer", _managerId, null, null))).EnsureSuccessStatusCode();
+        await Ok(_client.PostAsJsonAsync("/api/shifts/close",
+            new CloseShiftRequest($"close-{Guid.NewGuid():N}", first, _managerId, 9_000, null, null, null)));
+
+        var second = (await (await _client.PostAsJsonAsync("/api/shifts/open",
+            new OpenShiftRequest($"open-{Guid.NewGuid():N}", "مسائية", _managerId, 0)))
+            .Content.ReadFromJsonAsync<OpenShiftResult>())!.ShiftId;
+        await SellAsync(second, 7_000, "cash");
+        (await _client.PostAsJsonAsync("/api/expenses", new AddExpenseRequest(
+            $"exp-{Guid.NewGuid():N}", second, "مستلزمات تشغيل", 500, "مناديل", "tre-drawer", _managerId, null, null))).EnsureSuccessStatusCode();
+
+        // The live card: the active shift's own summary.
+        var live = await _client.GetFromJsonAsync<ShiftSummaryDto>($"/api/reports/shifts/{second}?actorUserId={_managerId}");
+        Assert.Equal(1, live!.Sales.OrderCount);
+        Assert.Equal(7_000, live.Sales.NetSalesPiastres);
+        Assert.Equal(7_000, live.Sales.CashPiastres);
+        Assert.Equal(0, live.Sales.CardPiastres);
+        Assert.Equal(500, live.ExpensesTotalPiastres);
+        Assert.Null(live.ExpectedCashPiastres);                    // blind: an open shift never shows the drawer it expects
+
+        // The history rows: each shift keeps its own.
+        var history = await _client.GetFromJsonAsync<List<ShiftSummaryDto>>($"/api/reports/shifts?actorUserId={_managerId}");
+        var one = Assert.Single(history!, s => s.ShiftId == first);
+        var two = Assert.Single(history!, s => s.ShiftId == second);
+        Assert.Equal((2, 14_000, 10_000, 4_000, 1_000), (one.Sales.OrderCount, one.Sales.NetSalesPiastres, one.Sales.CashPiastres, one.Sales.CardPiastres, one.ExpensesTotalPiastres));
+        Assert.Equal((1, 7_000, 7_000, 0, 500), (two.Sales.OrderCount, two.Sales.NetSalesPiastres, two.Sales.CashPiastres, two.Sales.CardPiastres, two.ExpensesTotalPiastres));
+        Assert.Equal(9_000, one.ExpectedCashPiastres);              // 10,000 cash - 1,000 drawer expense
+    }
+
+    /// <summary>Owner, 2026-12-02: closing a shift prints only the short handover paper; the full statement comes out
+    /// when someone asks for it (the first time it is a plain paper, after that a marked reprint), on the same printer.</summary>
+    [Fact]
+    public async Task Closing_a_shift_prints_only_the_short_handover_paper_and_the_full_statement_comes_out_when_asked()
+    {
+        var shiftId = (await (await _client.PostAsJsonAsync("/api/shifts/open",
+            new OpenShiftRequest($"open-{Guid.NewGuid():N}", "صباحية", _managerId, 0)))
+            .Content.ReadFromJsonAsync<OpenShiftResult>())!.ShiftId;
+        await SellAsync(shiftId, 40_000, "cash");
+        var close = new CloseShiftRequest($"close-{Guid.NewGuid():N}", shiftId, _managerId, 40_000, null, null, null);
+        await Ok(_client.PostAsJsonAsync("/api/shifts/close", close));
+
+        // ---- at the close: the short paper alone ----
+        var automatic = await _factory.QueryAsync(db => db.PrintJobs.AsNoTracking().Where(j => j.OrderId == shiftId).ToListAsync());
+        var shortPaper = Assert.Single(automatic);
+        Assert.Equal(PrintRules.ShiftHandoverLabel, shortPaper.OrderNumber);
+        Assert.Equal("ShiftHandover", shortPaper.DocumentKind);
+        Assert.Equal("Receipt", shortPaper.Route);
+        Assert.False(shortPaper.IsReprint);
+        var shortText = await TicketTextAsync(shortPaper.Id);
+        Assert.Contains("تسليم وردية", shortText);
+        Assert.DoesNotContain("ملخص المبيعات", shortText);
+        Assert.Contains("المطلوب تسليمه", shortText);
+        Assert.Contains("400 ج", shortText);
+        Assert.Contains("استلام المسؤول", shortText);
+
+        // A retried close queues nothing more.
+        await Ok(_client.PostAsJsonAsync("/api/shifts/close", close));
+        Assert.Equal(1, await CountAsync(db => db.PrintJobs.CountAsync(j => j.OrderId == shiftId)));
+
+        // ---- on request: the full statement, a plain paper the first time ----
+        var ask = new ReprintDocumentRequest($"rp-{Guid.NewGuid():N}", "ShiftClose", shiftId, _managerId, "الورقة الكاملة للمحاسب");
+        var first = (await (await _client.PostAsJsonAsync("/api/print-jobs/reprint-document", ask)).Content.ReadFromJsonAsync<CreatePrintJobsResult>())!;
+        var fullJob = Assert.Single(first.Jobs);
+        var full = await _factory.QueryAsync(db => db.PrintJobs.AsNoTracking().SingleAsync(j => j.Id == fullJob.Id));
+        Assert.Equal(PrintRules.ShiftCloseLabel, full.OrderNumber);
+        Assert.Equal("Receipt", full.Route);
+        Assert.False(full.IsReprint);
+        var fullText = await TicketTextAsync(full.Id);
+        Assert.Contains("ملخص المبيعات", fullText);
+        Assert.Contains("طرق الدفع والتحصيل", fullText);
+        Assert.DoesNotContain(fullText, line => line.Contains("إعادة طباعة"));
+
+        // The same press again is a replay, not another paper.
+        var replay = (await (await _client.PostAsJsonAsync("/api/print-jobs/reprint-document", ask)).Content.ReadFromJsonAsync<CreatePrintJobsResult>())!;
+        Assert.True(replay.WasReplayed);
+        Assert.Equal(2, await CountAsync(db => db.PrintJobs.CountAsync(j => j.OrderId == shiftId)));
+
+        // A second request for the full statement is a reprint, marked on the paper.
+        var again = (await (await _client.PostAsJsonAsync("/api/print-jobs/reprint-document",
+            new ReprintDocumentRequest($"rp-{Guid.NewGuid():N}", "ShiftClose", shiftId, _managerId, "نسخة تانية")))
+            .Content.ReadFromJsonAsync<CreatePrintJobsResult>())!;
+        var second = await _factory.QueryAsync(db => db.PrintJobs.AsNoTracking().SingleAsync(j => j.Id == again.Jobs.Single().Id));
+        Assert.True(second.IsReprint);
+        Assert.Contains("إعادة طباعة", await TicketTextAsync(second.Id));
+
+        // The short paper can be printed again too (marked), if it was lost.
+        var lost = (await (await _client.PostAsJsonAsync("/api/print-jobs/reprint-document",
+            new ReprintDocumentRequest($"rp-{Guid.NewGuid():N}", "ShiftHandover", shiftId, _managerId, "الورقة ضاعت")))
+            .Content.ReadFromJsonAsync<CreatePrintJobsResult>())!;
+        var lostJob = await _factory.QueryAsync(db => db.PrintJobs.AsNoTracking().SingleAsync(j => j.Id == lost.Jobs.Single().Id));
+        Assert.True(lostJob.IsReprint);
+        Assert.Equal(PrintRules.ShiftHandoverLabel, lostJob.OrderNumber);
+        var lostText = await TicketTextAsync(lostJob.Id);
+        Assert.Contains("إعادة طباعة", lostText);
+        Assert.Contains("تسليم وردية", lostText);
     }
 
     /// <summary>A shift closed before statements were frozen still prints, rebuilt from its records
@@ -193,7 +319,7 @@ public class ShiftCloseStatementTests : IAsyncLifetime
             return await db.SaveChangesAsync();
         });
 
-        var job = await _factory.QueryAsync(db => db.PrintJobs.AsNoTracking().SingleAsync(j => j.OrderId == shiftId && j.OrderNumber == PrintRules.ShiftCloseLabel));
+        var job = await _factory.QueryAsync(db => db.PrintJobs.AsNoTracking().SingleAsync(j => j.OrderId == shiftId && j.OrderNumber == PrintRules.ShiftHandoverLabel));
         var text = await TicketTextAsync(job.Id);
         Assert.Contains("محسوبة من السجلات الحالية - أُغلقت قبل حفظ ورقة الإغلاق", text);
         Assert.Contains("الفرق - مطابق", text);

@@ -293,6 +293,23 @@ Failed and returned deliveries are counted over all rows.
 The payment filter matches the order's own payment method. The screen and both papers use the same server
 rows.
 
+## Driver statistics (`/api/delivery/drivers/{id}/statistics`, business-day basis)
+
+The panel in a driver's account window. Owner decision 2026-12-04 (it counted from midnight before, so a night
+running past 12 was split).
+
+**Period** (business dates, resolved by the server): `day` = the latest business day, open or closed; `last7` =
+that date and the six before it; `month` = from the first of its month; `custom` = the typed dates. The screen
+shows the dates it covers.
+
+**Orders:** the deliveries currently on this driver whose order's own `BusinessDayId` falls on those dates (the
+daily statement's attribution). Assigned, delivered, failed and returned count the same orders, so delivered never
+exceeds assigned. Order value and collected cash are over the delivered ones.
+
+**Settlements** (count, shortages, overages): those received by a shift of those business days.
+
+**Not period-scoped:** current custody, last order, last settlement.
+
 ## Exported reports (`/api/reports/export`, Excel / PDF / Word / PNG)
 
 The exported files compute no figures of their own.

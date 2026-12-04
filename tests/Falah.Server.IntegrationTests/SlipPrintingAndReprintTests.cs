@@ -88,9 +88,10 @@ public class SlipPrintingAndReprintTests : IAsyncLifetime
             .Content.ReadFromJsonAsync<CloseShiftResult>();
         Assert.Equal("Closed", closed!.Status);
 
-        var handover = Assert.Single(await JobsAsync(shiftId), j => j.OrderNumber == "إغلاق وردية");
+        // The close prints the short handover paper (owner, 2026-12-02); the figures it states are the persisted ones.
+        var handover = Assert.Single(await JobsAsync(shiftId), j => j.OrderNumber == "تسليم وردية");
         var text = await TicketTextAsync(handover.Id);
-        Assert.Contains("إغلاق وتسليم وردية", text);
+        Assert.Contains("تسليم وردية", text);
         Assert.Contains("المطلوب تسليمه", text);
         Assert.Contains("المعدود فعليًا", text);
         // The slip states what the close persisted, never its own recomputation - the opening cash (500 ج) is removed from the
@@ -180,7 +181,7 @@ public class SlipPrintingAndReprintTests : IAsyncLifetime
 
         var requestId = $"rp-{Guid.NewGuid():N}";
         var reprint = await _client.PostAsJsonAsync("/api/print-jobs/reprint-document",
-            new ReprintDocumentRequest(requestId, "ShiftClose", documentId, _managerId, "العميل فقد الورقة"));
+            new ReprintDocumentRequest(requestId, "ShiftHandover", documentId, _managerId, "العميل فقد الورقة"));
         reprint.EnsureSuccessStatusCode();
 
         var jobs = await JobsAsync(documentId);
@@ -189,7 +190,7 @@ public class SlipPrintingAndReprintTests : IAsyncLifetime
 
         // Replaying the same press returns the same job rather than queuing a second one.
         (await _client.PostAsJsonAsync("/api/print-jobs/reprint-document",
-            new ReprintDocumentRequest(requestId, "ShiftClose", documentId, _managerId, null))).EnsureSuccessStatusCode();
+            new ReprintDocumentRequest(requestId, "ShiftHandover", documentId, _managerId, null))).EnsureSuccessStatusCode();
         Assert.Equal(jobs.Count, (await JobsAsync(documentId)).Count);
 
         Assert.Equal(before, await FinancialFootprintAsync());
@@ -221,7 +222,7 @@ public class SlipPrintingAndReprintTests : IAsyncLifetime
         var jobsBefore = await _factory.QueryAsync(db => db.PrintJobs.CountAsync(j => j.IsReprint));
 
         var documentRefused = await _client.PostAsJsonAsync("/api/print-jobs/reprint-document",
-            new ReprintDocumentRequest($"rp-{Guid.NewGuid():N}", "ShiftClose", documentId, _cashierId, "الورقة ضاعت"));
+            new ReprintDocumentRequest($"rp-{Guid.NewGuid():N}", "ShiftHandover", documentId, _cashierId, "الورقة ضاعت"));
         Assert.Equal(HttpStatusCode.UnprocessableEntity, documentRefused.StatusCode);
         var orderRefused = await _client.PostAsJsonAsync($"/api/orders/{order}/print-jobs", new CreatePrintJobsRequest(
             $"rp-{Guid.NewGuid():N}", order, "Receipt", IsReprint: true, ActorUserId: _cashierId, IncludeKitchenRoutes: false));
@@ -236,7 +237,7 @@ public class SlipPrintingAndReprintTests : IAsyncLifetime
             return (await issued.Content.ReadFromJsonAsync<Falah.Application.Approvals.IssueManagerApprovalResult>())!.ApprovalId;
         }
         (await _client.PostAsJsonAsync("/api/print-jobs/reprint-document",
-            new ReprintDocumentRequest($"rp-{Guid.NewGuid():N}", "ShiftClose", documentId, _cashierId, "الورقة ضاعت", await ApprovalAsync(), _managerId)))
+            new ReprintDocumentRequest($"rp-{Guid.NewGuid():N}", "ShiftHandover", documentId, _cashierId, "الورقة ضاعت", await ApprovalAsync(), _managerId)))
             .EnsureSuccessStatusCode();
         (await _client.PostAsJsonAsync($"/api/orders/{order}/print-jobs", new CreatePrintJobsRequest(
             $"rp-{Guid.NewGuid():N}", order, "Receipt", IsReprint: true, ActorUserId: _cashierId, IncludeKitchenRoutes: false,

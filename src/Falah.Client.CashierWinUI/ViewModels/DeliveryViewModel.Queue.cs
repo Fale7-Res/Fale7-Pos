@@ -16,6 +16,58 @@ namespace Falah.Client.CashierWinUI.ViewModels;
 /// </summary>
 public partial class DeliveryViewModel
 {
+    [ObservableProperty] private bool _isDriversListOpen;
+
+    [RelayCommand]
+    private void OpenDriversList() => IsDriversListOpen = true;
+
+    [RelayCommand]
+    private void CloseDriversList() => IsDriversListOpen = false;
+
+    // ---------------- Driver accounts on the queue (restaurant, 2026-12-04) ----------------
+    // A driver holding only failed orders owes no money and still holds the business day open; no screen said so. Every
+    // driver with something open on his name is named above the queue, and pressing him opens his account.
+
+    /// <summary>A driver and what is still open on his name (null: nothing).</summary>
+    public sealed record DriverAccountRow(DriverDto Driver, string? OpenText)
+    {
+        public string Name => Driver.Name;
+        public string? Phone => Driver.Phone;
+        public bool HasOpen => OpenText is not null;
+    }
+
+    /// <summary>For the list: every active driver, and a switched-off one while something is still open on him.</summary>
+    public ObservableCollection<DriverAccountRow> DriverAccounts { get; } = new();
+    /// <summary>Above the queue: only those with something open.</summary>
+    public ObservableCollection<DriverAccountRow> OpenDriverAccounts { get; } = new();
+    public bool HasOpenDriverAccounts => OpenDriverAccounts.Count > 0;
+
+    private static string? OpenAccountText(DriverDto d)
+    {
+        var parts = new List<string>();
+        if (d.UnsettledOrders > 0)
+            parts.Add(d.StillOutOrders == d.UnsettledOrders ? $"{d.UnsettledOrders} في الطريق"
+                : d.StillOutOrders > 0 ? $"{d.UnsettledOrders} طلب لسه ما اتسوّاش (منهم {d.StillOutOrders} في الطريق)"
+                : $"{d.UnsettledOrders} طلب لسه ما اتسوّاش");
+        if (d.CarriedBalancePiastres != 0)
+            parts.Add($"{(d.CarriedBalancePiastres > 0 ? "عليه" : "له")} {CashInput.Display(Math.Abs(d.CarriedBalancePiastres))} ج مرحّل");
+        return parts.Count == 0 ? null : string.Join(" · ", parts);
+    }
+
+    private async Task LoadDriverAccountsAsync()
+    {
+        var all = await _session.Api.GetAllDriversAsync();
+        if (!all.Success || all.Value is null) return;   // the queue itself reports a server that is not answering
+        DriverAccounts.Clear();
+        OpenDriverAccounts.Clear();
+        foreach (var row in all.Value.Select(d => new DriverAccountRow(d, OpenAccountText(d))).Where(r => r.Driver.Active || r.HasOpen))
+        {
+            DriverAccounts.Add(row);
+            if (row.HasOpen) OpenDriverAccounts.Add(row);
+        }
+        OnPropertyChanged(nameof(HasOpenDriverAccounts));
+    }
+
     /// <summary>One order on the queue.</summary>
     public sealed class QueueCard
     {
@@ -43,6 +95,7 @@ public partial class DeliveryViewModel
             "cash_on_delivery" => "كاش مع السائق",
             "pay_at_counter" => "يدفع وهو بيستلم",
             "pending_transfer" => "تحويل لسه ما اتأكدش",
+            "nothing_to_collect" => "مفيش فلوس على السواق",
             _ => "مدفوع",
         };
         public bool IsPaymentWarning => Order.PaymentState == "pending_transfer";

@@ -119,8 +119,8 @@ public sealed partial class ApiClient
 
     /// <summary>The instants are escaped: a bare "+" of the "+00:00" offset decodes as a space in a query string.</summary>
     public Task<ApiResult<DriverStatisticsDto>> GetDriverStatisticsAsync(
-        string driverId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct = default) =>
+        string driverId, string period, DateOnly? fromDate = null, DateOnly? toDate = null, CancellationToken ct = default) =>
         ReadAsync<DriverStatisticsDto>(() => _http.GetAsync(
-            $"/api/delivery/drivers/{Uri.EscapeDataString(driverId)}/statistics" +
-            $"?from={Uri.EscapeDataString(from.ToString("O"))}&to={Uri.EscapeDataString(to.ToString("O"))}", ct), ct);
+            $"/api/delivery/drivers/{Uri.EscapeDataString(driverId)}/statistics?period={period}" +
+            (fromDate is { } first ? $"&fromDate={first:yyyy-MM-dd}" : "") + (toDate is { } last ? $"&toDate={last:yyyy-MM-dd}" : ""), ct), ct);
 }

@@ -160,6 +160,7 @@ public sealed class PrintJobQueryService
             var slip = Enum.Parse<PrintDocumentKind>(kindName) switch
             {
                 PrintDocumentKind.ShiftClose => await ComposeShiftCloseSlipAsync(job, ct),
+                PrintDocumentKind.ShiftHandover => await ComposeShiftHandoverPaperAsync(job, ct),
                 PrintDocumentKind.DriverStatement => await ComposeDriverStatementAsync(job, ct),
                 // Owner, 2026-12-02: the shift-opening slip and the expense voucher are no longer printed at all. A job of
                 // either kind that an older version queued says so instead of printing a paper nobody asked for.
@@ -294,6 +295,13 @@ public sealed class PrintJobQueryService
     {
         var (statement, recomputed) = await LoadCloseStatementAsync(job.OrderId, ct);
         return PrintRules.ComposeShiftCloseStatement(statement, recomputed);
+    }
+
+    /// <summary>Owner, 2026-12-02: the short handover paper - the same frozen statement, cut down (PrintRules.ComposeShiftHandoverPaper).</summary>
+    private async Task<ComposedTicket> ComposeShiftHandoverPaperAsync(PrintJobEntity job, CancellationToken ct)
+    {
+        var (statement, recomputed) = await LoadCloseStatementAsync(job.OrderId, ct);
+        return PrintRules.ComposeShiftHandoverPaper(statement, recomputed);
     }
 
     /// <summary>

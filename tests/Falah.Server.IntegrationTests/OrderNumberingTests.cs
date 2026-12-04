@@ -71,27 +71,22 @@ public class OrderNumberingTests : IAsyncLifetime
 
     // Close-out audit 2026-12-02: an unpaid pickup collected in a LATER shift moves into that shift, keeping the number it was given. Numbering
     // by a count of the shift's orders then reached that number a few sales later and printed it twice in one shift.
+    // Restaurant 2026-12-03: the evening shift was at #8 when a morning pickup numbered #346 was collected, and the next sale printed
+    // #347. A moved-in pickup is skipped when the count reaches it; it never sets the count.
     [Fact]
-    public async Task A_pickup_collected_in_a_later_shift_never_makes_two_orders_share_a_number_there()
+    public async Task A_pickup_collected_in_a_later_shift_neither_jumps_that_shifts_count_nor_shares_a_number_there()
     {
         var first = await OpenShiftAsync();
         for (var i = 0; i < 3; i++) await SellAsync(first);                                  // #1 .. #3
-        var pickupProduct = await _factory.SeedProductAsync(10_000);
-        var registered = await _client.PostAsJsonAsync("/api/orders/checkout", new CheckoutOrderRequest(
-            CheckoutRequestId: $"pk-{Guid.NewGuid():N}", CashierId: _cashierId, ShiftId: first, OrderType: "pickup", PaymentMethod: "cash",
-            Items: new[] { new CheckoutItemRequest(pickupProduct, null, 1, null, null) },
-            DiscountPiastres: 0, DeliveryFeePiastres: 0, CompAmountPiastres: 0, CompApprovalId: null, CompApproverUserId: null, CompReason: null,
-            AmountPaidPiastres: 0, SplitPayments: null, WalletProvider: null, TableNumber: null, CustomerName: "أحمد", CustomerPhone: "01012345678",
-            DeliveryAddress: null, DeliveryArea: null, BusinessDayId: null, PayOnCollection: true));
-        registered.EnsureSuccessStatusCode();
-        var pickup = (await registered.Content.ReadFromJsonAsync<CheckoutOrderResult>())!;      // #4, nobody has paid for it
+        var pickup = await RegisterUnpaidPickupAsync(first);                                  // #4, nobody has paid for it
         await CloseShiftAsync(first, 50_000 + 30_000);
 
         var second = await OpenShiftAsync();
         await SellAsync(second);                                                              // #1 of the second shift
-        (await _client.PostAsJsonAsync("/api/orders/collect-pickup",
-            new CollectPickupPaymentRequest($"col-{Guid.NewGuid():N}", pickup.OrderId, _cashierId, second, "cash", 10_000))).EnsureSuccessStatusCode();
-        for (var i = 0; i < 3; i++) await SellAsync(second);                                  // must not reach the pickup's #4
+        await CollectPickupAsync(pickup.OrderId, second);
+        var after = new List<string>();
+        for (var i = 0; i < 3; i++) after.Add((await SellAsync(second)).OrderNumber);
+        Assert.Equal(new[] { "#2", "#3", "#5" }, after);                                      // #4 is the pickup's
         var moved = await _factory.QueryAsync(db => db.Orders.AsNoTracking().SingleAsync(o => o.Id == pickup.OrderId));
         Assert.Equal(second, moved.ShiftId);                                                  // it is the second shift's now
 
@@ -99,6 +94,37 @@ public class OrderNumberingTests : IAsyncLifetime
         Assert.True(numbers.Count == 5, string.Join(",", numbers));                        // the pickup moved in + four sales
         Assert.Equal(numbers.Count, numbers.Distinct().Count());
     }
+
+    [Fact]
+    public async Task A_new_shift_still_starts_at_one_when_an_old_pickup_is_collected_before_its_first_sale()
+    {
+        var first = await OpenShiftAsync();
+        for (var i = 0; i < 3; i++) await SellAsync(first);
+        var pickup = await RegisterUnpaidPickupAsync(first);                                  // #4
+        await CloseShiftAsync(first, 50_000 + 30_000);
+
+        var second = await OpenShiftAsync();
+        await CollectPickupAsync(pickup.OrderId, second);
+
+        Assert.Equal("#1", (await SellAsync(second)).OrderNumber);
+    }
+
+    private async Task<CheckoutOrderResult> RegisterUnpaidPickupAsync(string shiftId)
+    {
+        var productId = await _factory.SeedProductAsync(10_000);
+        var response = await _client.PostAsJsonAsync("/api/orders/checkout", new CheckoutOrderRequest(
+            CheckoutRequestId: $"pk-{Guid.NewGuid():N}", CashierId: _cashierId, ShiftId: shiftId, OrderType: "pickup", PaymentMethod: "cash",
+            Items: new[] { new CheckoutItemRequest(productId, null, 1, null, null) },
+            DiscountPiastres: 0, DeliveryFeePiastres: 0, CompAmountPiastres: 0, CompApprovalId: null, CompApproverUserId: null, CompReason: null,
+            AmountPaidPiastres: 0, SplitPayments: null, WalletProvider: null, TableNumber: null, CustomerName: "أحمد", CustomerPhone: "01012345678",
+            DeliveryAddress: null, DeliveryArea: null, BusinessDayId: null, PayOnCollection: true));
+        response.EnsureSuccessStatusCode();
+        return (await response.Content.ReadFromJsonAsync<CheckoutOrderResult>())!;
+    }
+
+    private async Task CollectPickupAsync(string orderId, string shiftId) =>
+        (await _client.PostAsJsonAsync("/api/orders/collect-pickup",
+            new CollectPickupPaymentRequest($"col-{Guid.NewGuid():N}", orderId, _cashierId, shiftId, "cash", 10_000))).EnsureSuccessStatusCode();
 
     [Fact]
     public async Task Delivery_orders_keep_their_own_count_for_the_whole_day_across_shifts()

@@ -1,6 +1,7 @@
 namespace Falah.Infrastructure.Delivery;
 
 using Falah.Application.Delivery;
+using Falah.Domain.Common;
 using Falah.Domain.Delivery;
 using Falah.Infrastructure.Orders;
 using Falah.Infrastructure.Persistence;
@@ -13,13 +14,33 @@ public sealed class DeliveryQueryService
     public DeliveryQueryService(FalahDbContext db) => _db = db;
 
     public Task<List<DriverDto>> ListActiveDriversAsync(CancellationToken ct = default) =>
-        _db.Drivers.AsNoTracking().Where(d => d.Active).Select(d => new DriverDto(d.Id, d.Name, d.Active, d.Phone)).ToListAsync(ct);
+        ListDriversAsync(_db.Drivers.AsNoTracking().Where(d => d.Active), ct);
 
     /// <summary>Management view, including deactivated drivers - distinct from the dispatch-facing
     /// ListActiveDriversAsync above, same active-vs-all split this codebase already uses for
     /// Categories/Products.</summary>
     public Task<List<DriverDto>> ListAllDriversAsync(CancellationToken ct = default) =>
-        _db.Drivers.AsNoTracking().Select(d => new DriverDto(d.Id, d.Name, d.Active, d.Phone)).ToListAsync(ct);
+        ListDriversAsync(_db.Drivers.AsNoTracking(), ct);
+
+    /// <summary>Each driver with what is still open on his name, whether or not any money is: a driver holding only failed
+    /// orders owes nothing and still holds the business day open until he is settled (restaurant, 2026-12-04).</summary>
+    private async Task<List<DriverDto>> ListDriversAsync(IQueryable<DriverEntity> query, CancellationToken ct)
+    {
+        var drivers = await query.ToListAsync(ct);
+        var unsettled = await _db.Deliveries.AsNoTracking()
+            .Where(d => d.DriverId != null && d.Status != nameof(DeliveryStatus.Settled) && d.Status != nameof(DeliveryStatus.Cancelled))
+            .GroupBy(d => new { d.DriverId, d.Status })
+            .Select(g => new { g.Key.DriverId, g.Key.Status, Count = g.Count() })
+            .ToListAsync(ct);
+        var balances = (await DriverBalances.OpenAsync(_db, ct)).ToDictionary(b => b.DriverId, b => b.CarriedPiastres);
+        return drivers.Select(d =>
+        {
+            var mine = unsettled.Where(u => u.DriverId == d.Id).ToList();
+            var stillOut = mine.Where(u => u.Status is nameof(DeliveryStatus.Assigned) or nameof(DeliveryStatus.HandedToDriver)
+                or nameof(DeliveryStatus.OutForDelivery)).Sum(u => u.Count);
+            return new DriverDto(d.Id, d.Name, d.Active, d.Phone, mine.Sum(u => u.Count), stillOut, balances.GetValueOrDefault(d.Id));
+        }).ToList();
+    }
 
     public Task<List<DeliveryServiceDto>> ListActiveDeliveryServicesAsync(CancellationToken ct = default) =>
         _db.DeliveryServices.AsNoTracking().Where(s => s.Active)
@@ -121,6 +142,7 @@ public sealed class DeliveryQueryService
         var scope = DeliveryRules.BuildDriverSettlementScope(driverId, facts, custodies);
         var cashCustodyPiastres = scope.UnsettledCustodies.Sum(c => c.Collected.Piastres);
         var failedOrReturnedUnsettled = scope.ResolvedDeliveries.Count(d => d.Status != DeliveryStatus.Delivered);
+        var carried = await DriverBalances.CarriedForDriverAsync(_db, driverId, ct);
 
         // No separate "trip" object exists in this per-order model (see DriverOperationalStatus's
         // own doc comment) - status is derived directly from the driver's own active/resolved
@@ -130,12 +152,13 @@ public sealed class DeliveryQueryService
             : scope.ActiveDeliveries.Any(d => d.Status == DeliveryStatus.OutForDelivery) ? DriverOperationalStatus.Out
             : scope.ResolvedDeliveries.Any(d => d.Status == DeliveryStatus.Returned) ? DriverOperationalStatus.Returning
             : scope.ActiveDeliveries.Count > 0 ? DriverOperationalStatus.Assigned
+            // Ended orders not settled yet: failed or prepaid ones leave no money on him, and he is still not clear.
+            : scope.ResolvedDeliveries.Count > 0 || carried != 0 ? DriverOperationalStatus.SettlementPending
             : DriverOperationalStatus.Available;
 
         var driverSettlements = await _db.DriverSettlements.AsNoTracking()
             .Where(s => s.DriverId == driverId).OrderByDescending(s => s.CreatedAtUtc).ToListAsync(ct);
 
-        var carried = await DriverBalances.CarriedForDriverAsync(_db, driverId, ct);
         var pendingFees = DriverSettlementRules.FeeEntitlement(scope.ResolvedDeliveries).Piastres;
 
         return new DriverAccountDto(
@@ -151,24 +174,42 @@ public sealed class DeliveryQueryService
             NetDuePiastres: carried + cashCustodyPiastres - pendingFees);
     }
 
-    /// <summary>One driver's figures for "today / last 7 days / month / custom period" - reuses the
-    /// exact same Deliveries/DriverCustodies/DriverSettlements rows GetDriverAccountAsync and
-    /// GetDeliveryOutcomesReportAsync already read, scoped to one driver and a date range instead of
-    /// everyone/all-time. See DriverStatisticsDto's own doc comment for which fields stay all-time
-    /// on purpose (current custody, last settlement).</summary>
+    /// <summary>One driver's figures for "business day / last 7 days / month / custom period". Orders count on
+    /// their own business day (as in the driver daily statement), so a night past midnight stays one day, and
+    /// delivered can never exceed assigned. A settlement counts on the business day of the shift that received it.
+    /// "day" is the latest business day, open or closed. See DriverStatisticsDto for the fields that stay
+    /// all-time on purpose.</summary>
     public async Task<DriverStatisticsDto> GetDriverStatisticsAsync(
-        string driverId, DateTimeOffset? from, DateTimeOffset? to, CancellationToken ct = default)
+        string driverId, string? period, DateOnly? fromDate, DateOnly? toDate, CancellationToken ct = default)
     {
         var driver = await _db.Drivers.AsNoTracking().FirstOrDefaultAsync(d => d.Id == driverId, ct)
             ?? throw new InvalidOperationException("السائق غير موجود.");
 
-        bool InRange(DateTimeOffset? t) => t is { } value && (from is null || value >= from) && (to is null || value < to);
+        var current = await _db.BusinessDays.AsNoTracking()
+            .OrderByDescending(d => d.BusinessDate).Select(d => (DateOnly?)d.BusinessDate).FirstOrDefaultAsync(ct)
+            ?? BusinessClock.Today();
+        var (first, last) = period switch
+        {
+            "last7" => (current.AddDays(-6), current),
+            "month" => (new DateOnly(current.Year, current.Month, 1), current),
+            "custom" => (fromDate ?? current, toDate ?? current),
+            _ => (current, current),
+        };
+        if (last < first) (first, last) = (last, first);
+
+        var days = _db.BusinessDays.AsNoTracking().Where(d => d.BusinessDate >= first && d.BusinessDate <= last);
+        var dayIds = await days.Select(d => d.Id).ToListAsync(ct);
 
         var deliveries = await _db.Deliveries.AsNoTracking().Where(d => d.DriverId == driverId).ToListAsync(ct);
-        var assigned = deliveries.Where(d => InRange(d.AssignedAtUtc)).ToList();
-        var delivered = deliveries.Where(d => InRange(d.DeliveredAtUtc)).ToList();
-        var failed = deliveries.Count(d => InRange(d.FailedAtUtc));
-        var returned = deliveries.Count(d => InRange(d.ReturnedAtUtc));
+        var orderIdsInRange = (await (from d in _db.Deliveries.AsNoTracking()
+                                      join o in _db.Orders.AsNoTracking() on d.OrderId equals o.Id
+                                      where d.DriverId == driverId && o.BusinessDayId != null && dayIds.Contains(o.BusinessDayId)
+                                      select o.Id).ToListAsync(ct)).ToHashSet();
+        var inRange = deliveries.Where(d => orderIdsInRange.Contains(d.OrderId)).ToList();
+        var assigned = inRange.Where(d => d.AssignedAtUtc is not null).ToList();
+        var delivered = inRange.Where(d => d.DeliveredAtUtc is not null).ToList();
+        var failed = inRange.Count(d => d.FailedAtUtc is not null);
+        var returned = inRange.Count(d => d.ReturnedAtUtc is not null);
 
         var deliveredOrderIds = delivered.Select(d => d.OrderId).ToList();
         var orderValue = deliveredOrderIds.Count == 0 ? 0
@@ -180,7 +221,15 @@ public sealed class DeliveryQueryService
             .SumAsync(c => (long?)c.CollectedPiastres, ct) ?? 0;
 
         var settlements = await _db.DriverSettlements.AsNoTracking().Where(s => s.DriverId == driverId).ToListAsync(ct);
-        var settlementsInRange = settlements.Where(s => InRange(s.CreatedAtUtc)).ToList();
+        var shiftIds = settlements.Where(s => s.ShiftId != null).Select(s => s.ShiftId!).ToList();
+        var shiftsInRange = (await _db.Shifts.AsNoTracking()
+            .Where(s => shiftIds.Contains(s.Id)
+                && ((s.BusinessDayId != null && dayIds.Contains(s.BusinessDayId))
+                    || (s.BusinessDayId == null && s.BusinessDate >= first && s.BusinessDate <= last)))
+            .Select(s => s.Id).ToListAsync(ct)).ToHashSet();
+        // A settlement written before settlements carried a shift falls back to its own Cairo date.
+        var settlementsInRange = settlements.Where(s => s.ShiftId is { } shift ? shiftsInRange.Contains(shift)
+            : BusinessClock.BusinessDate(s.CreatedAtUtc) >= first && BusinessClock.BusinessDate(s.CreatedAtUtc) <= last).ToList();
 
         var durations = delivered
             .Where(d => d.OutForDeliveryAtUtc is not null && d.DeliveredAtUtc is not null)
@@ -199,7 +248,8 @@ public sealed class DeliveryQueryService
             settlementsInRange.Sum(s => Math.Max(0, s.DifferencePiastres)),
             averageMinutes,
             lastOrderAtUtc == default ? null : lastOrderAtUtc,
-            settlements.Count == 0 ? null : settlements.Max(s => s.CreatedAtUtc));
+            settlements.Count == 0 ? null : settlements.Max(s => s.CreatedAtUtc),
+            first, last);
     }
 
     /// <summary>
@@ -223,7 +273,6 @@ public sealed class DeliveryQueryService
                            select new { Delivery = d, Order = o }).ToListAsync(ct);
 
         var deliveryIds = pairs.Select(p => p.Delivery.Id).ToList();
-        var custodies = await _db.DriverCustodies.AsNoTracking().Where(c => deliveryIds.Contains(c.DeliveryId)).ToListAsync(ct);
         var reassignments = await _db.DeliveryReassignments.AsNoTracking()
             .Where(r => deliveryIds.Contains(r.DeliveryId) && r.NewDriverId == driverId).ToListAsync(ct);
 
@@ -238,7 +287,6 @@ public sealed class DeliveryQueryService
             // A voided order owes the driver nothing to collect and nobody prepaid it; it is listed, not counted.
             var cashToCollect = cancelled ? 0
                 : DeliveryRules.DeliveryCashResponsibility(facts.PaymentMethod, facts.PaymentAlreadySettled, facts.AmountToCollect).Piastres;
-            var custody = custodies.Where(c => c.DeliveryId == d.Id).OrderByDescending(c => c.CreatedAtUtc).FirstOrDefault();
             var from = reassignments.Where(r => r.DeliveryId == d.Id).OrderByDescending(r => r.ChangedAtUtc).FirstOrDefault();
             var address = !string.IsNullOrWhiteSpace(o.DeliveryAddress) ? o.DeliveryAddress
                 : DeliveryRules.ComposeDeliveryAddress(o.DeliveryArea, o.DeliveryStreet, o.DeliveryBuilding, o.DeliveryFloor, o.DeliveryApartment, o.DeliveryLandmark);
@@ -255,7 +303,9 @@ public sealed class DeliveryQueryService
                 PrepaidPiastres: cancelled ? 0 : Math.Max(0, o.TotalPiastres - o.RefundAmountPiastres - cashToCollect),
                 CashToCollectPiastres: cashToCollect,
                 CollectedPiastres: d.CollectedAmountPiastres ?? 0,
-                CustodySettled: custody?.Status == nameof(CustodyStatus.Settled) || d.SettledAtUtc is not null,
+                // Settled means settled WITH THE DRIVER. A failed cash order's custody closes at zero the moment it fails,
+                // and reading that said «مُسوّى» about an order the day was still waiting on (restaurant, 2026-12-04).
+                CustodySettled: d.SettledAtUtc is not null,
                 ReassignedFromName: from?.OldDriverName,
                 Cancelled: cancelled));
         }

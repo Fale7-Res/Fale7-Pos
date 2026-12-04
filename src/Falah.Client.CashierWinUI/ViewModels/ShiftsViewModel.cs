@@ -93,7 +93,7 @@ public partial class ShiftsViewModel : ObservableObject
 
     [RelayCommand]
     private Task ReprintShiftCloseAsync(ShiftRow? row) =>
-        ReprintAsync(row, "ShiftClose", "إعادة طباعة إيصال تسليم الوردية");
+        ReprintAsync(row, "ShiftClose", "طباعة ورقة إغلاق الوردية الكاملة");
 
     /// <summary>
     /// Queues the slip again. This never reopens, recloses or edits the shift - the server creates a

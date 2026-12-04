@@ -553,7 +553,7 @@ app.MapGet("/api/shifts/{id}/close-statement", async (string id, FalahDbContext 
     if (shift.ClosedAtUtc is null) return Results.UnprocessableEntity(new { error = "الوردية لم تُغلق بعد." });
     var (statement, recomputed) = await prints.LoadCloseStatementAsync(id, ct);
     var jobs = await db.PrintJobs.AsNoTracking()
-        .Where(j => j.OrderId == id && j.OrderNumber == Falah.Domain.Printing.PrintRules.ShiftCloseLabel)
+        .Where(j => j.OrderId == id && j.OrderNumber == Falah.Domain.Printing.PrintRules.ShiftHandoverLabel)
         .OrderBy(j => j.CreatedAtUtc)
         .Select(j => new Falah.Application.Shifts.ShiftClosePrintStatusDto(j.Id, j.Status, j.IsReprint, j.AttemptCount, j.LastError, j.CreatedAtUtc))
         .ToListAsync(ct);
@@ -1694,12 +1694,15 @@ app.MapGet("/api/delivery/drivers/{driverId}/account", async (string driverId, D
     catch (InvalidOperationException ex) { return Results.NotFound(new { error = ex.Message }); }
 });
 
-// Driver statistics by today/last-7/month/custom period - reuses the same delivery/custody/
-// settlement rows GetDriverAccountAsync already reads, scoped to a date range.
-app.MapGet("/api/delivery/drivers/{driverId}/statistics", async (string driverId, DateTimeOffset? from, DateTimeOffset? to, DeliveryQueryService query, HttpContext http, CancellationToken ct) =>
+// Driver statistics by business day / last 7 / month / custom, counted on business dates - reuses the same
+// delivery/custody/settlement rows GetDriverAccountAsync already reads.
+app.MapGet("/api/delivery/drivers/{driverId}/statistics", async (string driverId, string? period, DateOnly? fromDate, DateOnly? toDate, DateTimeOffset? from, DateTimeOffset? to, DeliveryQueryService query, HttpContext http, CancellationToken ct) =>
 {
     if (RequireAnyPermission(http, "ليس لديك صلاحية عرض عهدة السائق.", "reports_view", "delivery_manage") is { } refused) return refused;
-    try { return Results.Ok(await query.GetDriverStatisticsAsync(driverId, from, to, ct)); }
+    // A station not updated yet still sends instants: read them as the Cairo dates they cover.
+    if (period is null && from is { } f && to is { } t)
+        (period, fromDate, toDate) = ("custom", Falah.Domain.Common.BusinessClock.BusinessDate(f), Falah.Domain.Common.BusinessClock.BusinessDate(t.AddTicks(-1)));
+    try { return Results.Ok(await query.GetDriverStatisticsAsync(driverId, period, fromDate, toDate, ct)); }
     catch (InvalidOperationException ex) { return Results.NotFound(new { error = ex.Message }); }
 });
 

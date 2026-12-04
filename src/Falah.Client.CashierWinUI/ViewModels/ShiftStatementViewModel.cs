@@ -111,34 +111,39 @@ public partial class ShiftStatementViewModel : ObservableObject
         var suffix = reprints > 0 ? $" — أعيدت طباعتها {reprints} مرة" : "";
         return original?.Status switch
         {
-            null => ("لم تُسجَّل ورقة إغلاق لهذه الوردية." + suffix, false),
-            "Pending" => ("ورقة الإغلاق في انتظار الطابعة." + suffix, false),
-            "Sending" => ("ورقة الإغلاق قيد الإرسال للطابعة." + suffix, false),
-            "Succeeded" => ("أُرسلت ورقة الإغلاق للطابعة." + suffix, false),
-            "Failed" => ($"فشلت طباعة ورقة الإغلاق{(string.IsNullOrWhiteSpace(original.LastError) ? "" : ": " + original.LastError)}. الإغلاق نفسه تم ولن يتكرر؛ يمكنك إعادة الطباعة." + suffix, true),
+            null => ("لم تُسجَّل ورقة تسليم لهذه الوردية." + suffix, false),
+            "Pending" => ("ورقة التسليم في انتظار الطابعة." + suffix, false),
+            "Sending" => ("ورقة التسليم قيد الإرسال للطابعة." + suffix, false),
+            "Succeeded" => ("أُرسلت ورقة التسليم للطابعة." + suffix, false),
+            "Failed" => ($"فشلت طباعة ورقة التسليم{(string.IsNullOrWhiteSpace(original.LastError) ? "" : ": " + original.LastError)}. الإغلاق نفسه تم ولن يتكرر؛ يمكنك إعادة الطباعة." + suffix, true),
             var other => ($"حالة الطباعة: {other}" + suffix, false),
         };
     }
 
     /// <summary>A reprint is a new, separate paper marked "إعادة طباعة" on the paper itself and in the
     /// audit trail. It never re-closes the shift or moves money (the server only queues paper).</summary>
+    /// <summary>Owner, 2026-12-02: the close prints only the short handover paper. This asks for the FULL closing statement -
+    /// the first time it is a plain paper, after that a copy marked «إعادة طباعة» (the server decides which).</summary>
     [RelayCommand]
-    private async Task ReprintAsync()
+    private Task ReprintAsync() => SendPaperAsync("ShiftClose", "طباعة ورقة إغلاق الوردية الكاملة", "أُرسلت ورقة الإغلاق الكاملة للطابعة.");
+
+    /// <summary>The short handover paper again, marked «إعادة طباعة», if the one the close printed was lost.</summary>
+    [RelayCommand]
+    private Task ReprintHandoverAsync() => SendPaperAsync("ShiftHandover", "إعادة طباعة ورقة تسليم الوردية", "أُرسلت نسخة مُعلَّمة «إعادة طباعة» من ورقة التسليم للطابعة.");
+
+    private async Task SendPaperAsync(string documentKind, string reason, string sentMessage)
     {
         if (_shiftId is null || IsReprinting) return;
         IsReprinting = true;
         ReprintMessage = null;
         try
         {
-            const string reason = "إعادة طباعة ورقة إغلاق الوردية";
             var (approvalId, approverId, error) = await ReprintApproval.ResolveAsync(_session, ReprintManagerPin, reason);
             if (error is not null) { ReprintMessage = error; return; }
             var result = await _session.Api.ReprintDocumentAsync(new ReprintDocumentRequest(
-                $"rp-{Guid.NewGuid():N}", "ShiftClose", _shiftId, _session.CurrentUser!.Id, reason, approvalId, approverId));
+                $"rp-{Guid.NewGuid():N}", documentKind, _shiftId, _session.CurrentUser!.Id, reason, approvalId, approverId));
             if (result.Success) ReprintManagerPin = "";
-            ReprintMessage = result.Success
-                ? "أُرسلت نسخة مُعلَّمة «إعادة طباعة» للطابعة."
-                : result.Error ?? "تعذر إرسال إعادة الطباعة.";
+            ReprintMessage = result.Success ? sentMessage : result.Error ?? "تعذر إرسال أمر الطباعة.";
             if (result.Success) await LoadAsync();
         }
         finally

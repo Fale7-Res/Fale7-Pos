@@ -19,7 +19,7 @@ public partial class DeliveryViewModel
 
     public IReadOnlyList<StatsPeriodOption> StatsPeriods { get; } = new[]
     {
-        new StatsPeriodOption("today", "اليوم"),
+        new StatsPeriodOption("day", "يوم العمل"),
         new StatsPeriodOption("last7", "آخر ٧ أيام"),
         new StatsPeriodOption("month", "هذا الشهر"),
         new StatsPeriodOption("custom", "فترة مخصصة"),
@@ -38,6 +38,11 @@ public partial class DeliveryViewModel
     public bool IsCustomStatsPeriod => SelectedStatsPeriod?.Key == "custom";
     public bool HasStatistics => DriverStatistics is not null;
 
+    /// <summary>The business dates the figures cover, as the server resolved them.</summary>
+    public string StatsDatesText => DriverStatistics is { FromBusinessDate: { } from, ToBusinessDate: { } to }
+        ? from == to ? $"يوم العمل {from:yyyy-MM-dd}" : $"أيام العمل من {from:yyyy-MM-dd} إلى {to:yyyy-MM-dd}"
+        : "";
+
     partial void OnSelectedStatsPeriodChanged(StatsPeriodOption? value)
     {
         OnPropertyChanged(nameof(IsCustomStatsPeriod));
@@ -47,6 +52,7 @@ public partial class DeliveryViewModel
     partial void OnDriverStatisticsChanged(DriverStatisticsDto? value)
     {
         OnPropertyChanged(nameof(HasStatistics));
+        OnPropertyChanged(nameof(StatsDatesText));
         OnPropertyChanged(nameof(AverageDeliveryMinutesDisplay));
         OnPropertyChanged(nameof(LastOrderDisplay));
         OnPropertyChanged(nameof(LastSettlementDisplay));
@@ -72,22 +78,6 @@ public partial class DeliveryViewModel
         ? TimeZoneInfo.ConvertTime(value, Falah.Domain.Common.BusinessClock.CairoTimeZone).ToString("yyyy-MM-dd HH:mm")
         : "—";
 
-    private (DateTimeOffset From, DateTimeOffset To) ResolveStatsRange()
-    {
-        var today = Falah.Domain.Common.BusinessClock.Today();
-        var (from, to) = SelectedStatsPeriod?.Key switch
-        {
-            "last7" => (today.AddDays(-6), today),
-            "month" => (new DateOnly(today.Year, today.Month, 1), today),
-            "custom" => (DateOnly.FromDateTime(StatsFromDate.Date), DateOnly.FromDateTime(StatsToDate.Date)),
-            _ => (today, today),
-        };
-        if (to < from) (from, to) = (to, from);
-        // Cairo business-day boundaries, the same range every other report in this app uses.
-        return (Falah.Domain.Common.BusinessClock.UtcRangeForBusinessDate(from).Start,
-                Falah.Domain.Common.BusinessClock.UtcRangeForBusinessDate(to).End);
-    }
-
     private int _statisticsVersion;
 
     private async Task LoadDriverStatisticsAsync(string driverId)
@@ -97,8 +87,10 @@ public partial class DeliveryViewModel
         StatisticsError = null;
         try
         {
-            var (from, to) = ResolveStatsRange();
-            var result = await _session.Api.GetDriverStatisticsAsync(driverId, from, to);
+            // The server owns which business day is current; only a typed range carries dates.
+            var result = await _session.Api.GetDriverStatisticsAsync(driverId, SelectedStatsPeriod?.Key ?? "day",
+                IsCustomStatsPeriod ? DateOnly.FromDateTime(StatsFromDate.Date) : null,
+                IsCustomStatsPeriod ? DateOnly.FromDateTime(StatsToDate.Date) : null);
             if (version != _statisticsVersion) return;
             if (!result.Success || result.Value is null)
             {

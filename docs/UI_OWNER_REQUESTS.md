@@ -1081,3 +1081,77 @@ Code review of the uncommitted work of 2026-11-29..12-01 and the decisions it ne
 - **One printed number can be two orders** (it restarts every shift, #1 per shift and د1 per day): the order lookup lists every order the typed number can
   mean (`GET /api/orders/lookup-matches`, limited to what the user may open) and the cashier chooses; the pending-transfer and awaiting-pickup lists open
   their order **by its id**, no longer by its printed number (which opened the newest order carrying it - not necessarily the one clicked).
+
+### Short handover paper and the shifts screen's labels (owner, 2026-12-02)
+
+- **Closing a shift prints only the short «تسليم وردية» paper** (receipt printer): who, expenses, revenue and handover, open items,
+  signatures - the full statement's own lines without the sales summary and the payment methods (`PrintRules.ComposeShiftHandoverPaper`).
+  **The full closing statement prints only when asked** («طباعة الورقة الكاملة» on the closing window and the shifts screen), marked
+  «إعادة طباعة» from the second time. «إعادة ورقة التسليم» repeats the short paper. No migration (`PrintDocumentKind.ShiftHandover`
+  is a stored string).
+- **Shifts screen:** the numbers were checked by test (a row equals the frozen statement; each shift's card and row hold only its own
+  money; an open shift stays blind). The row's «المصروفات» sums every account while the drawer count deducts drawer expenses only, so
+  the labels now say which is which («المصروفات (كل الحسابات)», «المتوقع بالدرج (بالفكة)», «صافي المبيعات»). No figure changed.
+- **Tests** (scratchpad copy of this tree): domain 681/681, client 642/642, integration 1250 tests, every one passed but **not in one
+  run**: the full run (2 h 14 m) passed 1085 and failed 165 on SQL Server errors (out of memory, dropped connections); the 12 affected
+  classes re-run passed 197/198; the last class (`AttendanceVerticalSliceTests`) passed 36/36 after the laptop was restarted. The
+  cashier client builds with 0 errors.
+- **Not done:** the new closing-window buttons and shifts-screen labels were not run on screen, and neither paper was printed on the
+  restaurant's printer.
+
+## Order numbers jumped after collecting an old pickup — 2026-12-03
+
+Restaurant report: the numbers went from #10 to something else. Found on a restored copy of the restaurant's backup (not `Falah`):
+an unpaid pickup collected in a later shift moves into it keeping its number, and the 2026-12-02 close-out audit counted a shift's
+next number as "highest number in the shift + 1". Collecting the old #346 made the new shift go #8 → #347, and #347–#356 were then
+printed in both shifts. Money was not affected.
+
+- **Fix** (`OrderNumberAllocator`, server only, no migration): a shift counts from the numbers it gave itself; a moved-in pickup
+  neither sets the count nor shares a number - the count steps over it when it reaches it. Delivery numbering is unchanged.
+- **Numbers already printed stay.** A shift that already jumped continues from its own highest number; the next shift starts at #1.
+- **RED → GREEN:** two tests in `OrderNumberingTests` failed first (sales after the collection numbered #5, #6, #7; a new shift
+  started at #5 instead of #1), then `OrderNumberingTests`, `PickupPayOnCollectionTests`, `OrderLookupByTypedNumberTests` and the
+  paid-pickup tests passed 27/27; domain 681/681; the checkout, pickup-workflow, delivery-intake and shift-close classes 76/76.
+
+## A driver's account that no screen showed - 2026-12-04
+
+Restaurant report: the business day would not close - four delivery orders showed on no screen and read as settled. Checked on a
+restored copy of the restaurant's backup (not `Falah`): the 55 delivery orders of the 12/3 17:52 backup reconciled with no
+mismatch, and the server logs show no settlement request ever sent for driver عثمان, who held four failed orders (no money). The
+failed orders had left the waiting list, the drivers list showed bare names, and the till had no way into a driver's account:
+the close-out audit (`2efed2f`) had removed the only control that opened it. The owner settled the driver and closed the day.
+
+- **Waiting list:** a failed order stays on it until its driver is settled, labelled «مستني تسوية السائق» and «مفيش فلوس على
+  السواق»; an order voided before it ever left is not listed.
+- **Both queue screens:** a strip «حسابات سواقين لسه مفتوحة» names every driver with something open (orders not settled, how
+  many still out, carried balance); a tap opens the account. The drivers list shows the same text. A switched-off driver is
+  listed while something is open.
+- **Till:** the «تسوية السائقين» button is back.
+- **Day close:** the unfinished-delivery blocker names the driver and the way to settle, even when the amount is zero.
+- **Driver account:** a driver with only failed orders or a carried balance reads as waiting for settlement; the daily driver
+  statement marks settled from the delivery itself.
+- No figure's formula changed and there is no migration.
+- **RED -> GREEN:** new tests in `DeliveryPickupWorkflowTests`, `DriverFeeSettlementAndHandoverTests` and
+  `DriverAccountsOnScreenTests`. Client 646/646, domain 681/681, both WinUI builds 0 errors, the 15 delivery, driver, day-close,
+  statement, trading-day, void, permission, limit and audit integration classes 218/218 (30 min). The full integration suite was
+  **not** run on this tree.
+- **On screen** (scratch database, demo users): till - strip, a failed order's card, settling a driver with zero (left the strip
+  and the failed cards), the «تسوية السائقين» list; call center - strip, drivers list, a driver's account with an order still out.
+  No printing.
+- **Seen, not changed:** the account window's «إحصائيات السائق - اليوم» counts by calendar day from midnight and includes
+  settled orders, so after a settlement it can still show orders while the account above shows none. The owner reported such a
+  difference between two drivers on the call center; not confirmed to be this (photos awaited).
+
+### Driver statistics follow the business day (owner, 2026-12-04)
+
+Owner's screenshots from the restaurant: on one night one driver read 8 orders, one read 1 assigned and 3 delivered, and one
+read zero after working the evening. The panel counted from midnight, by each delivery's own timestamps. Owner approved the
+change. The panel now counts the orders of the business day (see `docs/METRIC_DEFINITIONS.md`, driver statistics), says which
+dates it shows, and «اليوم» is now «يوم العمل». The server resolves the period; a station not updated yet still gets figures
+(its instants are read as Cairo dates). Money to settle, settlements and the schema did not change.
+
+- RED -> GREEN: `Driver_statistics_follow_the_business_day_across_midnight` (failed with 3 for 2); the client test in
+  `DriverAccountsOnScreenTests` was written together with the change. Client 647/647, delivery, driver, station-permission and
+  daily-statement integration classes 184/184, both WinUI builds and the server 0 errors.
+- On screen (scratch database with the day dated yesterday and orders before midnight): till and call center showed the
+  business date and the evening's orders. The week, month and custom periods were tested by test, not on screen.

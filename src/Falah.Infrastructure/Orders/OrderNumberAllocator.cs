@@ -31,11 +31,22 @@ internal static class OrderNumberAllocator
         if (result.Value is not int code || code < 0)
             throw new DomainException("الطلب ما اتسجلش علشان جهاز تاني بيسجّل طلب في نفس اللحظة. أعد المحاولة.");
 
-        // The highest number already issued + 1 - not a count of rows: an unpaid pickup collected in a later shift moves into it keeping
-        // its number, and a count would reach that number again a few sales later (audit 2026-12-02).
-        var issued = delivery
-            ? await db.Orders.Where(o => o.BusinessDayId == businessDayId && o.OrderType == deliveryWire).Select(o => o.OrderNumber).ToListAsync(ct)
-            : await db.Orders.Where(o => o.ShiftId == shiftId && o.OrderType != deliveryWire).Select(o => o.OrderNumber).ToListAsync(ct);
-        return OrderNumbering.Format(type, issued.Select(OrderNumbering.NumberOf).DefaultIfEmpty(0).Max() + 1);
+        if (delivery)
+        {
+            var issued = await db.Orders.Where(o => o.BusinessDayId == businessDayId && o.OrderType == deliveryWire).Select(o => o.OrderNumber).ToListAsync(ct);
+            return OrderNumbering.Format(type, issued.Select(OrderNumbering.NumberOf).DefaultIfEmpty(0).Max() + 1);
+        }
+
+        // An unpaid pickup collected in a later shift moves into it keeping its number (RegisteredShiftId says where it came from). The
+        // count follows the highest number this shift itself gave - a moved-in #346 made the evening jump from #8 to #347 (restaurant,
+        // 2026-12-03) - and steps over a moved-in number when it reaches it, so no two orders of a shift share one (audit 2026-12-02).
+        // Everything registered in an open shift is still in it, so ShiftId alone finds all of its own.
+        var inShift = await db.Orders.Where(o => o.ShiftId == shiftId && o.OrderType != deliveryWire)
+            .Select(o => new { o.OrderNumber, o.RegisteredShiftId }).ToListAsync(ct);
+        var next = inShift.Where(o => o.RegisteredShiftId == null || o.RegisteredShiftId == shiftId)
+            .Select(o => OrderNumbering.NumberOf(o.OrderNumber)).DefaultIfEmpty(0).Max() + 1;
+        var taken = inShift.Select(o => OrderNumbering.NumberOf(o.OrderNumber)).ToHashSet();
+        while (taken.Contains(next)) next++;
+        return OrderNumbering.Format(type, next);
     }
 }

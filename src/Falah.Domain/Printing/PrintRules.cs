@@ -602,11 +602,22 @@ public static class PrintRules
     /// open, and signatures. <paramref name="recomputed"/> marks a statement rebuilt from today's
     /// records because the shift was closed before statements were frozen; the paper says so.
     /// </summary>
-    public static ComposedTicket ComposeShiftCloseStatement(ShiftCloseStatement s, bool recomputed = false)
+    public static ComposedTicket ComposeShiftCloseStatement(ShiftCloseStatement s, bool recomputed = false) =>
+        ComposeCloseStatement(s, recomputed, handoverOnly: false);
+
+    /// <summary>
+    /// Owner, 2026-12-02: the short paper that goes with the money. The same statement, cut down to who closed, the
+    /// expenses, the revenue and the handover, what is still open, and the signatures - the sales summary and the payment
+    /// methods stay on the full statement, which remains the record. Nothing is recomputed: same lines, same figures.
+    /// </summary>
+    public static ComposedTicket ComposeShiftHandoverPaper(ShiftCloseStatement s, bool recomputed = false) =>
+        ComposeCloseStatement(s, recomputed, handoverOnly: true);
+
+    private static ComposedTicket ComposeCloseStatement(ShiftCloseStatement s, bool recomputed, bool handoverOnly)
     {
         static string Egp(long piastres) => TicketFormat.Amount(Money.FromPiastres(piastres));
         var lines = new List<TicketElement>();
-        lines.AddRange(SlipHeading(s.RestaurantName, s.SubName, "إغلاق وتسليم وردية"));
+        lines.AddRange(SlipHeading(s.RestaurantName, s.SubName, handoverOnly ? "تسليم وردية" : "إغلاق وتسليم وردية"));
         if (recomputed)
             lines.Add(TicketLayout.CenteredLine("محسوبة من السجلات الحالية - أُغلقت قبل حفظ ورقة الإغلاق", size: TicketTextSize.Normal));
 
@@ -616,34 +627,37 @@ public static class PrintRules
         lines.Add(TicketLayout.SlipLine("يوم العمل", "\u200E" + s.BusinessDate.ToString("dd-MM-yyyy", System.Globalization.CultureInfo.InvariantCulture)));
         lines.Add(TicketLayout.SlipLine("الكاشير", s.CashierName));
         if (s.ClosedByName != s.CashierName) lines.Add(TicketLayout.SlipLine("أغلقها", s.ClosedByName));
-        lines.Add(TicketLayout.SlipLine("الفتح", FormatCairo(s.OpenedAtUtc)));
+        if (!handoverOnly) lines.Add(TicketLayout.SlipLine("الفتح", FormatCairo(s.OpenedAtUtc)));
         lines.Add(TicketLayout.SlipLine("الإغلاق", FormatCairo(s.ClosedAtUtc)));
 
         var sales = s.Sales;
-        lines.Add(TicketLayout.ThinRule());
-        lines.Add(TicketLayout.SectionBand("ملخص المبيعات"));
-        lines.Add(TicketLayout.MoneyLine("عدد الطلبات", sales.OrderCount.ToString(System.Globalization.CultureInfo.InvariantCulture), size: TicketTextSize.Large));
-        if (sales.CancelledOrderCount > 0)
-            lines.Add(TicketLayout.MoneyLine("طلبات ملغاة (خارج المبيعات)", sales.CancelledOrderCount.ToString(System.Globalization.CultureInfo.InvariantCulture), size: TicketTextSize.Large));
-        lines.Add(TicketLayout.MoneyLine("المبيعات بأسعار القائمة", Egp(sales.ListSalesPiastres), size: TicketTextSize.Large));
-        if (sales.OffersPiastres > 0) lines.Add(TicketLayout.MoneyLine("قيمة العروض", Egp(sales.OffersPiastres), size: TicketTextSize.Large));
-        if (sales.CompsPiastres > 0) lines.Add(TicketLayout.MoneyLine("الضيافة", Egp(sales.CompsPiastres), size: TicketTextSize.Large));
-        if (sales.ManualDiscountsPiastres > 0) lines.Add(TicketLayout.MoneyLine("خصم يدوي", Egp(sales.ManualDiscountsPiastres), size: TicketTextSize.Large));
-        lines.Add(TicketLayout.MoneyLine("إجمالي المبيعات", Egp(sales.GrossSalesPiastres), bold: true, size: TicketTextSize.Large));
-        if (sales.RefundsPiastres > 0) lines.Add(TicketLayout.MoneyLine("المرتجعات", Egp(sales.RefundsPiastres), size: TicketTextSize.Large));
-        lines.Add(TicketLayout.MoneyLine("صافي المبيعات", Egp(sales.NetSalesPiastres), bold: true, size: TicketTextSize.Large));
+        if (!handoverOnly)
+        {
+            lines.Add(TicketLayout.ThinRule());
+            lines.Add(TicketLayout.SectionBand("ملخص المبيعات"));
+            lines.Add(TicketLayout.MoneyLine("عدد الطلبات", sales.OrderCount.ToString(System.Globalization.CultureInfo.InvariantCulture), size: TicketTextSize.Large));
+            if (sales.CancelledOrderCount > 0)
+                lines.Add(TicketLayout.MoneyLine("طلبات ملغاة (خارج المبيعات)", sales.CancelledOrderCount.ToString(System.Globalization.CultureInfo.InvariantCulture), size: TicketTextSize.Large));
+            lines.Add(TicketLayout.MoneyLine("المبيعات بأسعار القائمة", Egp(sales.ListSalesPiastres), size: TicketTextSize.Large));
+            if (sales.OffersPiastres > 0) lines.Add(TicketLayout.MoneyLine("قيمة العروض", Egp(sales.OffersPiastres), size: TicketTextSize.Large));
+            if (sales.CompsPiastres > 0) lines.Add(TicketLayout.MoneyLine("الضيافة", Egp(sales.CompsPiastres), size: TicketTextSize.Large));
+            if (sales.ManualDiscountsPiastres > 0) lines.Add(TicketLayout.MoneyLine("خصم يدوي", Egp(sales.ManualDiscountsPiastres), size: TicketTextSize.Large));
+            lines.Add(TicketLayout.MoneyLine("إجمالي المبيعات", Egp(sales.GrossSalesPiastres), bold: true, size: TicketTextSize.Large));
+            if (sales.RefundsPiastres > 0) lines.Add(TicketLayout.MoneyLine("المرتجعات", Egp(sales.RefundsPiastres), size: TicketTextSize.Large));
+            lines.Add(TicketLayout.MoneyLine("صافي المبيعات", Egp(sales.NetSalesPiastres), bold: true, size: TicketTextSize.Large));
 
-        lines.Add(TicketLayout.ThinRule());
-        lines.Add(TicketLayout.SectionBand("طرق الدفع والتحصيل"));
-        lines.Add(TicketLayout.MoneyLine("نقدًا", Egp(sales.CashPiastres), size: TicketTextSize.Large));
-        lines.Add(TicketLayout.MoneyLine("بطاقة", Egp(sales.CardPiastres), size: TicketTextSize.Large));
-        lines.Add(TicketLayout.MoneyLine("إنستاباي (مؤكد)", Egp(sales.InstaPayPiastres), size: TicketTextSize.Large));
-        lines.Add(TicketLayout.MoneyLine("محفظة (مؤكد)", Egp(sales.WalletPiastres), size: TicketTextSize.Large));
-        if (sales.PendingElectronicPiastres > 0)
-            lines.Add(TicketLayout.MoneyLine("تحويلات لم تُؤكَّد بعد", Egp(sales.PendingElectronicPiastres), size: TicketTextSize.Large));
-        if (sales.CashWithDriversPiastres > 0)
-            lines.Add(TicketLayout.MoneyLine("نقدية مع السائقين لم تُسوَّ", Egp(sales.CashWithDriversPiastres), size: TicketTextSize.Large));
-        lines.Add(TicketLayout.MoneyLine("المحصّل فعليًا", Egp(sales.CollectedPiastres), bold: true, size: TicketTextSize.Large));
+            lines.Add(TicketLayout.ThinRule());
+            lines.Add(TicketLayout.SectionBand("طرق الدفع والتحصيل"));
+            lines.Add(TicketLayout.MoneyLine("نقدًا", Egp(sales.CashPiastres), size: TicketTextSize.Large));
+            lines.Add(TicketLayout.MoneyLine("بطاقة", Egp(sales.CardPiastres), size: TicketTextSize.Large));
+            lines.Add(TicketLayout.MoneyLine("إنستاباي (مؤكد)", Egp(sales.InstaPayPiastres), size: TicketTextSize.Large));
+            lines.Add(TicketLayout.MoneyLine("محفظة (مؤكد)", Egp(sales.WalletPiastres), size: TicketTextSize.Large));
+            if (sales.PendingElectronicPiastres > 0)
+                lines.Add(TicketLayout.MoneyLine("تحويلات لم تُؤكَّد بعد", Egp(sales.PendingElectronicPiastres), size: TicketTextSize.Large));
+            if (sales.CashWithDriversPiastres > 0)
+                lines.Add(TicketLayout.MoneyLine("نقدية مع السائقين لم تُسوَّ", Egp(sales.CashWithDriversPiastres), size: TicketTextSize.Large));
+            lines.Add(TicketLayout.MoneyLine("المحصّل فعليًا", Egp(sales.CollectedPiastres), bold: true, size: TicketTextSize.Large));
+        }
 
         if (s.Expenses.Count > 0)
         {
@@ -704,7 +718,7 @@ public static class PrintRules
         lines.Add(TicketLayout.Space());
         lines.Add(TicketLayout.SlipLine("تسليم الكاشير", "..................."));
         lines.Add(TicketLayout.SlipLine("استلام المسؤول", "..................."));
-        return new ComposedTicket(PrintRoute.Receipt, s.ShiftReference, ShiftCloseLabel, lines);
+        return new ComposedTicket(PrintRoute.Receipt, s.ShiftReference, handoverOnly ? ShiftHandoverLabel : ShiftCloseLabel, lines);
     }
 
     public const string DriverStatementLabel = "كشف سائق";
@@ -789,6 +803,8 @@ public static class PrintRules
     /// <summary>What the Printing screen calls each slip - these stand where an order number stands
     /// on an order's ticket, so a queue of jobs reads as words rather than as ids.</summary>
     public const string ShiftCloseLabel = "إغلاق وردية";
+    /// <summary>The short handover paper that prints with the closing statement (owner, 2026-12-02).</summary>
+    public const string ShiftHandoverLabel = "تسليم وردية";
 
     /// <summary>Every slip opens with the shared internal header (paper redesign 2026-11-17). The
     /// sub-name is the customer header's line; internal papers carry the name and their own title.</summary>

@@ -33,6 +33,28 @@
                          PlaceholderText="ابحث برقم الطلب أو الاسم أو التليفون أو العنوان"
                          AutomationProperties.AutomationId="Queue_Search" AutomationProperties.Name="بحث في قائمة الانتظار"
                          Text="{Binding QueueSearch, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                <!-- Restaurant, 2026-12-04: every driver with something still open on him - money or not - is named here, and
+                     pressing him opens his account. A driver holding only failed orders was on no screen. -->
+                <Grid ColumnSpacing="8" Margin="0,6,0,0" Visibility="{Binding HasOpenDriverAccounts, Converter={StaticResource BoolToVisibleConverter}}">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                    <TextBlock Text="حسابات سواقين لسه مفتوحة:" Style="{StaticResource CaptionText}" FontWeight="Bold" VerticalAlignment="Center"
+                               Foreground="{ThemeResource WarningTextBrush}"/>
+                    <ScrollViewer Grid.Column="1" HorizontalScrollBarVisibility="Auto" HorizontalScrollMode="Enabled" VerticalScrollBarVisibility="Disabled">
+                        <ItemsControl ItemsSource="{Binding OpenDriverAccounts}">
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="8"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate><DataTemplate>
+                                <Button MinHeight="52" Style="{StaticResource SecondaryButtonStyle}"
+                                        AutomationProperties.AutomationId="Queue_OpenAccount" AutomationProperties.Name="{Binding Name}"
+                                        Command="{Binding ElementName=Root, Path=DataContext.OpenDriverAccountCommand}" CommandParameter="{Binding Driver}">
+                                    <StackPanel Spacing="2">
+                                        <TextBlock Text="{Binding Name}" FontWeight="Bold"/>
+                                        <TextBlock Text="{Binding OpenText}" FontSize="12"/>
+                                    </StackPanel>
+                                </Button>
+                            </DataTemplate></ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Grid>
                 <Border Background="{ThemeResource TextPrimaryBrush}" CornerRadius="8" Padding="10,6"
                         Visibility="{Binding ActionNote, Converter={StaticResource NullToCollapsedConverter}}">
                     <TextBlock Text="{Binding ActionNote}" Foreground="{ThemeResource CardBackgroundBrush}" FontWeight="SemiBold"/>
@@ -46,6 +68,8 @@
                 <Button Content="السائقون" MinHeight="44" Style="{StaticResource PrimaryButtonStyle}"
                         Visibility="{Binding CanOpenDirectory, Converter={StaticResource BoolToVisibleConverter}}"
                         Command="{Binding OpenDirectoryCommand}"/>
+                <Button Content="تسوية السائقين" MinHeight="44" Style="{StaticResource SecondaryButtonStyle}"
+                        AutomationProperties.AutomationId="Delivery_DriverAccounts" Command="{Binding OpenDriversListCommand}"/>
                 <Button Content="ترحيل" MinHeight="44" Style="{StaticResource SecondaryButtonStyle}"
                         AutomationProperties.AutomationId="Queue_Clear" AutomationProperties.Name="ترحيل قائمة الانتظار"
                         ToolTipService.ToolTip="يشيل الطلبات اللي خلصت من الواجهة علشان الوردية الجاية - ما بيمسحش حاجة"
@@ -184,6 +208,40 @@
         <!-- Action feedback -->
         <views:DeliveryModalsView Grid.Row="0" Grid.RowSpan="2"/>
         <views:DeliveryEditView Grid.Row="0" Grid.RowSpan="2"/>
+
+        <!-- Every driver, with what is still open on him: his account is where he is settled. -->
+        <Grid Grid.Row="0" Grid.RowSpan="2" Background="{ThemeResource OverlayBrush}"
+              Visibility="{Binding IsDriversListOpen, Converter={StaticResource BoolToVisibleConverter}}">
+            <Border Background="{ThemeResource CardBackgroundBrush}" CornerRadius="18" Padding="20" Width="480" MaxHeight="720"
+                    HorizontalAlignment="Center" VerticalAlignment="Center">
+                <Grid RowDefinitions="Auto,*" RowSpacing="12">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Text="تسوية السائقين" Style="{StaticResource SectionTitleText}" VerticalAlignment="Center"/>
+                        <Button Grid.Column="1" Content="إغلاق" MinHeight="44" Style="{StaticResource GhostButtonStyle}"
+                                Command="{Binding CloseDriversListCommand}"/>
+                    </Grid>
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                        <ItemsControl ItemsSource="{Binding DriverAccounts}">
+                            <ItemsControl.ItemTemplate><DataTemplate>
+                                <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" MinHeight="52"
+                                        Background="Transparent" BorderThickness="0,0,0,1" BorderBrush="{ThemeResource CardBorderBrush}"
+                                        AutomationProperties.Name="{Binding Name}"
+                                        Command="{Binding ElementName=Root, Path=DataContext.OpenDriverAccountCommand}" CommandParameter="{Binding Driver}">
+                                    <StackPanel Spacing="3">
+                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
+                                        <TextBlock Text="{Binding Phone}" Style="{StaticResource CaptionText}"
+                                                   Visibility="{Binding Phone, Converter={StaticResource NullToCollapsedConverter}}"/>
+                                        <TextBlock Text="{Binding OpenText}" Style="{StaticResource CaptionText}" FontWeight="Bold" TextWrapping="Wrap"
+                                                   Foreground="{ThemeResource WarningTextBrush}"
+                                                   Visibility="{Binding OpenText, Converter={StaticResource NullToCollapsedConverter}}"/>
+                                    </StackPanel>
+                                </Button>
+                            </DataTemplate></ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Grid>
+            </Border>
+        </Grid>
 
         <!-- Declared last so the directory layers above the board and its dispatch modals. -->
         <views:DeliveryDirectoryView Grid.Row="0" Grid.RowSpan="2" DataContext="{Binding Directory}"/>

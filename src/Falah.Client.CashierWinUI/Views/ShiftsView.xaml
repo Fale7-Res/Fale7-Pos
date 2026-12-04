@@ -113,7 +113,7 @@
                             </Border>
                             <Border Background="{ThemeResource GraphiteButtonBrush}" CornerRadius="16" Padding="12" MinWidth="130">
                                 <StackPanel Spacing="2">
-                                    <TextBlock Text="إجمالي المبيعات" Foreground="{ThemeResource TextOnDarkMutedBrush}" FontSize="11"/>
+                                    <TextBlock Text="صافي المبيعات" Foreground="{ThemeResource TextOnDarkMutedBrush}" FontSize="11"/>
                                     <TextBlock Text="{Binding ActiveShiftSummary.Sales.NetSalesPiastres, Converter={StaticResource PiastresToDisplayConverter}}"
                                                Foreground="{ThemeResource SuccessTextBrush}" FontWeight="Black" FontSize="16"/>
                                 </StackPanel>
@@ -141,7 +141,7 @@
                             </Border>
                             <Border Background="{ThemeResource GraphiteButtonBrush}" CornerRadius="16" Padding="12" MinWidth="130">
                                 <StackPanel Spacing="2">
-                                    <TextBlock Text="المصروفات المسجلة" Foreground="{ThemeResource TextOnDarkMutedBrush}" FontSize="11"/>
+                                    <TextBlock Text="المصروفات المسجلة (كل الحسابات)" Foreground="{ThemeResource TextOnDarkMutedBrush}" FontSize="11"/>
                                     <TextBlock Text="{Binding ActiveShiftSummary.ExpensesTotalPiastres, Converter={StaticResource PiastresToDisplayConverter}}"
                                                Foreground="{ThemeResource DangerBrush}" FontWeight="Black" FontSize="16"/>
                                 </StackPanel>
@@ -205,9 +205,9 @@
                                     <TextBlock Grid.Column="1" Text="تاريخ الفتح / الإغلاق" Style="{StaticResource TableHeaderText}"/>
                                     <TextBlock Grid.Column="2" Text="الكاشير المغلق" Style="{StaticResource TableHeaderText}"/>
                                     <TextBlock Grid.Column="3" Text="الافتتاح" Style="{StaticResource TableHeaderText}" HorizontalAlignment="Center"/>
-                                    <TextBlock Grid.Column="4" Text="المبيعات" Style="{StaticResource TableHeaderText}" HorizontalAlignment="Center"/>
-                                    <TextBlock Grid.Column="5" Text="المصروفات" Style="{StaticResource TableHeaderText}" HorizontalAlignment="Center"/>
-                                    <TextBlock Grid.Column="6" Text="المتوقع بالدرج" Style="{StaticResource TableHeaderText}" HorizontalAlignment="Center"/>
+                                    <TextBlock Grid.Column="4" Text="صافي المبيعات" Style="{StaticResource TableHeaderText}" HorizontalAlignment="Center"/>
+                                    <TextBlock Grid.Column="5" Text="المصروفات (كل الحسابات)" Style="{StaticResource TableHeaderText}" HorizontalAlignment="Center"/>
+                                    <TextBlock Grid.Column="6" Text="المتوقع بالدرج (بالفكة)" Style="{StaticResource TableHeaderText}" HorizontalAlignment="Center"/>
                                     <TextBlock Grid.Column="7" Text="الفعلي المعدود" Style="{StaticResource TableHeaderText}" HorizontalAlignment="Center"/>
                                     <TextBlock Grid.Column="8" Text="الفارق النقدي" Style="{StaticResource TableHeaderText}" HorizontalAlignment="Center"/>
                                     <TextBlock Grid.Column="9" Text="الإجراء" Style="{StaticResource TableHeaderText}" HorizontalAlignment="Center"/>
@@ -271,10 +271,10 @@
                                                         <TextBlock Text="نشطة" Foreground="{ThemeResource SuccessTextBrush}" FontWeight="Bold"
                                                                    HorizontalAlignment="Center"
                                                                    Visibility="{Binding IsClosed, Converter={StaticResource InverseBoolToVisibleConverter}}"/>
-                                                        <Button Content="طباعة التسليم" MinHeight="40" FontSize="12" HorizontalAlignment="Stretch"
+                                                        <Button Content="طباعة الورقة الكاملة" MinHeight="40" FontSize="12" HorizontalAlignment="Stretch"
                                                                 Style="{StaticResource SecondaryButtonStyle}"
                                                                 AutomationProperties.AutomationId="Shifts_ReprintClose"
-                                                                AutomationProperties.Name="إعادة طباعة إيصال التسليم"
+                                                                AutomationProperties.Name="طباعة ورقة إغلاق الوردية الكاملة"
                                                                 Visibility="{Binding IsClosed, Converter={StaticResource BoolToVisibleConverter}}"
                                                                 Command="{Binding ElementName=Root, Path=DataContext.ReprintShiftCloseCommand}" CommandParameter="{Binding}"/>
                                                         <Button Content="ورقة الإغلاق" MinHeight="40" FontSize="12" HorizontalAlignment="Stretch"

@@ -198,6 +198,7 @@ public partial class DeliveryViewModel : ObservableObject
                 Drivers.Clear();
                 foreach (var d in drivers.Value) Drivers.Add(d);
             }
+            await LoadDriverAccountsAsync();
         }
         finally
         {
@@ -672,6 +673,7 @@ public partial class DeliveryViewModel : ObservableObject
     [RelayCommand]
     private async Task OpenDriverAccountAsync(DriverDto driver)
     {
+        IsDriversListOpen = false;
         if (!CanEditAction) return;
         AccountDriver = driver;
         DriverAccount = null;

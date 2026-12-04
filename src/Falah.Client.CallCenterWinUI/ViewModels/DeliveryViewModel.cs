@@ -303,6 +303,7 @@ public partial class DeliveryViewModel : ObservableObject
                 Drivers.Clear();
                 foreach (var d in drivers.Value) Drivers.Add(d);
             }
+            await LoadDriverAccountsAsync();
         }
         finally
         {
