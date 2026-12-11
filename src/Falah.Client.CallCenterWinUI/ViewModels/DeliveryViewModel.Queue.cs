@@ -80,7 +80,7 @@ public partial class DeliveryViewModel
         public bool IsDelivery => Order.OrderType == "delivery";
         public string CustomerDisplay => Order.CustomerName is { Length: > 0 } n ? n : "عميل غير مسجّل";
         public string PhoneDisplay => Order.CustomerPhone ?? "";
-        // Audit 2026-11-25 U26: the composed address already names the area ("المنطقة ..."), so "area · address" printed it
+        // Audit 2026-11-25 U26: the composed address already names the area, so "area · address" printed it
         // twice; the area alone is kept only when there is no address.
         public string AddressDisplay => Order.DeliveryAddress is { Length: > 0 } address
             ? (Order.DeliveryArea is { Length: > 0 } area && !address.Contains(area) ? $"{area} · {address}" : address)

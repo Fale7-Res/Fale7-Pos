@@ -24,12 +24,22 @@
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
             <StackPanel Spacing="4">
                 <TextBlock Text="الوصفات والتكلفة" Style="{StaticResource PageTitleText}"/>
                 <TextBlock Text="مكوّنات كل صنف وتكلفتها الحقيقية ونسبة تكلفة الطعام" Style="{StaticResource PageSubtitleText}"/>
             </StackPanel>
-            <Button AutomationProperties.Name="تحديث" Grid.Column="1" MinHeight="44" MinWidth="52" VerticalAlignment="Center"
+            <Button Grid.Column="1" MinHeight="44" VerticalAlignment="Center" Content="الخامات وأسعارها"
+                    AutomationProperties.AutomationId="Recipes_Ingredients" Style="{StaticResource SecondaryButtonStyle}"
+                    Command="{Binding OpenIngredientsCommand}"
+                    Visibility="{Binding CanManageIngredients, Converter={StaticResource BoolToVisibleConverter}}"/>
+            <Button Grid.Column="2" MinHeight="44" VerticalAlignment="Center" Content="+ تكلفة صنف جديد"
+                    AutomationProperties.AutomationId="Recipes_New" Style="{StaticResource PrimaryButtonStyle}"
+                    Command="{Binding OpenNewRecipeCommand}"
+                    Visibility="{Binding CanStartNewRecipe, Converter={StaticResource BoolToVisibleConverter}}"/>
+            <Button AutomationProperties.Name="تحديث" Grid.Column="3" MinHeight="44" MinWidth="52" VerticalAlignment="Center"
                     Style="{StaticResource SecondaryButtonStyle}" Command="{Binding LoadCommand}"
                     ToolTipService.ToolTip="تحديث">
                 <FontIcon Glyph="&#xE72C;" FontSize="13"/>
@@ -124,7 +134,7 @@
                             <FontIcon Glyph="&#xE7C1;" FontSize="24" Foreground="{ThemeResource BrandPrimaryBrush}"/>
                         </Border>
                         <TextBlock Text="لا توجد وصفات بعد" Style="{StaticResource SectionTitleText}" HorizontalAlignment="Center"/>
-                        <TextBlock Text="اربط الأصناف بمكوّناتها من شاشة القائمة لحساب التكلفة الفعلية"
+                        <TextBlock Text="دوس «+ تكلفة صنف جديد» فوق واختار الصنف"
                                    Style="{StaticResource MutedText}" HorizontalAlignment="Center"
                                    TextAlignment="Center" TextWrapping="Wrap"/>
                     </StackPanel>
@@ -446,5 +456,123 @@
                 </Grid>
             </Border>
         </Grid>
+        <!-- ============================ ingredients and their prices ============================ -->
+        <Border Grid.Row="2" Margin="28,0,28,22" Style="{StaticResource PageCardStyle}" Padding="20"
+                Background="{ThemeResource CardBackgroundBrush}"
+                Visibility="{Binding IsIngredientsOpen, Converter={StaticResource BoolToVisibleConverter}}">
+            <Grid ColumnSpacing="24">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="400"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Grid RowSpacing="10">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <TextBox MinHeight="44" PlaceholderText="ابحث عن خامة" AutomationProperties.AutomationId="Ingredients_Search"
+                             Text="{Binding IngredientListSearch, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                    <ListView Grid.Row="1" ItemsSource="{Binding IngredientRows}" SelectionMode="Single"
+                              AutomationProperties.AutomationId="Ingredients_List"
+                              SelectedItem="{Binding SelectedIngredient, Mode=TwoWay}">
+                        <ListView.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Spacing="2" Padding="4,6">
+                                    <TextBlock Text="{Binding Name}" Style="{StaticResource TableCellText}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                    <TextBlock Text="{Binding PriceDisplay}" Style="{StaticResource CaptionText}"
+                                               Foreground="{ThemeResource TextMutedBrush}"/>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                </Grid>
+                <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
+                    <StackPanel Spacing="12" MaxWidth="460" HorizontalAlignment="Stretch">
+                        <TextBlock Text="خامة وسعرها" Style="{StaticResource SectionTitleText}"/>
+                        <TextBox Header="اسم الخامة" MinHeight="44" PlaceholderText="مثال: لحمة"
+                                 AutomationProperties.AutomationId="Ingredient_Name" IsEnabled="{Binding CanNameIngredient}"
+                                 Text="{Binding IngredientName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                        <ComboBox Header="الوحدة" MinHeight="44" HorizontalAlignment="Stretch" IsEnabled="{Binding CanNameIngredient}"
+                                  AutomationProperties.AutomationId="Ingredient_Unit" ItemsSource="{Binding IngredientUnits}"
+                                  SelectedIndex="{Binding IngredientUnitIndex, Mode=TwoWay}"/>
+                        <TextBox Header="سعر الوحدة بالجنيه (سعر الكيلو أو اللتر أو القطعة)" MinHeight="44" InputScope="Number"
+                                 AutomationProperties.AutomationId="Ingredient_Price"
+                                 Text="{Binding IngredientPriceText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                        <TextBlock Text="السعر هنا تقديري. أول ما تسجّل فاتورة شراء للخامة، سعر الفاتورة هو اللي بيتحسب."
+                                   Style="{StaticResource CaptionText}" Foreground="{ThemeResource TextMutedBrush}" TextWrapping="Wrap"/>
+                        <TextBlock Text="{Binding IngredientError}" Style="{StaticResource BodyText}" TextWrapping="Wrap"
+                                   Foreground="{ThemeResource DangerBrush}"
+                                   Visibility="{Binding IngredientError, Converter={StaticResource NullToCollapsedConverter}}"/>
+                        <TextBlock Text="{Binding IngredientNote}" Style="{StaticResource BodyText}" TextWrapping="Wrap"
+                                   Visibility="{Binding IngredientNote, Converter={StaticResource NullToCollapsedConverter}}"/>
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <Button MinHeight="44" Content="حفظ" AutomationProperties.AutomationId="Ingredient_Save"
+                                    Style="{StaticResource PrimaryButtonStyle}" Command="{Binding SaveIngredientCommand}"/>
+                            <Button MinHeight="44" Content="خامة جديدة" AutomationProperties.AutomationId="Ingredient_New"
+                                    Style="{StaticResource SecondaryButtonStyle}" Command="{Binding NewIngredientCommand}"/>
+                            <Button MinHeight="44" Content="رجوع" AutomationProperties.AutomationId="Ingredient_Close"
+                                    Style="{StaticResource SecondaryButtonStyle}" Command="{Binding CloseIngredientsCommand}"/>
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
+        </Border>
+
+        <!-- ============================ a cost for a dish that has none ============================ -->
+        <Border Grid.Row="2" Margin="28,0,28,22" Style="{StaticResource PageCardStyle}" Padding="20"
+                Background="{ThemeResource CardBackgroundBrush}"
+                Visibility="{Binding IsNewRecipeOpen, Converter={StaticResource BoolToVisibleConverter}}">
+            <Grid ColumnSpacing="24">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="400"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Grid RowSpacing="10">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <TextBlock Text="1) اختار الصنف أو الحجم" Style="{StaticResource SectionTitleText}"/>
+                    <TextBox Grid.Row="1" MinHeight="44" PlaceholderText="ابحث باسم الصنف" AutomationProperties.AutomationId="NewRecipe_Search"
+                             Text="{Binding TargetSearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                    <ListView Grid.Row="2" ItemsSource="{Binding RecipeTargets}" SelectionMode="Single"
+                              AutomationProperties.AutomationId="NewRecipe_List"
+                              SelectedItem="{Binding SelectedTarget, Mode=TwoWay}">
+                        <ListView.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Spacing="2" Padding="4,6">
+                                    <TextBlock Text="{Binding Label}" Style="{StaticResource TableCellText}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                    <TextBlock Text="{Binding PriceDisplay}" Style="{StaticResource CaptionText}"
+                                               Foreground="{ThemeResource TextMutedBrush}"/>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                </Grid>
+                <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
+                    <StackPanel Spacing="12" MaxWidth="460" HorizontalAlignment="Stretch">
+                        <TextBlock Text="2) احسب التكلفة" Style="{StaticResource SectionTitleText}"/>
+                        <TextBlock Text="بالمكوّنات: لكل خامة كميتها (مثال: لحمة 0.250 كيلو)." Style="{StaticResource BodyText}" TextWrapping="Wrap"/>
+                        <Button MinHeight="44" Content="اكتب المكوّنات" AutomationProperties.AutomationId="NewRecipe_Ingredients"
+                                Style="{StaticResource PrimaryButtonStyle}" Command="{Binding WriteIngredientsCommand}"/>
+                        <StackPanel Spacing="12" Margin="0,16,0,0"
+                                    Visibility="{Binding CanSetDirectCost, Converter={StaticResource BoolToVisibleConverter}}">
+                            <TextBlock Text="أو رقم واحد: للصنف اللي مش هتفصّل مكوّناته، زي المشروبات." Style="{StaticResource BodyText}" TextWrapping="Wrap"/>
+                            <TextBox Header="تكلفة القطعة الواحدة بالجنيه" MinHeight="44" InputScope="Number"
+                                     AutomationProperties.AutomationId="NewRecipe_DirectCost"
+                                     Text="{Binding DirectCostText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                            <Button MinHeight="44" Content="حفظ التكلفة المباشرة" AutomationProperties.AutomationId="NewRecipe_SaveDirect"
+                                    Style="{StaticResource SecondaryButtonStyle}" Command="{Binding SaveDirectCostCommand}"/>
+                        </StackPanel>
+                        <TextBlock Text="{Binding NewRecipeError}" Style="{StaticResource BodyText}" TextWrapping="Wrap"
+                                   Foreground="{ThemeResource DangerBrush}"
+                                   Visibility="{Binding NewRecipeError, Converter={StaticResource NullToCollapsedConverter}}"/>
+                        <Button MinHeight="44" Content="رجوع" AutomationProperties.AutomationId="NewRecipe_Close"
+                                Style="{StaticResource SecondaryButtonStyle}" Command="{Binding CloseNewRecipeCommand}"/>
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
+        </Border>
     </Grid>
 </UserControl>

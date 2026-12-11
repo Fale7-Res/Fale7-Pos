@@ -180,8 +180,11 @@ public class DeliveryAmendmentTests : IAsyncLifetime
         Assert.Contains(contains, await response.Content.ReadAsStringAsync());
     }
 
+    // Owner, 2026-12-11: «الزيادة بتطبع هي بس بملاحظاتها فقط بدون باقي الاصناف القديمه» and «لما يتلغي حاجه يتطبع الاوردر المعدل
+    // بدون ما يكتب ايه ملغي» - each paper is decided by its own changes: the charcoal kitchen only gained an item, the station copy
+    // also lost one.
     [Fact]
-    public async Task The_kitchen_gets_a_ticket_marked_amended_with_what_was_added_and_taken_off()
+    public async Task A_paper_that_only_gains_items_prints_them_alone_and_one_that_loses_an_item_prints_the_whole_edited_order()
     {
         var order = await OrderAsync("cash", Line(_kofta), Line(_pepsi));
         await MarkPrintedAsync(order.OrderId);
@@ -190,21 +193,55 @@ public class DeliveryAmendmentTests : IAsyncLifetime
         var jobs = await _factory.QueryAsync(db => db.PrintJobs.Where(j => j.OrderId == order.OrderId && j.DocumentKind == "OrderAmendment").ToListAsync());
         Assert.Equal(new[] { "Charcoal", "Receipt" }, jobs.Select(j => j.Route).OrderBy(r => r));
 
-        using var scope = _factory.Services.CreateScope();
-        var tickets = scope.ServiceProvider.GetRequiredService<PrintJobQueryService>();
-        var kitchenContent = await tickets.ComposeTicketContentAsync(jobs.Single(j => j.Route == "Charcoal").Id);
-        var kitchen = kitchenContent.Lines.SelectMany(l => new[] { l.Text ?? "" }
-            .Concat(l.Cells?.Select(c => c.Text) ?? Array.Empty<string>())).ToList();
-        Assert.DoesNotContain(kitchen, t => t.Contains("تعديلات الأوردر"));
-        var shishRow = kitchen.FindIndex(t => t.Contains("وجبة شيش"));
-        Assert.True(shishRow > kitchen.FindIndex(t => t.Contains("كفتة")) && kitchen.FindIndex(shishRow + 1, t => t.StartsWith("زيادة +1")) > shishRow,
-            "the added item stays in its own row, where the order lists it, with its marker joined under it - not in a block of its own");
-        Assert.DoesNotContain(kitchen, t => t.StartsWith("زيادة:"));
-        Assert.DoesNotContain(kitchen, t => t.Contains("بيبسي"));   // not the charcoal kitchen's item
-        var stationContent = await tickets.ComposeTicketContentAsync(jobs.Single(j => j.Route == "Receipt").Id);
-        var stationCopy = stationContent.Lines.SelectMany(l => new[] { l.Text ?? "" }
-            .Concat(l.Cells?.Select(c => c.Text) ?? Array.Empty<string>())).ToList();
-        Assert.Contains(stationCopy, t => t.StartsWith("إلغاء") && t.Contains("بيبسي"));
+        var kitchen = await TicketAsync(jobs.Single(j => j.Route == "Charcoal").Id);
+        Assert.Contains("زيادة على الأوردر", kitchen);
+        Assert.Contains(kitchen, t => t.Contains("وجبة شيش"));
+        Assert.DoesNotContain(kitchen, t => t.Contains("كفتة"));     // already made: not printed again
+        Assert.DoesNotContain(kitchen, t => t.Contains("بيبسي"));
+
+        var station = await TicketAsync(jobs.Single(j => j.Route == "Receipt").Id);
+        Assert.Contains("الأوردر بعد التعديل", station);
+        Assert.Contains(station, t => t.Contains("كفتة"));
+        Assert.Contains(station, t => t.Contains("وجبة شيش"));
+        Assert.DoesNotContain(station, t => t.Contains("بيبسي"));     // the order as it now is - the removed item is simply not on it
+        Assert.DoesNotContain(station, t => t.Contains("إلغاء") || t.Contains("نقص") || t.Contains("زيادة"));
+    }
+
+    [Fact]
+    public async Task An_added_item_prints_with_its_notes_and_the_old_items_notes_do_not()
+    {
+        var order = await OrderAsync("cash", new CheckoutItemRequest(_kofta, null, 1, null, "حار"));
+        await MarkPrintedAsync(order.OrderId);
+        (await AmendAsync(_cashierId, order.OrderId, new[]
+        {
+            new CheckoutItemRequest(_kofta, null, 1, null, "حار"), new CheckoutItemRequest(_shishMeal, null, 2, null, "بدون طحينة"),
+        })).EnsureSuccessStatusCode();
+
+        var jobs = await _factory.QueryAsync(db => db.PrintJobs.Where(j => j.OrderId == order.OrderId && j.DocumentKind == "OrderAmendment").ToListAsync());
+        foreach (var job in jobs)
+        {
+            var paper = await TicketAsync(job.Id);
+            Assert.Contains("زيادة على الأوردر", paper);
+            Assert.Contains(paper, t => t.StartsWith("2 وجبة شيش"));
+            Assert.Contains(paper, t => t.Contains("بدون طحينة"));
+            Assert.DoesNotContain(paper, t => t.Contains("كفتة") || t.Contains("حار"));
+        }
+        Assert.Equal(new[] { "Charcoal", "Receipt" }, jobs.Select(j => j.Route).OrderBy(r => r));
+    }
+
+    [Fact]
+    public async Task Taking_one_off_a_quantity_prints_the_whole_edited_order_without_saying_what_went()
+    {
+        var order = await OrderAsync("cash", Line(_kofta, 3), Line(_shishMeal));
+        await MarkPrintedAsync(order.OrderId);
+        (await AmendAsync(_cashierId, order.OrderId, new[] { Line(_kofta, 2), Line(_shishMeal) })).EnsureSuccessStatusCode();
+
+        var kitchenJob = await _factory.QueryAsync(db => db.PrintJobs.SingleAsync(j => j.OrderId == order.OrderId && j.Route == "Charcoal" && j.DocumentKind == "OrderAmendment"));
+        var kitchen = await TicketAsync(kitchenJob.Id);
+        Assert.Contains("الأوردر بعد التعديل", kitchen);
+        Assert.Contains(kitchen, t => t.StartsWith("2 كفتة"));
+        Assert.Contains(kitchen, t => t.StartsWith("1 وجبة شيش"));
+        Assert.DoesNotContain(kitchen, t => t.Contains("نقص") || t.Contains("إلغاء") || t.Contains("زيادة"));
     }
 
     [Fact]
@@ -455,8 +492,10 @@ public class DeliveryAmendmentTests : IAsyncLifetime
 
         var paper = await _factory.QueryAsync(db => db.PrintJobs.SingleAsync(j => j.OrderId == order.OrderId && j.Route == "Charcoal" && j.DocumentKind == "OrderAmendment"));
         var ticket = await TicketAsync(paper.Id);
-        Assert.Contains(ticket, t => t.Contains("وجبة شيش"));
-        Assert.Equal(2, ticket.Count(t => t.StartsWith("زيادة +1")));   // the shish meal is new, the kofta is one more
+        // Both edits only added: one additions paper, the shish meal (new) and one more kofta - not the first kofta again.
+        Assert.Contains("زيادة على الأوردر", ticket);
+        Assert.Contains(ticket, t => t.StartsWith("1 وجبة شيش"));
+        Assert.Contains(ticket, t => t.StartsWith("1 كفتة"));
     }
 
     [Fact]

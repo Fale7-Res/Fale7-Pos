@@ -166,4 +166,19 @@ public sealed class OfferClientTests
         vm.SelectProductCommand.Execute(Meal);   // 81 + 200 = 281 ج
         Assert.Equal(1, Assert.Single(vm.Cart, l => l.IsGift).Quantity);
     }
+
+    /// <summary>Owner, 2026-12-08: the call center's item cards look like the till's - a best seller carries
+    /// «الأكثر مبيعًا» on its card at both stations, in every section, not only in the best-sellers shortcut.</summary>
+    [Fact]
+    public async Task Call_center_marks_a_best_seller_on_its_card_as_the_till_does()
+    {
+        var menu = Menu() with { BestSellerProductIds = new[] { "meal" } };
+        var desk = new CallCenter.ViewModels.CallCenterViewModel(new CallCenter.Services.AppSession(new CallCenter.Services.ApiClient(
+            Server(() => menu))) { CurrentUser = new UserSummaryDto("u", "كول", "cashier", new[] { "pos" }) }, new());
+        await desk.RetryLoadMenuCommand.ExecuteAsync(null);
+        desk.SelectedCategory = desk.Categories.Single(c => c.Id == "c1");
+
+        Assert.True(desk.VisibleProducts.Single(t => t.Product.Id == "meal").IsBestSeller);
+        Assert.False(desk.VisibleProducts.Single(t => t.Product.Id == "kofta").IsBestSeller);
+    }
 }

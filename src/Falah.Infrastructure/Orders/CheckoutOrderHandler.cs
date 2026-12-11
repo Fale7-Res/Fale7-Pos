@@ -338,6 +338,11 @@ public sealed class CheckoutOrderHandler
                     _db.TreasuryMovements.Add(ToEntity(movement));
                 }
                 new EfFinancialJournal(_db).Complete(saleKey);
+
+                // Owner, 2026-12-11: cash taken at the till opens the drawer, every sale (see CashSaleDrawer).
+                if (station == "till" && Falah.Infrastructure.CashDrawer.CashSaleDrawer.TakesCash(paymentMethod, splits, plan.PayableTotal))
+                    Falah.Infrastructure.CashDrawer.CashSaleDrawer.Queue(_db, $"cash-drawer-sale-{request.CheckoutRequestId}", request.ShiftId,
+                        $"بيع نقدي - أوردر {orderNumber}", cashierUser.Name, now);
             }
 
             await _db.SaveChangesAsync(ct);

@@ -12,7 +12,9 @@ public sealed record RecipeLineInput(string InventoryItemId, long QuantityMilliU
 /// a financial posting needs one - see SaveRecipeHandler's own doc comment.</summary>
 public sealed record SaveRecipeRequest(
     string RequestId, string? RecipeId, string ProductId, string Name, bool Active,
-    IReadOnlyList<RecipeLineInput> Lines, string ActorUserId, string? ManagerApprovalId, string? ManagerApproverUserId);
+    IReadOnlyList<RecipeLineInput> Lines, string ActorUserId, string? ManagerApprovalId, string? ManagerApproverUserId,
+    // Owner, 2026-12-11: the size (or bread type) this recipe is for. Null: the dish itself, or an existing recipe being edited.
+    string? VariantId = null);
 
 public sealed record RecipeLineDto(string InventoryItemId, long QuantityMilliUnits, string Kind, long? YieldUnitsPerBaseUnit);
 

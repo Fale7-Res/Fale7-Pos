@@ -34,6 +34,11 @@ public static class OrderAmendment
     public static IReadOnlyList<AmendmentChange> ForStation(IEnumerable<AmendmentChange> changes, string? station) =>
         changes.Where(c => station is null || string.Equals(c.PreparationStation, station, StringComparison.Ordinal)).ToList();
 
+    /// <summary>Owner, 2026-12-11: «الزيادة بتطبع هي بس بملاحظاتها» - a paper whose changes only add prints the additions alone;
+    /// one that also takes anything off (an item or part of a quantity) prints the whole order as it now is.</summary>
+    public static bool OnlyAdditions(IReadOnlyCollection<AmendmentChange> changes) =>
+        changes.Count > 0 && changes.All(c => c.QuantityDelta > 0);
+
     private static AmendmentChange Change(AmendmentLine line, int delta) =>
         new(line.ProductName, line.VariantName, string.IsNullOrWhiteSpace(line.Notes) ? null : line.Notes.Trim(), delta, line.PreparationStation);
 }

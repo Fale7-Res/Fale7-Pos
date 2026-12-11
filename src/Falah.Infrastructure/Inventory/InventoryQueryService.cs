@@ -270,7 +270,7 @@ public sealed class InventoryQueryService
         var recipes = await _db.Recipes.AsNoTracking().Include(r => r.Items).ToListAsync(ct);
         var ctx = await LoadCostingContextAsync(ct);
         var products = await _db.Products.AsNoTracking()
-            .Select(p => new { p.Id, p.Name, p.BasePricePiastres, p.CategoryId })
+            .Select(p => new { p.Id, p.Name, p.BasePricePiastres, p.CategoryId, p.RecipeId })
             .ToListAsync(ct);
         var categories = await _db.Categories.AsNoTracking().ToDictionaryAsync(c => c.Id, c => c.Name, ct);
         var variantPrices = await _db.ProductVariants.AsNoTracking()
@@ -286,9 +286,11 @@ public sealed class InventoryQueryService
             var cost = CostingRules.ComputeRecipeCost(recipe.Items.Select(ToDomainLine).ToList(), ctx);
             byProduct.TryGetValue(recipe.ProductId, out var product);
 
-            long? price = product is { BasePricePiastres: > 0 } ? product.BasePricePiastres
-                : variantPrices.TryGetValue(recipe.Id, out var variantPrice) ? variantPrice
-                : null;
+            // A size's recipe is measured against that size's price, not the dish's base price.
+            long? sizePrice = variantPrices.TryGetValue(recipe.Id, out var variantPrice) ? variantPrice : null;
+            long? price = sizePrice is not null && product?.RecipeId != recipe.Id ? sizePrice
+                : product is { BasePricePiastres: > 0 } ? product.BasePricePiastres
+                : sizePrice;
             var profit = Profitability(price, cost);
 
             result.Add(new RecipeCostSummaryDto(
@@ -309,7 +311,9 @@ public sealed class InventoryQueryService
         var live = summaries.Where(s => s.Active).ToList();
 
         var productsWithoutRecipe = await _db.Products.AsNoTracking()
-            .CountAsync(p => p.IsAvailable && p.RecipeId == null, ct);
+            // A dish sold in sizes is covered when every size on sale has its own recipe.
+            .CountAsync(p => p.IsAvailable && p.RecipeId == null
+                && (!p.Variants.Any(v => v.Active) || p.Variants.Any(v => v.Active && v.RecipeId == null)), ct);
 
         var ctx = await LoadCostingContextAsync(ct);
         var uncostedIngredients = ctx.InventoryItems

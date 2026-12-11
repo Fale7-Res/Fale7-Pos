@@ -149,6 +149,11 @@ public sealed class CollectPickupPaymentHandler
                         plan.PaymentMethod, balanceDue, businessDayId, request.ShiftId, cashierUser.Name, now)));
                 }
                 new EfFinancialJournal(_db).Complete(saleKey);
+
+                // Owner, 2026-12-11: a pickup paid in cash at the till opens the drawer too (see CashSaleDrawer).
+                if (Falah.Infrastructure.CashDrawer.CashSaleDrawer.TakesCash(plan.PaymentMethod, plan.SplitPayments, balanceDue))
+                    Falah.Infrastructure.CashDrawer.CashSaleDrawer.Queue(_db, $"cash-drawer-collect-{request.RequestId}", request.ShiftId,
+                        $"تحصيل نقدي - أوردر {order.OrderNumber}", cashierUser.Name, now);
             }
 
             _auditLog.Append(new AuditEvent(

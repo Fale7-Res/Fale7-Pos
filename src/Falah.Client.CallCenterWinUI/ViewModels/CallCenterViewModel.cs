@@ -96,6 +96,7 @@ public partial class CallCenterViewModel : ObservableObject
     /// <summary>The synthetic "best sellers" category, or null when there is no sales history to
     /// rank by - in which case no chip appears at all, rather than an empty one.</summary>
     private MenuCategoryDto? _bestSellers;
+    private HashSet<string> _bestSellerIds = new(StringComparer.Ordinal);
 
     private MenuCategoryDto? BuildBestSellers(IReadOnlyList<string> productIds)
     {
@@ -122,7 +123,8 @@ public partial class CallCenterViewModel : ObservableObject
                 p,
                 OffersFor(p).Select(o => new OfferChoice(p, o)).ToList(),
                 _session.Api.ProductImageUri(p.Id, p.ImageVersion),
-                iconByProduct.TryGetValue(p.Id, out var icon) ? icon : null));
+                iconByProduct.TryGetValue(p.Id, out var icon) ? icon : null,
+                _bestSellerIds.Contains(p.Id)));   // owner, 2026-12-08: the card is marked as on the till
         OnPropertyChanged(nameof(HasNoResults));
     }
 
@@ -174,6 +176,7 @@ public partial class CallCenterViewModel : ObservableObject
             // so putting it there would make each of them appear twice in a search.
             var bestSellerIds = result.Value.BestSellerProductIds ?? Array.Empty<string>();
             _bestSellers = BuildBestSellers(bestSellerIds);
+            _bestSellerIds = bestSellerIds.ToHashSet(StringComparer.Ordinal);
             if (_bestSellers is not null) CategoryTiles.Add(new CategoryTile(_bestSellers));
             foreach (var c in Categories) CategoryTiles.Add(new CategoryTile(c));
 

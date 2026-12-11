@@ -57,6 +57,11 @@ public sealed class SaveRecipeHandler
         await using var transaction = await _db.Database.BeginTransactionAsync(ct);
         await InventoryWriteLock.AcquireAsync(_db, ct);
 
+        ProductVariantEntity? size = null;
+        if (!string.IsNullOrEmpty(request.VariantId))
+            size = await _db.ProductVariants.FirstOrDefaultAsync(v => v.Id == request.VariantId && v.ProductId == request.ProductId, ct)
+                ?? throw new DomainException("الحجم المختار غير موجود لهذا الصنف.");
+
         var entity = await _db.Recipes.Include(r => r.Items).FirstOrDefaultAsync(r => r.Id == recipeId, ct);
         if (entity is null)
         {
@@ -87,11 +92,24 @@ public sealed class SaveRecipeHandler
         //
         // An INACTIVE recipe clears the link rather than leaving the product pointing at something
         // deliberately switched off - that would silently keep costing from a retired recipe.
+        //
+        // A recipe may belong to a SIZE (owner, 2026-12-11). The till takes the size's recipe first, so such a recipe is
+        // linked on the size and must not also become the recipe of the whole dish - editing it later included.
         var product = await _db.Products.FirstOrDefaultAsync(p => p.Id == request.ProductId, ct);
-        if (product is not null)
+        var sizesUsingIt = await _db.ProductVariants.Where(v => v.RecipeId == recipeId).ToListAsync(ct);
+        if (size is not null)
         {
-            if (request.Active) product.RecipeId = recipeId;
-            else if (product.RecipeId == recipeId) product.RecipeId = null;
+            size.RecipeId = request.Active ? recipeId : size.RecipeId == recipeId ? null : size.RecipeId;
+            if (!request.Active && product?.RecipeId == recipeId) product.RecipeId = null;
+        }
+        else if (!request.Active)
+        {
+            foreach (var used in sizesUsingIt) used.RecipeId = null;
+            if (product?.RecipeId == recipeId) product.RecipeId = null;
+        }
+        else if (product is not null && (sizesUsingIt.Count == 0 || product.RecipeId == recipeId))
+        {
+            product.RecipeId = recipeId;
         }
 
         await _db.SaveChangesAsync(ct);

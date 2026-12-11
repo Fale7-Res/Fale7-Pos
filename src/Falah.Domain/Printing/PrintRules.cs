@@ -264,10 +264,15 @@ public static class PrintRules
 
         // Read from the order's own frozen electronic-payment flag, never inferred from the amounts.
         var isPaid = header.IsPaid ?? (!header.ElectronicPaymentPending && totals.AmountPaid >= totals.Total);
+        var cashOnDelivery = !isPaid && !header.ElectronicPaymentPending
+            && CheckoutRules.IsCashOnDelivery(header.OrderType, totals.PaymentMethod, totals.Total);
         var paymentState = header.ElectronicPaymentPending ? "لم يُؤكَّد"
             : isPaid ? "مدفوع"
-            : CheckoutRules.IsCashOnDelivery(header.OrderType, totals.PaymentMethod, totals.Total) ? "عند الاستلام" : "غير مدفوع";
+            : cashOnDelivery ? "عند الاستلام" : "غير مدفوع";
         yield return TicketLayout.MoneyLine($"طريقة الدفع: {DescribePaymentMethod(totals.PaymentMethod)}", paymentState, size: TicketTextSize.Large);
+        // Owner, 2026-12-08: the till records cash on delivery with the total in the paid field; nothing is paid until the
+        // driver collects it, so the paper says what is due (ComposeCollectionInstruction), never «المدفوع».
+        if (cashOnDelivery) yield break;
         if (totals.AmountPaid.IsPositive) yield return TicketLayout.MoneyLine("المدفوع", TicketFormat.Amount(totals.AmountPaid), size: TicketTextSize.Large);
         if (totals.ChangeDue.IsPositive) yield return TicketLayout.MoneyLine("الباقي", TicketFormat.Amount(totals.ChangeDue), bold: true, size: TicketTextSize.Large);
     }
@@ -428,6 +433,31 @@ public static class PrintRules
             piece.Add(element);
         }
         lines.AddRange(MarkPiece(piece, changes));
+        return ticket with { Lines = lines };
+    }
+
+    /// <summary>
+    /// Owner, 2026-12-11 (replaces the in-place «زيادة +n» / «إلغاء» marks of 2026-12-02 on edit papers): an edit that only adds
+    /// prints the added items alone - the paper is composed from them - under «زيادة على الأوردر»; an edit that takes anything off
+    /// prints the whole order as it now is under «الأوردر بعد التعديل», without saying what went. Each physical piece says it at
+    /// its top, like a reprint; the rows themselves are the paper's own.
+    /// </summary>
+    public static ComposedTicket MarkAsEditPaper(ComposedTicket ticket, bool additionsOnly)
+    {
+        var title = additionsOnly ? "زيادة على الأوردر" : "الأوردر بعد التعديل";
+        var lines = new List<TicketElement>();
+        var startOfPiece = true;
+        foreach (var element in ticket.Lines)
+        {
+            if (startOfPiece && element is not TicketCut)
+            {
+                lines.Add(TicketLayout.CenteredLine(title, bold: true, size: TicketTextSize.Title));
+                lines.Add(TicketLayout.ThinRule());
+                startOfPiece = false;
+            }
+            lines.Add(element);
+            if (element is TicketCut) startOfPiece = true;
+        }
         return ticket with { Lines = lines };
     }
 

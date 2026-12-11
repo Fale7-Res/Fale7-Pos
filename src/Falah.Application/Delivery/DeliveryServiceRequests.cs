@@ -46,6 +46,12 @@ public static class DeliveryServiceSearch
         return starts.Concat(wordStarts).Concat(contains).ToList();
     }
 
+    /// <summary>The service a saved address goes with (owner, 2026-12-08): the one it was saved with; for an address saved
+    /// without one, the service named exactly like its area (spelling differences aside); otherwise none - never the service
+    /// that happened to be selected before. Both order-taking apps use this.</summary>
+    public static DeliveryServiceDto? ForSavedAddress(IEnumerable<DeliveryServiceDto> services, string? serviceId, string? area) =>
+        serviceId is not null ? services.FirstOrDefault(s => s.Id == serviceId) : Exact(services, area);
+
     /// <summary>The service whose whole name is the text (spelling differences aside), if exactly one is.</summary>
     public static DeliveryServiceDto? Exact(IEnumerable<DeliveryServiceDto> services, string? text)
     {

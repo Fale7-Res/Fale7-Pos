@@ -184,6 +184,26 @@ public sealed class PrintJobQueryService
         // after the handover) is the customer's priced receipt. Takeaway is always the receipt; delivery never is.
         var customerCopy = orderType == OrderType.Takeaway
             || (orderType == OrderType.Pickup && (isPickupReceipt || order.HandedOverAtUtc is not null));
+
+        // Owner, 2026-12-11: «الزيادة بتطبع هي بس بملاحظاتها فقط بدون باقي الاصناف القديمه» - an edit paper whose changes only add is
+        // composed from the added items alone (each with its own notes); «لما يتلغي حاجه يتطبع الاوردر المعدل بدون ما يكتب ايه ملغي» -
+        // one whose changes take anything off is the whole order as it now is. Each paper by its own changes: a kitchen by its own
+        // items, the station copy by all of them. A priced customer receipt is never cut down to the additions.
+        var additionsOnly = false;
+        if (isAmendment)
+        {
+            var requestId = job.CreateRequestId.StartsWith("amend-", StringComparison.Ordinal) ? job.CreateRequestId["amend-".Length..] : job.CreateRequestId;
+            var audit = await _db.AuditEvents.AsNoTracking().FirstOrDefaultAsync(a => a.Id == Falah.Infrastructure.Orders.AmendDeliveryOrderHandler.AuditId(requestId), ct);
+            // Review 2026-11-28: from the lines before this edit to the order as it prints - a later edit made while
+            // this paper waited is in it too (OrderAutoPrintService queues no second paper for this printer then).
+            var current = order.Items.Select(i => new AmendmentLine(i.ProductName, i.VariantName, i.Notes, i.Quantity, i.PreparationStation)).ToList();
+            var changes = Falah.Infrastructure.Orders.AmendDeliveryOrderHandler.ReadLines(audit) is { } lines
+                ? OrderAmendment.ForStation(OrderAmendment.Diff(lines.Before, current), route is PrintRoute.Charcoal or PrintRoute.Grill ? route.ToString() : null)
+                : Array.Empty<AmendmentChange>();
+            additionsOnly = OrderAmendment.OnlyAdditions(changes) && (route is PrintRoute.Charcoal or PrintRoute.Grill || !customerCopy);
+            if (additionsOnly) ticketItems = changes.Select(c => AddedItem(c, ticketItems)).ToList();
+        }
+
         var composed = route switch
         {
             PrintRoute.Charcoal or PrintRoute.Grill =>
@@ -197,15 +217,7 @@ public sealed class PrintJobQueryService
 
         if (isAmendment)
         {
-            var requestId = job.CreateRequestId.StartsWith("amend-", StringComparison.Ordinal) ? job.CreateRequestId["amend-".Length..] : job.CreateRequestId;
-            var audit = await _db.AuditEvents.AsNoTracking().FirstOrDefaultAsync(a => a.Id == Falah.Infrastructure.Orders.AmendDeliveryOrderHandler.AuditId(requestId), ct);
-            // Review 2026-11-28: from the lines before this edit to the order as it prints - a later edit made while
-            // this paper waited is in it too (OrderAutoPrintService queues no second paper for this printer then).
-            var current = order.Items.Select(i => new AmendmentLine(i.ProductName, i.VariantName, i.Notes, i.Quantity, i.PreparationStation)).ToList();
-            var changes = Falah.Infrastructure.Orders.AmendDeliveryOrderHandler.ReadLines(audit) is { } lines
-                ? OrderAmendment.ForStation(OrderAmendment.Diff(lines.Before, current), route is PrintRoute.Charcoal or PrintRoute.Grill ? route.ToString() : null)
-                : Array.Empty<AmendmentChange>();
-            composed = PrintRules.MarkAsAmended(composed, changes);
+            composed = PrintRules.MarkAsEditPaper(composed, additionsOnly);
         }
         else if ((orderType == OrderType.Delivery && await _db.DeliveryEvents.AsNoTracking()
                       .AnyAsync(e => e.OrderId == order.Id && e.Type == Falah.Infrastructure.Orders.AmendDeliveryOrderHandler.EventType, ct))
@@ -253,6 +265,17 @@ public sealed class PrintJobQueryService
     /// <summary>The closing statement's paper, composed exactly as the print agent receives it (UI-REQ-002 preview).</summary>
     public static ComposedTicketDto ComposeCloseStatementPaper(ShiftCloseStatement statement, bool recomputed) =>
         ToDto(PrintRules.ComposeShiftCloseStatement(statement, recomputed));
+
+    /// <summary>An added item as its own paper row: the order's line it was added to (same item, size and notes - the key
+    /// OrderAmendment.Diff groups by), with the added quantity only.</summary>
+    private static TicketItem AddedItem(AmendmentChange change, IReadOnlyList<TicketItem> items)
+    {
+        var line = items.FirstOrDefault(i => i.ProductName == change.ProductName && (i.VariantName ?? "") == (change.VariantName ?? "")
+            && (i.Notes ?? "").Trim() == (change.Notes ?? ""));
+        return line is null
+            ? new TicketItem(change.ProductName, change.VariantName, change.QuantityDelta, Money.Zero, Money.Zero, change.Notes, null, null, change.PreparationStation)
+            : line with { Quantity = change.QuantityDelta, TotalPrice = line.UnitPrice * change.QuantityDelta };
+    }
 
     private static ComposedTicketDto ToDto(ComposedTicket composed) =>
         new(composed.Route.ToString(), composed.OrderId, composed.OrderNumber,
@@ -409,7 +432,7 @@ public sealed class PrintJobQueryService
         var (header, totals) = await ReceiptPartsAsync(order, orderType, cashierName, ct);
         var paymentMethod = totals.PaymentMethod;
         var isCashOnDelivery = CheckoutRules.IsCashOnDelivery(orderType, paymentMethod, Money.FromPiastres(order.TotalPiastres));
-        var amountToCollect = Money.FromPiastres(Math.Max(0, order.TotalPiastres - order.AmountPaidPiastres));
+        var amountToCollect = Falah.Infrastructure.Delivery.DeliveryFactsComposer.AmountToCollect(order);
         var info = new DeliveryOrderTicketInfo(order.CustomerPhone, order.DeliveryNotes, amountToCollect, isCashOnDelivery);
         return PrintRules.ComposeDriverDispatchTicket(header, ticketItems, totals, info, driverName, assignedAt, earlierJobExists);
     }

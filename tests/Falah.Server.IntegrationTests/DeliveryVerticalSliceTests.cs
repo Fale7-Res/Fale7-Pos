@@ -573,6 +573,45 @@ public class DeliveryVerticalSliceTests : IAsyncLifetime
         Assert.DoesNotContain("إعادة إسناد", text); // the first dispatch is never marked
     }
 
+    /// <summary>Owner, 2026-12-08 (order د25 of 12/7): the till sends a cash-on-delivery order with its total in the paid
+    /// field. The driver's paper took «المطلوب تحصيله» as total minus that field, so it printed 0 for a till order and only
+    /// the added items (80 ج of 635) after an edit - while the driver's account rightly expected the whole order.</summary>
+    [Fact]
+    public async Task The_drivers_paper_asks_for_the_whole_order_when_the_till_sent_the_total_as_paid_and_the_order_was_edited()
+    {
+        var shiftId = await OpenShiftAsync();
+        await _factory.SeedDeliveryServiceAsync("svc-1", 0, "توصيل سريع");
+        var productId = await _factory.SeedProductAsync(15000);
+        var checkout = await _client.PostAsJsonAsync("/api/orders/checkout", new CheckoutOrderRequest(
+            CheckoutRequestId: $"req-{Guid.NewGuid():N}", CashierId: _cashierId, ShiftId: shiftId,
+            OrderType: "delivery", PaymentMethod: "cash",
+            Items: new[] { new CheckoutItemRequest(productId, null, 1, null, null) },
+            DiscountPiastres: 0, DeliveryFeePiastres: 0, CompAmountPiastres: 0,
+            CompApprovalId: null, CompApproverUserId: null, CompReason: null,
+            AmountPaidPiastres: 15000, SplitPayments: null, WalletProvider: null,   // what the till sends (CashierViewModel.Checkout)
+            TableNumber: null, CustomerName: "عميل اختبار", CustomerPhone: "01000000000", DeliveryAddress: null, DeliveryArea: "الحي السابع", BusinessDayId: null,
+            DeliveryStreet: "شارع 9", DeliveryServiceId: "svc-1", DeliveryServiceName: "توصيل سريع"));
+        checkout.EnsureSuccessStatusCode();
+        var order = (await checkout.Content.ReadFromJsonAsync<CheckoutOrderResult>())!;
+        (await _factory.PostAsSessionOfAsync(_client, _managerId, "/api/orders/amend-delivery", new AmendDeliveryOrderRequest(
+            $"amend-{Guid.NewGuid():N}", order.OrderId, new[] { new CheckoutItemRequest(productId, null, 2, null, null) }, _managerId,
+            null, null, "Receipt", null, null))).EnsureSuccessStatusCode();
+        var deliveryId = await GetDeliveryIdForOrderAsync(order.OrderId);
+        await MarkReadyAsync(deliveryId);
+        (await AssignAsync(deliveryId, await CreateDriverAsync("سائق المبلغ"))).EnsureSuccessStatusCode();
+
+        var job = await _factory.QueryAsync(db => db.PrintJobs.SingleAsync(j => j.OrderId == order.OrderId && j.Route == "DriverDispatch"));
+        var content = (await (await GetTicketContentAsync(job.Id)).Content.ReadFromJsonAsync<Falah.Application.Printing.ComposedTicketDto>())!;
+        var collectRow = content.Lines.Single(l => l.Cells is { Count: > 0 } cells && cells[0].Text == "المطلوب تحصيله");
+
+        Assert.Equal("300 ج", collectRow.Cells![1].Text);
+        var text = content.Lines.SelectMany(TicketDtoText.Of).ToList();
+        Assert.DoesNotContain("المدفوع", text);
+        // The driver's account expects the same amount the paper asks for.
+        Assert.Equal(30000, (await _client.GetFromJsonAsync<List<DeliveryDto>>("/api/delivery/board"))!
+            .Single(d => d.OrderId == order.OrderId).AmountToCollectPiastres);
+    }
+
     // ---- Owner, 2026-12-02: the driver's paper can be printed again ----
 
     private Task<HttpResponseMessage> ReprintDriverPaperAsync(string orderId, bool isReprint = true) =>

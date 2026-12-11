@@ -179,6 +179,22 @@ public class DeliveryPapersTests
         Assert.DoesNotContain(text, s => s.Contains("هدية الكولا") && s.Contains("بدل"));
     }
 
+    /// <summary>Owner, 2026-12-08 (order د25): the till records a cash-on-delivery order with its total in the paid
+    /// field, so the driver's paper printed «المدفوع» for money nobody had paid yet. Until the order is paid it says
+    /// what is due, not what was paid.</summary>
+    [Fact]
+    public void An_unpaid_cash_on_delivery_paper_prints_no_paid_amount()
+    {
+        var tillTotals = Totals with { AmountPaid = Money.FromEgp(310) };
+
+        var text = Texts(PrintRules.ComposeDriverDispatchTicket(Header(), Items, tillTotals, Collect, "محمود", Now, false));
+
+        Assert.DoesNotContain(text, s => s == "المدفوع");
+        Assert.DoesNotContain(text, s => s == "الباقي");
+        Assert.Contains(text, s => s.Contains("عند الاستلام"));
+        Assert.Contains(text, s => s.Contains("المطلوب تحصيله"));
+    }
+
     [Fact]
     public void A_reassigned_driver_paper_says_so() =>
         Assert.Contains("إعادة إسناد", Texts(PrintRules.ComposeDriverDispatchTicket(

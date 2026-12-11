@@ -29,6 +29,13 @@
                                                    HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                         <Image Source="{Binding ImageUri, Converter={StaticResource ImageUriToSourceConverter}}" Stretch="UniformToFill"
                                                Visibility="{Binding HasImage, Converter={StaticResource BoolToVisibleConverter}}"/>
+                                        <!-- Owner, 2026-12-08: the card reads as on the till - a best seller is marked. -->
+                                        <Border Background="{ThemeResource CardBackgroundBrush}" BorderBrush="{ThemeResource CardBorderBrush}" BorderThickness="1"
+                                                CornerRadius="8" Padding="8,3" Margin="8" HorizontalAlignment="Right" VerticalAlignment="Top"
+                                                Visibility="{Binding IsBestSeller, Converter={StaticResource BoolToVisibleConverter}}">
+                                            <TextBlock Text="🔥 الأكثر مبيعًا" FontSize="10" FontWeight="SemiBold"
+                                                       Foreground="{ThemeResource TextPrimaryBrush}"/>
+                                        </Border>
                                         <!-- Offers sit INSIDE the fixed picture band, not below the card. The grid's
                                              ItemsWrapGrid gives every item the FIRST item's height, so pills
                                              stacked under the card were cut off whenever the first product in the
@@ -89,7 +96,7 @@
                                     TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" Height="54"
                                     ToolTipService.ToolTip="{Binding Product.Name}"/>
                                 <Grid Grid.Row="2" ColumnSpacing="6"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                    <TextBlock Text="{Binding StartingPriceDisplay}" FontSize="18" FontWeight="Bold" Foreground="{ThemeResource BrandPrimaryBrush}" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{Binding StartingPriceDisplay}" FontSize="21" FontWeight="Bold" Foreground="{ThemeResource BrandPrimaryBrush}" VerticalAlignment="Center"/>
                                     <Border Grid.Column="1" Background="{ThemeResource InfoBackgroundBrush}" CornerRadius="15" Width="30" Height="30" HorizontalAlignment="Left">
                                         <FontIcon Glyph="&#xE710;" FontSize="12" Foreground="{ThemeResource BrandPrimaryBrush}"/>
                                     </Border>

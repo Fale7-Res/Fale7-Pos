@@ -36,6 +36,25 @@
      <FontIcon Glyph="&#xE707;" FontSize="16" Foreground="{ThemeResource BrandPrimaryBrush}"/>
     </Button>
    </Grid>
+   <!-- Owner, 2026-12-11: what the phone lookup found, under the phone box (it was only a tooltip) - a known caller with
+        their orders, a new one, or, in red, a lookup that got no answer (not a new customer). -->
+   <StackPanel Visibility="{Binding CustomerLookupFailed, Converter={StaticResource InverseBoolToVisibleConverter}}">
+    <TextBlock Text="{Binding CustomerLookupNote}" TextWrapping="Wrap" FontSize="12" Foreground="{ThemeResource TextMutedBrush}"
+               AutomationProperties.AutomationId="CallCenter_CustomerNote"
+               Visibility="{Binding CustomerLookupNote, Converter={StaticResource NullToCollapsedConverter}}"/>
+   </StackPanel>
+   <Border Background="{ThemeResource DangerBackgroundBrush}" CornerRadius="8" Padding="8,4"
+           Visibility="{Binding CustomerLookupFailed, Converter={StaticResource BoolToVisibleConverter}}">
+    <TextBlock Text="{Binding CustomerLookupNote}" TextWrapping="Wrap" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource DangerBrush}"
+               AutomationProperties.AutomationId="CallCenter_CustomerLookupFailed"/>
+   </Border>
+   <Button Content="{Binding RepeatLastOrderLabel}" HorizontalAlignment="Stretch" MinHeight="38" Style="{StaticResource SecondaryButtonStyle}"
+           Command="{Binding RepeatLastOrderCommand}" AutomationProperties.AutomationId="CallCenter_RepeatLastOrder"
+           AutomationProperties.Name="{Binding RepeatLastOrderLabel}"
+           Visibility="{Binding CanRepeatLastOrder, Converter={StaticResource BoolToVisibleConverter}}"/>
+   <TextBlock Text="{Binding RepeatOrderNote}" TextWrapping="Wrap" FontSize="12" Foreground="{ThemeResource WarningTextBrush}"
+              AutomationProperties.AutomationId="CallCenter_RepeatOrderNote"
+              Visibility="{Binding RepeatOrderNote, Converter={StaticResource NullToCollapsedConverter}}"/>
   </StackPanel>
   <Grid Grid.Row="1" IsHitTestVisible="{Binding CanEditOperation}">
    <StackPanel x:Name="EmptyCartHint" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="8" Margin="12">

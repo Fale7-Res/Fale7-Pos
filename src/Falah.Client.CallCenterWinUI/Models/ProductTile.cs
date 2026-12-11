@@ -13,7 +13,7 @@ public sealed record OfferChoice(MenuProductDto Product, MenuOfferDto Offer)
     public string AccessibleName => ToString();
 }
 
-public sealed record ProductTile(MenuProductDto Product, IReadOnlyList<OfferChoice> Offers, Uri? ImageUri = null, string? CategoryIcon = null)
+public sealed record ProductTile(MenuProductDto Product, IReadOnlyList<OfferChoice> Offers, Uri? ImageUri = null, string? CategoryIcon = null, bool IsBestSeller = false)
 {
     /// <summary>Whether this product has a photo. Not having one is the ordinary case, not a
     /// failure - the card falls back to the category's icon rather than to an empty frame. The Uri

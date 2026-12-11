@@ -108,7 +108,7 @@ offers, queue «ترحيل», full addresses, number pad, waste at estimated cos
 `docs/GO_LIVE_ACCEPTANCE_20261114.md` §2 and the §4 owner decisions. SQL/DPAPI capability depends on the execution
 account: owner-account passes do not establish sandbox-account access. Preserve the evidence limits.
 
-Commit `2efed2f` after RC `6bb150c` (2026-12-02, on `main`, **not pushed**, no new migration): close-out audit and fixes - paid-pickup
+Commit `2efed2f` after RC `6bb150c` (2026-12-02, on `main`, pushed 2026-12-11, no new migration): close-out audit and fixes - paid-pickup
 accounting across every report, named close-day blockers with action buttons, order-number allocation, pickup search/edit,
 retired papers (expense, shift-open, delivery order), driver-paper reprint, queue search. Full run on this tree
 (scratchpad copy): integration 1248/1248 (2 h 37 m), domain 679/679, client 642/642. Four owner questions (three decided on 2026-12-02: leave as is) are in
@@ -139,6 +139,24 @@ day the owner's screenshots showed the driver statistics counting from midnight;
 approved; client 647/647, delivery/statement classes 184/184, both screens run). Latest installer
 `Falah-Setup-5B9745FBB40DE4EF.exe` (SHA-256 `7619426D…B1603E`, 51 migrations), **not yet confirmed installed**; the full
 integration suite was not run on this tree and nothing was printed.
+
+2026-12-08 (no new migration; committed and pushed 2026-12-11): the driver's paper asks for the whole amount to collect (it showed 80 for a 630
+order the till had edited), an unpaid cash-on-delivery receipt prints no «المدفوع», the call-center crash on switching screens,
+service search in the edit-order dialog, a saved address brings its own service, no «المنطقة» in addresses, call-center item
+cards like the till's. Domain 682/682, client 653/653, delivery/printing integration classes 221/221 (full suite not run);
+edit dialog run on screen in both apps against a scratch database. Arabic digits on the call-center PC are its Windows Region
+setting («Use native digits»), not the code. Evidence: last section of `docs/UI_OWNER_REQUESTS.md`. The review copy
+`FalahReview_20261207` (and its .bak under `E:\SqlData\Tests\Review-20261207`) is to be dropped when the review ends. Installer
+`Falah-Setup-0FF68F67FBFE44DB.exe` (SHA-256 `1035607D…3BEFA09`, 51 migrations), **not yet installed**.
+
+2026-12-09 to 2026-12-11 (no new migration; committed and pushed 2026-12-11): the per-machine login stop raised by Setup
+(`Security__Login__*`) plus `tools/Relax-LoginLock`, `Set-PrintAgentPin`, `Release-LockedMachine`; dish costs (ingredients and
+prices, a recipe per size, a direct cost); an edit paper prints only the added items, or the whole edited order when anything was
+taken off; the call center no longer calls a failed lookup «عميل جديد» and offers «كرّر آخر أوردر». Domain 684/684, client 672/672,
+recipe/inventory classes 154/154, printing/pickup/delivery classes 301/301, customer and amendment classes 40/40 (full suite not
+run; nothing run on screen for the last two). Installer `Falah-Setup-61F7B7AA01D671E2.exe` (SHA-256 `C5D72EF9…875996`, adds the cash drawer on every cash order; supersedes `E523E4E3D03288E8`,
+51 migrations), **not yet installed**. Open: the cash drawer pulse is off (no agent has `CashDrawerKickEnabled`) and no
+fingerprint device feeds attendance - owner asked, answers awaited.
 
 ## Documentation navigation
 

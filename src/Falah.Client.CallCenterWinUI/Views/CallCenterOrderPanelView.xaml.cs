@@ -16,16 +16,30 @@ public sealed partial class CallCenterOrderPanelView : UserControl
     {
         InitializeComponent();
         Loaded += (_, _) => { _isLoaded = true; UpdateSubscription(); };
-        Unloaded += (_, _) => { _isLoaded = false; UpdateSubscription(); };
+        // Restaurant log 2026-12-08 13:15: the call center closed itself moving from the order screen to the delivery
+        // screen - Unloaded read the DataContext of an element already being torn down (COMException in get_DataContext).
+        // Leaving only lets go of the cart, as the till's CartPanelView does; it reads nothing from the element.
+        Unloaded += (_, _) => { _isLoaded = false; Unsubscribe(); };
         DataContextChanged += (_, _) => UpdateSubscription();
+    }
+
+    private void Unsubscribe()
+    {
+        if (_subscribed is not null) _subscribed.Cart.CollectionChanged -= OnCartChanged;
+        _subscribed = null;
     }
 
     private void UpdateSubscription()
     {
-        if (_subscribed is not null) _subscribed.Cart.CollectionChanged -= OnCartChanged;
-        _subscribed = _isLoaded ? ViewModel : null;
-        if (_subscribed is not null) _subscribed.Cart.CollectionChanged += OnCartChanged;
-        UpdateEmptyCartVisibility();
+        Unsubscribe();
+        if (!_isLoaded) return;
+        try
+        {
+            _subscribed = ViewModel;
+            if (_subscribed is not null) _subscribed.Cart.CollectionChanged += OnCartChanged;
+            UpdateEmptyCartVisibility(_subscribed);
+        }
+        catch (System.Runtime.InteropServices.COMException) { Unsubscribe(); }
     }
 
     /// <summary>Same guard as the till's cart panel (restaurant log 2026-11-28): the handler reads the cart it
@@ -39,8 +53,6 @@ public sealed partial class CallCenterOrderPanelView : UserControl
             _subscribed = null;
         }
     }
-
-    private void UpdateEmptyCartVisibility() => UpdateEmptyCartVisibility(ViewModel);
 
     private void UpdateEmptyCartVisibility(CallCenterViewModel? vm)
     {

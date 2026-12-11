@@ -71,8 +71,12 @@ public partial class CashierViewModel
     partial void OnCustomerPhoneChanged(string value)
     {
         SavedAddresses.Clear(); SelectedSavedAddress = null; CustomerLookupMessage = null;
+        _pickedAddress = null;
         OnPropertyChanged(nameof(PickupSummary));
     }
+
+    /// <summary>The saved address last picked, so a services list that arrives after it still gives it its service.</summary>
+    private CustomerAddressDto? _pickedAddress;
 
     partial void OnCustomerNameChanged(string value) => OnPropertyChanged(nameof(PickupSummary));
     partial void OnSelectedSavedAddressChanged(CustomerAddressDto? value)
@@ -81,7 +85,8 @@ public partial class CashierViewModel
         DeliveryArea = value.Area; DeliveryStreet = value.Street;
         DeliveryBuilding = value.Building ?? ""; DeliveryFloor = value.Floor ?? "";
         DeliveryApartment = value.Apartment ?? ""; DeliveryLandmark = value.Landmark ?? "";
-        SelectedDeliveryService = DeliveryServices.FirstOrDefault(s => s.Id == value.ServiceId);
+        _pickedAddress = value;
+        SelectedDeliveryService = DeliveryServiceSearch.ForSavedAddress(DeliveryServices, value.ServiceId, value.Area);
     }
     [RelayCommand] private void OpenDeliveryEditor()
     {
@@ -95,14 +100,18 @@ public partial class CashierViewModel
     {
         if (IsLoadingDelivery) return;
         IsLoadingDelivery = true; DeliveryError = null;
-        var selectedId = SelectedDeliveryService?.Id;
         try
         {
             var result = await _session.Api.GetActiveDeliveryServicesAsync();
             if (!result.Success || result.Value is null) { DeliveryError = result.Error; return; }
+            // Owner, 2026-12-08: what is selected NOW, not before the load - a saved address picked while the list was on
+            // its way had its service put back to nothing. Read before Clear, which a bound picker may answer with null.
+            var selectedId = SelectedDeliveryService?.Id;
             DeliveryServices.Clear();
             foreach (var s in result.Value) DeliveryServices.Add(s);
-            SelectedDeliveryService = DeliveryServices.FirstOrDefault(s => s.Id == selectedId);
+            SelectedDeliveryService = selectedId is not null ? DeliveryServices.FirstOrDefault(s => s.Id == selectedId)
+                : _pickedAddress is { } picked ? DeliveryServiceSearch.ForSavedAddress(DeliveryServices, picked.ServiceId, picked.Area)
+                : null;
         }
         finally { IsLoadingDelivery = false; }
     }
@@ -148,7 +157,7 @@ public partial class CashierViewModel
             DeliveryApartment = DeliveryLandmark = DeliveryNotes = "";
         SelectedDeliveryService = null; DeliveryError = null;
         PickupDate = null; PickupTime = null; PickupError = null; PayOnCollection = false;
-        SavedAddresses.Clear(); SelectedSavedAddress = null; CustomerLookupMessage = null;
+        SavedAddresses.Clear(); SelectedSavedAddress = null; CustomerLookupMessage = null; _pickedAddress = null;
         OnPropertyChanged(nameof(DeliverySummary));
     }
 

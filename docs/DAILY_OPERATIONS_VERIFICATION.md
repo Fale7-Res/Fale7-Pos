@@ -24,7 +24,7 @@ second machine.
 | 10 | Inventory | Usage per sale; waste/spoilage/breakage with loss value; counts; voids reverse usage | auto (`InventoryVerticalSliceTests`, `OrderVoidDispositionTests`) | Food cost is an estimate (current recipe × last purchase price). Opening stock must be entered before go-live (`OPENING_STOCK_CHECKLIST.md`). |
 | 11 | Expenses | Fixed category list without ingredients; drawer expenses lower expected cash; need an open business day | auto (`ExpenseVerticalSliceTests`, `ExpenseCategoryTests`) | Ingredients bought with drawer cash must go through Purchasing now; train staff. |
 | 12 | Cash counts | Denomination counts can be saved per business day / shift | code (`SaveCashCountHandler`) | **Not compared with any balance** — the count is a record, the reconciliation is the blind shift close. |
-| 13 | Cash drawer | "Open drawer" is recorded with reason / approval | auto (`CashDrawerVerticalSliceTests`) | **No hardware agent opens the physical drawer** (the command is recorded only). Manual: decide how the drawer is kicked (printer-driven pulse) before go-live. |
+| 13 | Cash drawer | "Open drawer" is recorded with reason / approval; since 2026-12-11 (owner) every order paid in cash at the till - a sale or a pickup collection, alone or in a split - also queues an opening, every time; the print agent with `CashDrawerKickEnabled` sends the pulse | auto (`CashDrawerVerticalSliceTests`, `CashDrawerOnCashSaleTests`) | Switched on per station with `tools/Enable-CashDrawer.cmd` (test pulse, asks if it opened). **Not yet tried on the restaurant's XP-80C and drawer.** |
 | 14a | Driver settlement / handover (2026-11-12) | Driver keeps the full fee of each delivered order; net cash into the receiving shift's drawer; partial settlements carry a balance that blocks the day close; close splits counted = float left + cash handed to a named manager; next shift opens on the float left | auto (`DriverFeeSettlementAndHandoverTests`) + native demo (`artifacts/claude-20261112/demo`) | On-site test 9 below |
 | 14 | Shift close | Blind count → expected cash recomputed (including refunds made in this shift for earlier shifts' orders) → approval above the threshold → shortage/overage and handover movements under the business day → handover slip | auto (`ShiftCloseVerticalSliceTests`, `CrossShiftRefundTests`, `BusinessDayAssociationTests`) | Count the drawer physically; the slip is the record. |
 | 15 | Business-day close | Blockers (open shift, unsettled custody, pending electronic, journal, checklist, unauthorised drawer difference); snapshot frozen; then each monthly salary's daily share is accrued | auto (`BusinessDayCloseVerticalSliceTests`, `BusinessDayMembershipTests`, `SalaryAccrualTests`) | — |
@@ -43,7 +43,7 @@ second machine.
 | Payroll and wages | yes | monthly staff accrue daily from the first close after deployment; part-month proration is not handled by payroll (pre-existing) |
 | Printing | yes, after hardware acceptance | per-printer test print; two-machine route test |
 | Delivery | yes | paid-order failures need a manual refund |
-| Cash drawer hardware | **no** | no component opens the physical drawer |
+| Cash drawer hardware | after on-site test | `tools/Enable-CashDrawer.cmd` on the receipt printer's PC; then a cash sale must open the drawer |
 | Multi-PC LAN | after procedure | `LAN_DEPLOYMENT.md`; HTTPS strongly recommended before PINs cross the network |
 | Credentials | **no, until done** | deactivate demo users; remove the PIN from the tracked agent config and rotate it |
 
@@ -58,7 +58,7 @@ second machine.
    printing without a restart.
 5. **LAN + HTTPS** — a second PC reaches the server by name over HTTPS with the certificate trusted;
    plain HTTP is closed.
-6. **Cash drawer** — decide and test how the drawer opens.
+6. **Cash drawer** — on the PC the receipt printer is plugged into, run `tools/Enable-CashDrawer.cmd` (it tries the pulse and asks whether the drawer opened); then a cash order at the till must open it, a card order must not.
 7. **Backup restore drill** — restore last night's backup into a copy database and open it.
 8. **A full day** — open day, two shifts, sales of every payment type, a delivery failure, a refund of
    yesterday's sale, a cancelled InstaPay, close both shifts, close the day; reconcile the Daily

@@ -38,7 +38,7 @@ public sealed class OwnerRequestsQueueAddressTests
     [Fact]
     public void A_saved_address_reads_in_full_with_floor_and_apartment()
     {
-        Assert.Equal("المنطقة مج2، ش ورقة، عمارة 13د، دور 1، شقة 4 — جنب الجامع", Home.FullText);
+        Assert.Equal("مج2، ش ورقة، عمارة 13د، دور 1، شقة 4 — جنب الجامع", Home.FullText);
         // Two addresses on the same street are told apart by what differs.
         Assert.NotEqual(Home.FullText, (Home with { Floor = "3", Apartment = "9" }).FullText);
     }

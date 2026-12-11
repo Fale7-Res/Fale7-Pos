@@ -67,7 +67,18 @@ public partial class CallCenterViewModel
             if (!result.Success || result.Value is null)
             {
                 ResetResolvedCustomer();
-                CustomerLookupNote = NewCustomerNote;
+                // Owner, 2026-12-11: «عميل جديد» only when the server answered that this phone is not known. A lookup that
+                // failed (no answer, busy, signed out) said «عميل جديد» too, hid the saved addresses, and the operator typed
+                // the address again - reported as «العناوين المحفوظة اختفت».
+                if (result.StatusCode == 404)
+                {
+                    CustomerLookupNote = NewCustomerNote;
+                }
+                else
+                {
+                    CustomerLookupFailed = true;
+                    CustomerLookupNote = $"تعذر البحث عن العميل - مش معناه إنه عميل جديد. اضغط «بحث عن العميل» تاني. ({result.Error ?? "السيرفر لم يرد"})";
+                }
                 return;
             }
 
@@ -76,9 +87,11 @@ public partial class CallCenterViewModel
             SavedAddresses.Clear();
             foreach (var address in result.Value.Addresses.OrderByDescending(a => a.LastUsedAtUtc))
                 SavedAddresses.Add(address);
-            CustomerLookupNote = SavedAddresses.Count > 0
-                ? $"عميل معروف - {SavedAddresses.Count} عنوان محفوظ."
-                : "عميل معروف - لا يوجد عنوان محفوظ بعد.";
+            LastOrder = result.Value.History is { LastOrderLines.Count: > 0 } history ? history : null;
+            var addresses = SavedAddresses.Count > 0 ? $"{SavedAddresses.Count} عنوان محفوظ" : "لا يوجد عنوان محفوظ بعد";
+            CustomerLookupNote = result.Value.History is { OrderCount: > 0 } known
+                ? $"عميل معروف - {known.OrderCount} أوردر{LastOrderWhen(known)} - {addresses}."
+                : $"عميل معروف - {addresses}.";
         }
         finally
         {
@@ -91,7 +104,74 @@ public partial class CallCenterViewModel
         CustomerId = null;
         SavedAddresses.Clear();
         SelectedSavedAddress = null;
+        _pickedAddress = null;
         CustomerLookupNote = null;
+        CustomerLookupFailed = false;
+        LastOrder = null;
+        RepeatOrderNote = null;
+    }
+
+    /// <summary>True when the last lookup got no answer from the server - shown as a warning, not as a new customer.</summary>
+    [ObservableProperty] private bool _customerLookupFailed;
+
+    // ---------------- «كرّر آخر أوردر» (owner, 2026-12-11) ----------------
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanRepeatLastOrder))]
+    [NotifyPropertyChangedFor(nameof(RepeatLastOrderLabel))]
+    private CustomerHistoryDto? _lastOrder;
+
+    /// <summary>What the last repeat could not add (an item no longer on the menu or stopped today), or null.</summary>
+    [ObservableProperty] private string? _repeatOrderNote;
+
+    public bool CanRepeatLastOrder => LastOrder is { LastOrderLines.Count: > 0 };
+
+    public string RepeatLastOrderLabel => LastOrder?.LastOrderNumber is { Length: > 0 } number ? $"كرّر آخر أوردر ({number})" : "كرّر آخر أوردر";
+
+    private static string LastOrderWhen(CustomerHistoryDto history) =>
+        history.LastOrderAtUtc is { } at
+            ? $"، آخر واحد {TimeZoneInfo.ConvertTime(at, Falah.Domain.Common.BusinessClock.CairoTimeZone):d/M}"
+              + (string.IsNullOrWhiteSpace(history.LastOrderNumber) ? "" : $" ({history.LastOrderNumber})")
+            : "";
+
+    /// <summary>The caller's last order back in the cart, added to whatever is there: the same items, sizes, quantities and
+    /// notes, at today's menu prices and without the offers of that day (the operator applies today's). An item no longer
+    /// on the menu, or stopped today, is left out and named.</summary>
+    [RelayCommand]
+    private void RepeatLastOrder()
+    {
+        if (!CanEditOperation || LastOrder is null) return;
+        var menu = Categories.SelectMany(c => c.Products).GroupBy(p => p.Id).ToDictionary(g => g.Key, g => g.First());
+        var missing = new List<string>();
+        var added = 0;
+        foreach (var line in LastOrder.LastOrderLines)
+        {
+            var label = string.IsNullOrWhiteSpace(line.VariantName) ? line.ProductName : $"{line.ProductName} - {line.VariantName}";
+            if (!menu.TryGetValue(line.ProductId, out var product) || !product.IsAvailable || line.Quantity <= 0) { missing.Add(label); continue; }
+            var variant = line.VariantId is null ? null : product.Variants.FirstOrDefault(v => v.Id == line.VariantId);
+            if (line.VariantId is not null && variant is null) { missing.Add(label); continue; }
+            var notes = string.IsNullOrWhiteSpace(line.Notes) ? null : line.Notes.Trim();
+            var same = notes is null
+                ? Cart.FirstOrDefault(l => l.ProductId == product.Id && l.VariantId == variant?.Id && !l.IsGift && l.AppliedOfferId is null && string.IsNullOrWhiteSpace(l.Notes))
+                : null;
+            if (same is not null) same.Quantity += line.Quantity;
+            else Cart.Add(new Models.CartLine
+            {
+                ProductId = product.Id,
+                VariantId = variant?.Id,
+                ProductName = product.Name,
+                VariantName = variant?.Name,
+                SendToGrill = product.SendToGrill,
+                UnitPricePiastres = variant?.PricePiastres ?? product.BasePricePiastres,
+                Quantity = line.Quantity,
+                Notes = notes,
+            });
+            added++;
+        }
+        RecomputeCartTotals();
+        RepeatOrderNote = missing.Count == 0
+            ? $"اتضاف آخر أوردر ({added} صنف) بأسعار النهارده."
+            : $"اتضاف {added} صنف. مش موجود دلوقتي: {string.Join("، ", missing)}.";
     }
 
     // ---------------- Caller/address editor ----------------
@@ -136,7 +216,7 @@ public partial class CallCenterViewModel
         NotifyDeliverySummary();
     }
 
-    internal const string NewCustomerNote = "عميل جديد - أدخل الاسم والعنوان.";
+    public const string NewCustomerNote ="عميل جديد - أدخل الاسم والعنوان.";
 
     private string? FirstMissingDeliveryField()
     {
@@ -187,10 +267,14 @@ public partial class CallCenterViewModel
         DeliveryFloor = address.Floor ?? "";
         DeliveryApartment = address.Apartment ?? "";
         DeliveryLandmark = address.Landmark ?? "";
-        if (address.ServiceId is not null)
-            SelectedDeliveryService = DeliveryServices.FirstOrDefault(s => s.Id == address.ServiceId);
+        // Owner, 2026-12-08: the address's own service - or none - never the one left from the call before.
+        _pickedAddress = address;
+        SelectedDeliveryService = DeliveryServiceSearch.ForSavedAddress(DeliveryServices, address.ServiceId, address.Area);
         NotifyDeliverySummary();
     }
+
+    /// <summary>The saved address last picked, so a services list that arrives after it still gives it its service.</summary>
+    private CustomerAddressDto? _pickedAddress;
 
     // ---------------- Delivery address ----------------
 
@@ -229,11 +313,14 @@ public partial class CallCenterViewModel
             return;
         }
         DeliveryServicesError = null;
-        // Keep the operator's choice, but bound to the freshly loaded copy: the old object carries the old fee.
+        // Keep the operator's choice, but bound to the freshly loaded copy: the old object carries the old fee. The choice
+        // is read after the load (owner, 2026-12-08), so a saved address picked meanwhile keeps its service.
         var selectedId = SelectedDeliveryService?.Id;
         DeliveryServices.Clear();
         foreach (var s in result.Value) DeliveryServices.Add(s);
-        SelectedDeliveryService = selectedId is null ? null : DeliveryServices.FirstOrDefault(s => s.Id == selectedId);
+        SelectedDeliveryService = selectedId is not null ? DeliveryServices.FirstOrDefault(s => s.Id == selectedId)
+            : _pickedAddress is { } picked ? DeliveryServiceSearch.ForSavedAddress(DeliveryServices, picked.ServiceId, picked.Area)
+            : null;
     }
 
     private void ResetCustomerAndDelivery()

@@ -192,7 +192,8 @@ public static class DeliveryRules
     {
         var parts = new[]
         {
-            Labelled("المنطقة", area, "المنطقة", "منطقة"),
+            // Owner, 2026-12-08: the area is printed as typed, without the word «المنطقة» in front of it.
+            string.IsNullOrWhiteSpace(area) ? null : area.Trim(),
             Labelled("ش", street, "ش ", "شارع"),
             Labelled("عمارة", building, "عمارة", "برج", "مبنى", "فيلا"),
             string.IsNullOrWhiteSpace(floor) ? null : $"دور {floor}",

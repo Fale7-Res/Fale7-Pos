@@ -45,7 +45,7 @@ The final receipt concepts and the no-print preview tool are documented in
 | `Route` | `Receipt`, `CallCenter`, `Charcoal`, `Grill`, `DeliveryOrder` or `DriverDispatch` - this station's own printer |
 | `ReportedByUserId` | Obsolete: attempts are recorded against the user the PIN logs in as (the server accepts no other). Ignored with a warning when it names someone else |
 | `Pin` | **Never in this file** (it is tracked by git). The PIN of a user that holds only `print_agent`, from the `FALAH_PRINT_AGENT_PIN` environment variable (wins) or `{"Pin": "..."}` in `appsettings.local.json` beside the agent (git-ignored; survives copying a new build over). The agent refuses to start without one. If the session later ends, the agent logs in again on its own; after a refused login it waits 5 minutes (or the server's `Retry-After`) so a dead PIN cannot stop logins on its machine |
-| `CashDrawerKickEnabled` | `false` by default. On **one** station only - the one wired to the till's drawer - it sends the drawer pulse when a cashier opens the drawer from the till. Requests older than `CashDrawer:KickMaxAgeSeconds` (server, default 30) expire instead of opening the drawer late |
+| `CashDrawerKickEnabled` | `false` by default. On **one** station only - the one wired to the till's drawer - it sends the drawer pulse when a cashier opens the drawer from the till and, since 2026-12-11 (owner), for every order paid in cash at the till (sale or pickup collection). Switch it on with `tools/Enable-CashDrawer.cmd`, which tries the three pulses below and asks whether the drawer opened. Requests older than `CashDrawer:KickMaxAgeSeconds` (server, default 30) expire instead of opening the drawer late |
 | `CashDrawerKickBytes` | Hex bytes of the pulse, default `1B 70 00 19 FA` (ESC p, pin 2). Settle with `--test-drawer` on the real printer first; alternatives `1B 70 01 19 FA` (pin 5), `10 14 01 00 05` (DLE DC4) |
 | `Transport` | `network`, `serial`, `windows` or `file` |
 | `PrinterHost` / `PrinterPort` | Network printers - JetDirect raw port, 9100 by default |
@@ -253,3 +253,12 @@ The installer preserves existing configuration and journals, checks that no agen
 ~~~powershell
 .\tools\install-falah-print-agent-service.ps1 -Route Receipt -Uninstall
 ~~~
+
+## Old kitchen papers when a kitchen printer is first connected
+
+Charcoal and Grill papers stay Pending until an agent serves their route, and an agent prints the oldest first without any age
+limit. A restaurant that connects a kitchen printer days after opening gets every paper since. `tools/Clear-OldKitchenPapers.cmd`
+(owner, 2026-12-09) removes the Pending, never-attempted, unclaimed, non-reprint kitchen order tickets older than 30 minutes
+for Charcoal and Grill: it counts first (dry run), needs a full backup from the last 12 hours, writes a CSV of every removed
+job beside itself, and deletes in one transaction. Run it on the server PC before choosing the kitchen printer in Setup. Tested on
+a restored copy of the restaurant's 2026-12-07 backup (3,160 removed; the 4,008 Succeeded jobs of other routes untouched).

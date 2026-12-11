@@ -60,10 +60,14 @@
                         <TextBox Grid.Row="2" Grid.Column="1" Header="علامة مميزة" MaxLength="160" MinHeight="44" IsEnabled="{Binding CanChangeEdit}"
                                  Text="{Binding EditDraft.DeliveryLandmark, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
                     </Grid>
-                    <ComboBox Header="خدمة التوصيل ورسومها" MinHeight="44" IsEnabled="{Binding CanChangeEdit}"
-                              ItemsSource="{Binding EditDraft.DeliveryServices}" DisplayMemberPath="PickerLabel"
-                              SelectedValuePath="Id" SelectedValue="{Binding EditDraft.DeliveryServiceId, Mode=TwoWay}"
-                              AutomationProperties.Name="خدمة التوصيل ورسومها"/>
+                    <!-- Owner, 2026-12-08: searched by typing, as on the new-order screen - no scrolling some 350 services. -->
+                    <AutoSuggestBox Header="خدمة التوصيل ورسومها" MinHeight="44" IsEnabled="{Binding CanChangeEdit}"
+                                    PlaceholderText="اكتب جزء من اسم الخدمة" AutomationProperties.Name="خدمة التوصيل ورسومها"
+                                    AutomationProperties.AutomationId="Edit_ServiceSearch"
+                                    Text="{Binding EditDraft.ServiceQuery, Mode=OneWay}" ItemsSource="{Binding EditDraft.ServiceSuggestions}"
+                                    DisplayMemberPath="PickerLabel" TextMemberPath="Name"
+                                    TextChanged="OnServiceTextChanged" SuggestionChosen="OnServiceChosen"
+                                    QuerySubmitted="OnServiceSubmitted" GotFocus="OnServiceFocused"/>
                     <TextBlock Style="{StaticResource BodyText}"><Run Text="رسوم الخدمة المحددة: "/><Run Text="{Binding EditDraft.DeliveryFeeDisplay}"/></TextBlock>
                     <TextBox Header="ملاحظات التوصيل" PlaceholderText="تفاصيل تساعد السائق يوصل" MaxLength="500"
                              MinHeight="64" AcceptsReturn="True" TextWrapping="Wrap" IsEnabled="{Binding CanChangeEdit}"

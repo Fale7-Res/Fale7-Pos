@@ -135,6 +135,13 @@ $settings = [ordered]@{
     'Kestrel__Endpoints__Https__Certificate__Location'   = 'LocalMachine'
     'Kestrel__Endpoints__Https__Certificate__AllowInvalid' = 'false'   # trusted in LocalMachine\Root above
     'Backup__DefaultDirectory'                           = $BackupDir
+    # Owner, 2026-12-10: print agents with an old PIN stopped the cashier and call-center PCs for 14-22 hours, twice. The stop
+    # after five wrong PINs is raised far beyond what a stale agent or a clumsy cashier can reach (the ten-logins-a-minute
+    # rate limit stays). tools\Relax-LoginLock.ps1 -Undo removes these on a running server.
+    'Security__Login__PerSourceFailures'                 = '1000'
+    'Security__Login__PerSourceDailyFailures'            = '5000'
+    'Security__Login__GlobalFailures'                    = '5000'
+    'Security__Login__GlobalDailyFailures'               = '20000'
 }
 if ($BackupCopyDir) { $settings['Backup__CopyToDirectory'] = $BackupCopyDir }
 function Set-ServiceEnvironment([hashtable]$values, [string]$extra) {

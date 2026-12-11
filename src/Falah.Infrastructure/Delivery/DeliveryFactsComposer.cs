@@ -13,12 +13,7 @@ internal static class DeliveryFactsComposer
     public static DeliveryFacts Compose(DeliveryEntity delivery, OrderEntity order)
     {
         var total = Money.FromPiastres(order.TotalPiastres);
-        var refunded = Money.FromPiastres(order.RefundAmountPiastres);
-        // Cash/card split legs already posted at checkout. Only the pending electronic leg
-        // remains to be collected; assigning the whole order charges that money a second time.
-        var outstanding = order.PaymentMethod == "multi" && !order.IsPaid
-            && order.ElectronicPaymentAmountPiastres is { } pending
-            ? Money.FromPiastres(pending) : total - refunded;
+        var outstanding = AmountToCollect(order);
         return new DeliveryFacts(
             Id: delivery.Id,
             OrderId: order.Id,
@@ -41,6 +36,18 @@ internal static class DeliveryFactsComposer
             FailedAtUtc: delivery.FailedAtUtc,
             ReturnedAtUtc: delivery.ReturnedAtUtc,
             DeliveryFee: Money.FromPiastres(order.DeliveryFeePiastres));
+    }
+
+    /// <summary>What the driver is to collect for the order - the one rule the driver's account, the delivery result and the
+    /// driver's paper share (owner, 2026-12-08: the paper used total minus the checkout's paid field, which the till fills
+    /// with the whole total for cash on delivery, so it asked for 0 - or only the items added in an edit).</summary>
+    public static Money AmountToCollect(OrderEntity order)
+    {
+        // Cash/card split legs already posted at checkout. Only the pending electronic leg
+        // remains to be collected; assigning the whole order charges that money a second time.
+        if (order.PaymentMethod == "multi" && !order.IsPaid && order.ElectronicPaymentAmountPiastres is { } pending)
+            return Money.FromPiastres(pending);
+        return Money.FromPiastres(order.TotalPiastres) - Money.FromPiastres(order.RefundAmountPiastres);
     }
 
     public static DriverCustody ToDriverCustody(DriverCustodyEntity e) => new(

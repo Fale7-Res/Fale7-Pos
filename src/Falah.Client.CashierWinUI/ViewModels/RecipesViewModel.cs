@@ -39,7 +39,8 @@ public partial class RecipesViewModel : ObservableObject
         /// same as a cost being unknown, and must not be worded as if it were.</summary>
         public bool CostsHidden { get; init; }
 
-        public string Name => Cost.ProductName;
+        // A size's recipe is named "dish - size" and is listed that way; every other recipe under its dish.
+        public string Name => Cost.Name?.StartsWith(Cost.ProductName + " - ", StringComparison.Ordinal) == true ? Cost.Name : Cost.ProductName;
         public string RecipeName => Cost.Name;
         public string CategoryName => Cost.CategoryName ?? "";
         public string LineCountLabel => Cost.LineCount == 0 ? "بدون مكوّنات" : $"{Cost.LineCount} مكوّن";
@@ -288,7 +289,7 @@ public partial class RecipesViewModel : ObservableObject
 
     public ObservableCollection<CostLineRow> DetailLines { get; } = new();
 
-    public bool HasSelection => SelectedRecipe is not null;
+    public bool HasSelection => SelectedRecipe is not null || IsNewRecipe;
     public bool HasDetail => Detail is not null && !IsDetailLoading;
 
     /// <summary>Set while the list is being rebuilt under a selection that has not actually
@@ -300,6 +301,8 @@ public partial class RecipesViewModel : ObservableObject
     {
         OnPropertyChanged(nameof(HasSelection));
         if (_reselecting) return;
+        // Clearing the selection to start a new recipe loads nothing; choosing a dish leaves any draft behind.
+        if (value is null && IsNewRecipe) return;
         CancelEdit();
         _ = LoadDetailAsync();
     }
@@ -348,7 +351,7 @@ public partial class RecipesViewModel : ObservableObject
     /// rather than let the figure be read as one number for the whole product.</summary>
     public string DetailPriceBasisNote => Detail?.PriceBasis switch
     {
-        "variant" => "أرخص حجم",
+        "variant" => "سعر الحجم",
         "none" => "لا يوجد سعر بيع مرتبط",
         _ => "",
     };
@@ -508,6 +511,12 @@ public partial class RecipesViewModel : ObservableObject
         IsEditing = false;
         SaveError = null;
         EditorLines.Clear();
+        if (IsNewRecipe)
+        {
+            IsNewRecipe = false;
+            _draftTarget = null;
+            Detail = null;
+        }
         OnPropertyChanged(nameof(CanStartEdit));
     }
 
@@ -591,9 +600,11 @@ public partial class RecipesViewModel : ObservableObject
         IsSaving = true;
         try
         {
+            // A new recipe keeps one request id until it is saved, so a second press cannot make a second recipe.
+            var draft = IsNewRecipe ? _draftTarget : null;
             var result = await _session.Api.SaveRecipeAsync(new SaveRecipeRequest(
-                $"req-{Guid.NewGuid():N}", d.RecipeId, d.ProductId, d.Name, d.Active,
-                lines, _session.CurrentUser!.Id, null, null));
+                draft is null ? $"req-{Guid.NewGuid():N}" : _draftRequestId, draft is null ? d.RecipeId : null, d.ProductId, d.Name, d.Active,
+                lines, _session.CurrentUser!.Id, null, null, draft?.VariantId));
 
             if (!result.Success)
             {
@@ -603,6 +614,15 @@ public partial class RecipesViewModel : ObservableObject
 
             IsEditing = false;
             EditorLines.Clear();
+            if (draft is not null)
+            {
+                IsNewRecipe = false;
+                _draftTarget = null;
+                Detail = null;
+                await RefreshAfterCostChangeAsync();
+                SelectedRecipe = Recipes.FirstOrDefault(r => r.Cost.RecipeId == result.Value?.Id);
+                return;
+            }
             // The cost of this dish, and the menu's coverage figure above it, both just changed.
             await LoadDetailAsync();
             await RefreshSummaryAsync();

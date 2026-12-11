@@ -599,6 +599,9 @@ public sealed partial class ApiClient
     public Task<ApiResult<Falah.Application.Inventory.CreateInventoryItemResult>> CreateInventoryItemAsync(Falah.Application.Inventory.CreateInventoryItemRequest request, CancellationToken ct = default) =>
         SendAsync<Falah.Application.Inventory.CreateInventoryItemResult>(() => _http.PostAsJsonAsync("/api/inventory/items", request, ct), ct);
 
+    public Task<ApiResult<bool>> SetEstimatedCostAsync(Falah.Application.Inventory.SetEstimatedCostRequest request, CancellationToken ct = default) =>
+        SendEmptyAsync(() => _http.PutAsJsonAsync($"/api/inventory/items/{Uri.EscapeDataString(request.InventoryItemId)}/estimated-cost", request, ct), ct);
+
     public Task<ApiResult<bool>> UpdateInventoryItemAsync(Falah.Application.Inventory.UpdateInventoryItemRequest request, CancellationToken ct = default) =>
         SendEmptyAsync(() => _http.PutAsJsonAsync($"/api/inventory/items/{Uri.EscapeDataString(request.Id)}", request, ct), ct);
 

@@ -13,7 +13,7 @@ public sealed partial class ProductCatalogueView : UserControl
     // under these) while making full use of whatever the window's actual width is - a 1366-wide POS
     // screen and a 1920-wide one should both show a dense, evenly-filled grid with no ragged gap on
     // the trailing edge, not the same fixed card width stretched into empty space or crammed tight.
-    private const double ProductTargetWidth = 190, ProductMinWidth = 160, ProductMaxWidth = 232;
+    private const double ProductTargetWidth = 212, ProductMinWidth = 180, ProductMaxWidth = 250;
 
     public ProductCatalogueView()
     {

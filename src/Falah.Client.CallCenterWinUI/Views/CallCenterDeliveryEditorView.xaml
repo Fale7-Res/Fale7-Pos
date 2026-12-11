@@ -39,8 +39,15 @@
                         </Grid>
 
                         <ProgressBar IsIndeterminate="True" Visibility="{Binding IsLookingUpCustomer, Converter={StaticResource BoolToVisibleConverter}}"/>
-                        <TextBlock Text="{Binding CustomerLookupNote}" TextWrapping="Wrap" Foreground="{ThemeResource TextMutedBrush}"
-                                   Visibility="{Binding CustomerLookupNote, Converter={StaticResource NullToCollapsedConverter}}"/>
+                        <StackPanel Visibility="{Binding CustomerLookupFailed, Converter={StaticResource InverseBoolToVisibleConverter}}">
+                            <TextBlock Text="{Binding CustomerLookupNote}" TextWrapping="Wrap" Foreground="{ThemeResource TextMutedBrush}"
+                                       Visibility="{Binding CustomerLookupNote, Converter={StaticResource NullToCollapsedConverter}}"/>
+                        </StackPanel>
+                        <!-- Owner, 2026-12-11: a lookup that got no answer is not a new customer - said in red, with the search button above. -->
+                        <Border Background="{ThemeResource DangerBackgroundBrush}" CornerRadius="8" Padding="10,6"
+                                Visibility="{Binding CustomerLookupFailed, Converter={StaticResource BoolToVisibleConverter}}">
+                            <TextBlock Text="{Binding CustomerLookupNote}" TextWrapping="Wrap" FontWeight="SemiBold" Foreground="{ThemeResource DangerBrush}"/>
+                        </Border>
 
                         <TextBox MaxLength="200" Header="اسم العميل" MinHeight="44"
                                  Text="{Binding CustomerName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>

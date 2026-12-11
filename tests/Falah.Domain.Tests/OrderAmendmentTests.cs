@@ -183,4 +183,38 @@ public class OrderAmendmentTests
 
         Assert.Equal(new[] { "بطاطس محمرة", "زيادة +1", "كفتة - صمون", "زيادة +1" }, rows.Select(Text));
     }
+
+    // Owner, 2026-12-11: «الزيادة بتطبع هي بس بملاحظاتها» - an edit that only adds prints the additions alone; «لما يتلغي حاجه
+    // يتطبع الاوردر المعدل بدون ما يكتب ايه ملغي» - an edit that takes anything off prints the whole edited order.
+    [Fact]
+    public void Only_an_edit_that_adds_and_takes_nothing_off_is_an_additions_paper()
+    {
+        var added = new AmendmentChange("كفتة", null, null, 1, "Charcoal");
+        var reduced = new AmendmentChange("بيبسي", null, null, -1, null);
+
+        Assert.True(OrderAmendment.OnlyAdditions(new[] { added }));
+        Assert.False(OrderAmendment.OnlyAdditions(new[] { added, reduced }));
+        Assert.False(OrderAmendment.OnlyAdditions(new[] { reduced }));
+        Assert.False(OrderAmendment.OnlyAdditions(Array.Empty<AmendmentChange>()));
+    }
+
+    [Fact]
+    public void An_edit_paper_says_what_it_is_at_the_top_of_every_piece_and_nothing_more()
+    {
+        var ticket = new ComposedTicket(PrintRoute.Receipt, "o1", "د12", new TicketElement[]
+        {
+            new TicketText("رأس البون", Align: TicketAlign.Center), Item("1", "كفتة"), new TicketCut(),
+            new TicketText("رأس البون", Align: TicketAlign.Center), Item("1", "كفتة"),
+        });
+
+        var additions = PrintRules.MarkAsEditPaper(ticket, additionsOnly: true).Lines.ToList();
+        var edited = PrintRules.MarkAsEditPaper(ticket, additionsOnly: false).Lines.ToList();
+
+        Assert.Equal("زيادة على الأوردر", Assert.IsType<TicketText>(additions[0]).Text);
+        Assert.Equal("زيادة على الأوردر", Assert.IsType<TicketText>(additions[additions.FindIndex(e => e is TicketCut) + 1]).Text);
+        Assert.Equal("الأوردر بعد التعديل", Assert.IsType<TicketText>(edited[0]).Text);
+        // The item rows are the paper's own, untouched: no «زيادة +n», «نقص» or «إلغاء» line is added.
+        Assert.Equal(new[] { "كفتة", "كفتة" }, edited.OfType<TicketRow>().Select(Text));
+        Assert.Equal(new[] { "كفتة", "كفتة" }, additions.OfType<TicketRow>().Select(Text));
+    }
 }

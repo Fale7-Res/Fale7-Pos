@@ -66,6 +66,7 @@ public sealed partial class OrderEditDraft : ObservableObject
             DeliveryServices.Add(new DeliveryServiceDto(order.DeliveryServiceId, order.DeliveryServiceName ?? "خدمة سابقة",
                 order.DeliveryFeePiastres, false, "", order.CreatedAtUtc));
         OriginalDeliveryFeePiastres = order.DeliveryFeePiastres;
+        ServiceQuery = DeliveryServices.FirstOrDefault(s => s.Id == DeliveryServiceId)?.Name ?? "";
         _original = Signature();
     }
 
@@ -104,6 +105,26 @@ public sealed partial class OrderEditDraft : ObservableObject
         }
     }
     public string DeliveryFeeDisplay => $"{SelectedDeliveryFeePiastres / 100m:0.##} ج";
+
+    // Owner, 2026-12-08: the service is searched by typing (some 350 of them), as on the new-order screen.
+    /// <summary>The text in the service search box: the chosen service's name, or what is being typed.</summary>
+    [ObservableProperty] private string _serviceQuery = "";
+    public ObservableCollection<DeliveryServiceDto> ServiceSuggestions { get; } = new();
+
+    /// <summary>What the person typed: the services that match, best first; a whole name typed chooses that service.</summary>
+    public void SearchServices(string? text)
+    {
+        ServiceQuery = text ?? "";
+        ServiceSuggestions.Clear();
+        foreach (var s in DeliveryServiceSearch.Find(DeliveryServices, ServiceQuery)) ServiceSuggestions.Add(s);
+        if (DeliveryServiceSearch.Exact(DeliveryServices, ServiceQuery) is { } exact) DeliveryServiceId = exact.Id;
+    }
+
+    public void ChooseService(DeliveryServiceDto service)
+    {
+        DeliveryServiceId = service.Id;
+        ServiceQuery = service.Name;
+    }
 
     [ObservableProperty] private string _search = "";
 

@@ -4,6 +4,7 @@ using Falah.Application.CashDrawer;
 using Falah.Domain.Audit;
 using Falah.Domain.Authorization;
 using Falah.Domain.Common;
+using Falah.Domain.Financial;
 using Falah.Domain.Shifts;
 using Falah.Infrastructure.Orders;
 using Falah.Infrastructure.Persistence;
@@ -83,6 +84,28 @@ public sealed class OpenCashDrawerHandler
 
     internal static CashDrawerOpenDto ToDto(CashDrawerOpenEntity e) =>
         new(e.Id, e.ShiftId, e.Reason, e.RequestedBy, e.ApprovedBy, e.Status, e.LastError, e.RequestedAtUtc);
+}
+
+/// <summary>
+/// Owner, 2026-12-11: «كمان لوحده مع كل أوردر كاش يتدفع على الكاشير، وكل مره ولو كان زحمه ومفتوح ولسه بيضرب اوردرات». Money taken
+/// in cash at the till - a sale or a pickup's collection, alone or as part of a split - queues a drawer opening in the same save
+/// as the sale, every time (a pulse to a drawer already open does nothing). No reason, no manager and no audit line of its
+/// own: the sale is the record. Its id comes from the sale's request id, so a replayed sale - which returns before reaching
+/// here - can never queue a second one. Sent only by a print station with CashDrawerKickEnabled, and only within
+/// CashDrawer:KickMaxAgeSeconds, exactly like a pulse asked for by hand.
+/// </summary>
+public static class CashSaleDrawer
+{
+    public static bool TakesCash(PaymentMethod method, IEnumerable<PaymentSplit>? splits, Money payable) =>
+        payable.IsPositive && (method == PaymentMethod.Cash
+            || (method == PaymentMethod.Multi && splits is not null && splits.Any(s => s.Method == PaymentMethod.Cash && s.Amount.IsPositive)));
+
+    public static void Queue(FalahDbContext db, string id, string shiftId, string reason, string cashierName, DateTimeOffset now) =>
+        db.CashDrawerOpens.Add(new CashDrawerOpenEntity
+        {
+            Id = id, ShiftId = shiftId, Reason = reason, RequestedBy = cashierName,
+            Status = nameof(CashDrawerCommandStatus.Requested), RequestedAtUtc = now,
+        });
 }
 
 /// <summary>Physical verification deferred until real hardware testing - see

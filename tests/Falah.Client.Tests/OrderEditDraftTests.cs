@@ -79,6 +79,35 @@ public class OrderEditDraftTests
         Assert.Equal("25 ج", draft.DeliveryFeeDisplay);
     }
 
+    /// <summary>Owner, 2026-12-08: changing the delivery service of an order meant scrolling a list of some 350 services.
+    /// It is searched by typing, as on the new-order screen - spelling differences aside - and the box opens on the current one.</summary>
+    [Fact]
+    public void The_delivery_service_of_an_order_being_edited_is_found_by_typing()
+    {
+        var near = new DeliveryServiceDto("svc-1", "توصيل قريب", 0, true, "u1", DateTimeOffset.UtcNow);
+        var seventh = new DeliveryServiceDto("svc-7", "الحي السابع", 2_000, true, "u1", DateTimeOffset.UtcNow);
+        var eighth = new DeliveryServiceDto("svc-8", "الحي الثامن", 2_500, true, "u1", DateTimeOffset.UtcNow);
+        var order = Order(new OrderItemDto("كفتة", "صمون", 10_000, 1, 10_000, null, null, "kofta", "k-s")) with
+        {
+            DeliveryServiceId = "svc-1", DeliveryServiceName = "توصيل قريب", DeliveryFeePiastres = 0,
+        };
+        var draft = OrderEditDraft.From(order, Menu(), new[] { near, seventh, eighth });
+        Assert.Equal("توصيل قريب", draft.ServiceQuery);
+
+        draft.SearchServices("الحى");   // typed with ى
+        Assert.Equal(new[] { "svc-7", "svc-8" }, draft.ServiceSuggestions.Select(s => s.Id).OrderBy(id => id));
+        Assert.Equal("svc-1", draft.DeliveryServiceId);   // nothing chosen yet
+
+        draft.ChooseService(seventh);
+        Assert.Equal("svc-7", draft.DeliveryServiceId);
+        Assert.Equal("الحي السابع", draft.ServiceQuery);
+        Assert.Equal(2_000, draft.SelectedDeliveryFeePiastres);
+        Assert.True(draft.IsChanged);
+
+        draft.SearchServices("الحي الثامن");   // the whole name typed is a choice too
+        Assert.Equal("svc-8", draft.DeliveryServiceId);
+    }
+
     [Fact]
     public void Taking_off_and_adding_items_builds_the_new_list_keeping_the_notes()
     {

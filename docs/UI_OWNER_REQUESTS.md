@@ -1155,3 +1155,135 @@ dates it shows, and «اليوم» is now «يوم العمل». The server reso
   daily-statement integration classes 184/184, both WinUI builds and the server 0 errors.
 - On screen (scratch database with the day dated yesterday and orders before midnight): till and call center showed the
   business date and the evening's orders. The week, month and custom periods were tested by test, not on screen.
+
+## Driver paper, delivery receipt, saved-address service, service search, call center look - 2026-12-08
+
+From the restaurant's logs and backup of 2026-12-07 (reviewed on a restored copy, `FalahReview_20261207`, not `Falah`) and the
+owner's report: order د25 was edited after it was taken (4 items added); the total became about 630 ج but the driver's paper
+asked for 80 ج. The owner approved eight changes, all in one Setup. No migration; no figure's formula changed.
+
+1. **Driver's paper - amount to collect.** The till sends the order total as «paid» on a cash-on-delivery order (the call center
+   sends 0); the paper printed total − paid, so an edited till order asked only for the difference, and an unedited one for 0.
+   The paper now uses the same rule as the delivery board (`DeliveryFactsComposer.AmountToCollect`: the pending electronic part
+   of an unpaid split, otherwise total − refunds). RED -> GREEN:
+   `The_drivers_paper_asks_for_the_whole_order_when_the_till_sent_the_total_as_paid_and_the_order_was_edited` (read 150 ج for 300).
+2. **Delivery receipt.** An unpaid cash-on-delivery paper prints «عند الاستلام» and no «المدفوع»/«الباقي».
+   RED -> GREEN: `An_unpaid_cash_on_delivery_paper_prints_no_paid_amount`.
+3. **Call center crash on switching screens** (Application Error at 13:15 on 12/7): the order panel subscribed to the cart again
+   from `Unloaded`; it now only unsubscribes there, and subscribes while loaded. Run on screen: 18 switches, no crash.
+4. **Editing an order - delivery service by typing** (some 350 services): the list became a search box in both apps (same
+   spelling rules as the new-order screen, the fee in each suggestion, a whole name typed is a choice). RED -> GREEN:
+   `The_delivery_service_of_an_order_being_edited_is_found_by_typing`.
+5. **Saved address brings its service.** At the till, picking an address while the services list was loading put the service
+   back to nothing; at the call center an address saved without a service kept the previous call's service. Now the address's
+   own service, or for one saved without a service the service named exactly like its area, or none
+   (`DeliveryServiceSearch.ForSavedAddress`). RED -> GREEN: 4 tests in `SavedAddressServiceTests`.
+6. **Address without «المنطقة».** The area is printed as typed (`DeliveryRules.ComposeDeliveryAddress`); tests updated.
+7. **English digits on the call-center PC.** Both apps already format money with the invariant culture; the Arabic-Indic digits
+   come from that PC's Windows setting (Region → Additional settings → Numbers → «Use native digits»). To be set to «Never» on
+   that PC; not a code change.
+8. **Call center item cards like the till's.** The «الأكثر مبيعًا» mark on the card, the till's card width and price size, and the
+   till's category-chip text colour and scroll bar. RED -> GREEN: `Call_center_marks_a_best_seller_on_its_card_as_the_till_does`.
+   Screen scale, monitor contrast and the «المظهر» choice are set on the PCs by the owner.
+
+- **Tests:** domain 682/682, client 653/653, both WinUI builds and the solution 0 errors, the 13 delivery, customer, driver,
+  statement and printing integration classes 221/221 (26 min). The full integration suite was **not** run on this tree.
+- **On screen** (scratch database `FalahUiReview_20261208`, dropped afterwards): call center - the item card with its mark; the
+  edit dialog's service box (typed «الحى», chose «الحي السابع — 20 ج», saved; the order total went 50 → 70 ج); 18 screen
+  switches without a crash. Till - the edit dialog's service box (typed «مدينه», «مدينة نصر — 30 ج» offered). Not run on screen:
+  the saved-address pick, the papers (nothing printed).
+- **Open:** whether خالد collected 635 or 80 for د25; whether the «فيزا» expense of 2,600 ج was card money; the owner's question
+  on the delivery area.
+- **Installer:** `Falah-Setup-0FF68F67FBFE44DB.exe` (SHA-256 `1035607D…3BEFA09`, 51 migrations - none new), from `0f1b756`
+  plus these uncommitted changes. **Not yet installed** at the restaurant.
+
+## Login stop raised, and a way in to dish costs - 2026-12-09 to 2026-12-11 (no new migration)
+
+**Login stop.** Print agents holding an old print PIN stopped the call-center PC (14 h) and then the server PC itself
+(22 h): every wrong PIN counts against the whole machine. The owner asked for the stop to stop happening, at the price of
+the protection. `deploy/Install-Server.ps1` now writes `Security__Login__*` limits of 1000/5000 per machine and
+5000/20000 server-wide (the ten-logins-a-minute rate limit is unchanged); `tools/Relax-LoginLock.ps1` does the same on
+an installed server (`-Undo` removes it), `tools/Set-PrintAgentPin.ps1` checks a print PIN once and saves it for the
+agents of a PC, `tools/Release-LockedMachine.ps1` releases a stopped machine. The code defaults are unchanged. The
+scripts' parts were run against a stand-in server on the laptop; none was run here as administrator against a real
+service. The owner ran `Release-LockedMachine` at the restaurant (it released); `Relax-LoginLock` not yet confirmed run.
+
+**Dish costs.** No screen could create an ingredient, give it a price, or start a recipe, so none of the restaurant's 112
+dishes had a cost (52 of them are sold in sizes). On «الوصفات والتكلفة»: «الخامات وأسعارها» (name, unit, estimated unit
+price) and «+ تكلفة صنف جديد» (a dish or one size; ingredients, or one direct cost kept as a one-piece ingredient). A
+recipe saved for a size is linked on the size only, measured against that size's price, and the coverage line counts a
+sized dish as covered when every size has a recipe (`SaveRecipeRequest.VariantId`).
+
+Evidence: `RecipeForSizeTests` 6/6 (watched failing first), `RecipeAuthoringTests` in client 665/665, domain 682/682.
+Run on screen against a scratch database (since dropped): ingredient 400/kg, a size recipe of 0.05 kg (cost 20.00 on 40.00),
+a direct cost 9.00 on 25.00, then a sale of the costed size - it went through and the ingredient balance went to -0.1 kg
+(sales are not blocked by stock; balances stay negative until purchases are recorded).
+The recipe, inventory, costing, menu, profitability, waste, yield, owner-dashboard and station-permission integration classes:
+154/154 (17 min).
+
+**Edit papers (owner, 2026-12-11).** «لم بعمل تعديل على اوردر عايز الذياده بس الى تطلع مش يطلع الاوردر تانى», then: «الزياده بتطبع
+هي بس بملاحظاتها فقط بدون باقي الاصناف القديمه او ملاحظاتهم و لما يتلغي حاجه يتطبع الاوردر المعدل بدون ما يكتب ايه ملغي». This
+replaces the in-place «زيادة +n» / «نقص» / «إلغاء» marks of 2026-12-02. Each edit paper is decided by its own changes (a kitchen by
+its own items, the cashier's or call center's copy by all of them): only additions -> the added items alone, each with the
+added quantity and its own notes, under «زيادة على الأوردر»; anything taken off (an item or part of a quantity) -> the whole
+order as it now is under «الأوردر بعد التعديل», with nothing saying what went (`OrderAmendment.OnlyAdditions`,
+`PrintRules.MarkAsEditPaper`, `PrintJobQueryService`). A priced customer receipt is never cut down to the additions; the
+driver's paper and the pickup receipt still carry the whole order and its total. A first paper still waiting when the order
+is edited prints once, as before, with the edited order.
+
+Evidence: 4 integration tests in `DeliveryAmendmentTests` watched failing first (no title on the papers), then the class 21/21;
+domain `OrderAmendmentTests` 11/11, domain 684/684. Nothing was printed on a real printer.
+
+**Call center: a failed lookup is not a new customer, and «كرّر آخر أوردر» (owner, 2026-12-11, «اعمل 1 و 2»).**
+1. The call center said «عميل جديد» for any failed phone lookup (no answer, 429, 401, 5xx), cleared the saved addresses, and the
+   operator typed the address again - the likely cause of «العناوين المحفوظة اختفت» (2026-12-02). Now only a 404 is a new
+   customer; anything else is a red «تعذر البحث عن العميل - مش معناه إنه عميل جديد» with the search button to retry
+   (`CustomerLookupFailed`). The note now shows under the phone box in the order panel (it was only a tooltip). The till already
+   told a 404 from a failure.
+2. The phone lookup carries the caller's history (`CustomerDto.History`: orders made, cancelled ones not counted; the last
+   order's date, number and lines - no money). The call center shows «عميل معروف - 5 أوردر، آخر واحد 10/12 (د25)» and a
+   «كرّر آخر أوردر (د25)» button: the same items, sizes, quantities and notes go into the cart at today's menu prices, without
+   that day's offers; gift lines are left out (the gift follows the new total); an item no longer on the menu or stopped today is
+   left out and named. Wire change is additive (an older client ignores `History`); no new migration. Orders keep the phone as
+   typed and the column is not indexed, so the lookup counts by a scan of `Orders` - fine at this restaurant's volume.
+
+Evidence: client `CallCenterCustomerHistoryTests` 7/7 (written before the view-model change; they did not compile against the old
+view model), client 672/672; integration `CustomerLastOrderTests` 3/3 (watched failing first with the history left out of the
+lookup), with `CustomerVerticalSliceTests` and `DeliveryAmendmentTests` 40/40; the printing, pickup and delivery classes 301/301
+(32 min, on the edit-paper change, before the customer change); call-center build 0 errors. Not run on screen. The full
+integration suite was not run on this tree.
+
+**Installer:** `Falah-Setup-61F7B7AA01D671E2.exe` (SHA-256 `C5D72EF9…875996`, 51 migrations - none new; supersedes `E523E4E3D03288E8`, adds the cash drawer on every cash order below), from `0f1b756` plus the
+uncommitted work of 2026-12-08 to 2026-12-11 (login stop raised, dish costs, edit papers, call-center lookup and repeat). Solution
+build 0 errors. **Not yet installed** at the restaurant.
+
+**Checked, not changed (owner asked before switching them on, 2026-12-11).** Cash drawer: the till's «فتح الدرج» records the
+request, but the pulse is sent only by a print agent with `CashDrawerKickEnabled` on, which Setup never sets - so no drawer opens
+today; it opens on that button only, never by itself on a cash sale; the pulse bytes were never tried on the restaurant's
+XP-80C. Fingerprint: nothing reads an attendance device; `/api/attendance/check-in` exists but no program calls it, so a device
+switched on today puts nothing in Falah. Both need the owner's answer (device model; drawer on the button only or also on each
+cash sale).
+
+**Cash drawer on every cash order (owner, 2026-12-11: «كمان لوحده مع كل أوردر كاش يتدفع على الكاشير، وكل مره ولو كان زحمه
+ومفتوح ولسه بيضرب اوردرات»).** Every order paid in cash at the till - a sale, or a pickup's collection, alone or as the cash part
+of a split - queues a drawer opening in the same save as the sale (`CashSaleDrawer`, ids `cash-drawer-sale-<request>` /
+`cash-drawer-collect-<request>`, so a replayed sale never queues a second one). Every time, even when the drawer is already
+open. Card, transfer, cash on delivery, a pickup left to pay later and the call center open nothing. No reason, no manager, no
+audit line of its own (the sale is the record); never touches money. It is sent like a hand-asked opening: only by the print
+agent with `CashDrawerKickEnabled`, and only within `CashDrawer:KickMaxAgeSeconds` (30 s). `tools/Enable-CashDrawer.cmd` (new) is
+run on the PC the receipt printer is plugged into: it sends one test pulse, asks whether the drawer opened, tries pin 5 and
+DLE DC4 if not, then saves the one that worked, switches the drawer on and restarts that agent; none works -> nothing changes;
+`Enable-CashDrawer.cmd off` switches it off.
+
+Evidence: `CashDrawerOnCashSaleTests` 5 (4 watched failing first: no opening queued), with `CashDrawerVerticalSliceTests` 23/23;
+checkout, pickup, shift-close, cash-flow, idempotency and split classes 136/136 (15 min);
+`Enable-CashDrawer.ps1` run under Windows PowerShell 5.1 with the new build's print agent and a file in place of the printer:
+"opened on the 2nd pulse" -> on with pin 5; "off" -> off; "none opened" -> settings unchanged; the agent accepts the switched-on
+settings. **Not tried on the restaurant's XP-80C and drawer.**
+
+On site, 2026-12-11 (server PC, XP-80C on USB, Windows printer "XP-80C", RAW): the tool now tries 8 pulses (pin 2 and pin 5 at
+50/200/110 ms, DLE DC4 on both pins). None opened the drawer; the spooler took every one. The drawer ("seething", 12/24 V,
+80-200 ms, pulse on pins 2 and 4) is in the printer's only RJ drawer port, its key at "Under Control", the tray latched. It opens
+and closes with the key, but **no solenoid click** on any pulse: no current reaches the solenoid. The owner said the drawer had
+been taken apart and put back. Likely an internal solenoid lead or the interface cable; a technician to check. Drawer opening
+stays off (config restored by the tool) until a pulse opens it.
