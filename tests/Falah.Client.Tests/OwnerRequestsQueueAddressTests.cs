@@ -55,14 +55,16 @@ public sealed class OwnerRequestsQueueAddressTests
         return Path.Combine(new[] { dir!.FullName, "src" }.Concat(parts).ToArray());
     }
 
-    private static XElement SavedAddressBox(string file) =>
-        Assert.Single(XDocument.Load(file).Descendants(), e => e.Name.LocalName == "ComboBox" && (string?)e.Attribute("Header") == "عنوان محفوظ");
-
-    [Fact]
-    public void Both_apps_list_each_saved_address_in_full()
+    /// <summary>Owner, 2026-12-21: the saved addresses are cards now; each card's title is the address in full.</summary>
+    [Theory]
+    [InlineData("Falah.Client.CashierWinUI", "DeliveryDetailsView.xaml")]
+    [InlineData("Falah.Client.CallCenterWinUI", "CallCenterDeliveryEditorView.xaml")]
+    public void Both_apps_list_each_saved_address_in_full(string app, string view)
     {
-        Assert.Equal("FullText", (string?)SavedAddressBox(Source("Falah.Client.CashierWinUI", "Views", "DeliveryDetailsView.xaml")).Attribute("DisplayMemberPath"));
-        Assert.Equal("FullText", (string?)SavedAddressBox(Source("Falah.Client.CallCenterWinUI", "Views", "CallCenterDeliveryEditorView.xaml")).Attribute("DisplayMemberPath"));
+        var cards = Assert.Single(XDocument.Load(Source(app, "Views", view)).Descendants(),
+            e => e.Name.LocalName == "ItemsControl" && (string?)e.Attribute("ItemsSource") == "{Binding SavedAddressCards}");
+        Assert.Contains(cards.Descendants(), e => e.Name.LocalName == "TextBlock" && (string?)e.Attribute("Text") == "{Binding Title}");
+        Assert.Equal(Home.FullText, new Falah.Client.Ordering.SavedAddressCard(Home, "", true, false, false).Title);
     }
 
     [Fact]

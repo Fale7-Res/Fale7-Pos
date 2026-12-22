@@ -35,6 +35,8 @@
     <Compile Include="../Falah.Client.Shared/StationWindow.cs" Link="Windowing/StationWindow.cs" />
     <Compile Include="../Falah.Client.Shared/OrderEditDraft.cs" Link="Ordering/OrderEditDraft.cs" />
     <Compile Include="../Falah.Client.Shared/QueueSearch.cs" Link="Ordering/QueueSearch.cs" />
+    <Compile Include="../Falah.Client.Shared/SavedAddressBook.cs" Link="Ordering/SavedAddressBook.cs" />
+    <Compile Include="../Falah.Client.Shared/AddressSuggestions.cs" Link="Ordering/AddressSuggestions.cs" />
     <Content Include="../Falah.Client.Shared/Brand/falah.ico" Link="Assets/falah.ico" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="..\Falah.Application\Falah.Application.csproj" />
   </ItemGroup>

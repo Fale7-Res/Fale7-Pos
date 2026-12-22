@@ -158,6 +158,19 @@ run; nothing run on screen for the last two). Installer `Falah-Setup-61F7B7AA01D
 51 migrations), **not yet installed**. Open: the cash drawer pulse is off (no agent has `CashDrawerKickEnabled`) and no
 fingerprint device feeds attendance - owner asked, answers awaited.
 
+2026-12-21/22 (no new migration; not committed, no installer - the owner said not to build one yet): addresses and orders on
+both stations - another phone clears the previous caller's details, a known caller's last address fills itself, saved addresses
+as cards with «تعديل»/«مسح» (`PUT`/`DELETE /api/customers/{id}/addresses/{addressId}`), area from the service, finished orders
+folded on the waiting list. Client 696/696, domain 684/684, customer integration classes 30/30 (full suite not run); both apps
+run on screen against a scratch database. Evidence: last section of `docs/UI_OWNER_REQUESTS.md`.
+
+2026-12-22 (no new migration; not committed, no installer): addresses correct themselves - stored cleaned and matched by
+`AddressText.Key` (one address for two spellings), one-tap suggestions on both stations (street «تقصد؟», usual service,
+splitting «عمارة/دور/شقة» out of the street; `GET /api/customers/address-hints`), and an owner-only merge of look-alike saved
+addresses on the till's customers page (`GET /api/customers/duplicate-addresses`, `POST /api/customers/{id}/addresses/merge`).
+Domain 731/731, client 713/713, address/customer/delivery integration classes 72/72 (full suite not run); both apps run on screen
+against a scratch database. Evidence: last section of `docs/UI_OWNER_REQUESTS.md`.
+
 ## Documentation navigation
 
 Start with the root `README.md` to find the active references. Update the existing reference that

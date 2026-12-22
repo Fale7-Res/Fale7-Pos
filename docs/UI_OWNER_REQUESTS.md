@@ -1287,3 +1287,88 @@ On site, 2026-12-11 (server PC, XP-80C on USB, Windows printer "XP-80C", RAW): t
 and closes with the key, but **no solenoid click** on any pulse: no current reaches the solenoid. The owner said the drawer had
 been taken apart and put back. Likely an internal solenoid lead or the interface cable; a technician to check. Drawer opening
 stays off (config restored by the tool) until a pulse opens it.
+
+## Addresses and orders on both stations (owner, 2026-12-21)
+
+Asked: «في حاجات بتفضل موجودة مابتتشالش بتلخبط في خدمة التوصيل», «مفيش مسح من العناوين المحفوظة ولا تعديل، ولو دوست على واحد
+لازم تطلع». Same on the till and the call center; no new migration.
+
+1. **Another phone, another customer.** Changing the phone used to keep the previous caller's name, address, notes and delivery
+   service (with its fee). Now a different number clears all of them; the items stay. Details typed for a new caller survive the
+   number being typed, a digit or two corrected, or the name typed first (`CallerPhone.MayBeSame`: up to two digits apart, the
+   missing end free); an emptied box or a known caller's number changed clears at once.
+2. **Known caller.** The till looks the customer up by itself once the phone is complete (as the call center did). The address
+   used last is filled in with its service and fee, only into an empty form. A parked basket comes back with what was typed for
+   it; its cards come back when the form is opened.
+3. **Saved addresses as cards** (`SavedAddressCard`, both editors): the full address, its service and today's fee (or «محتاج
+   تختار له خدمة التوصيل»), the one in the form marked. Pressing a card fills everything, even if it was chosen before.
+   «تعديل» loads it into the form with a banner («حفظ التعديل» / «إلغاء»; closing the form also cancels and puts back what was
+   there); «حفظ البيانات» saves a running edit first. «مسح» asks on the card («أيوه، امسح» / «لأ»); deleting the address in the
+   form puts the next saved one in (or empties it), one typed over it stays. Server: `PUT` and `DELETE /api/customers/{id}/addresses/{addressId}`
+   (`CustomerAddressHandler`): `pos` or `delivery_manage`, actor from the session, a deleted customer or another customer's
+   address refused, area and street required, the service's name taken from the server, an edit equal to another saved address
+   merges them, repeating either is harmless, an audit line with who and the address before/after. Orders keep their own address.
+4. **Area from the service.** Choosing the delivery service fills an empty area with its name and follows a later change; an
+   area typed by hand is never replaced.
+5. **Waiting list quieter.** Finished orders (delivered or collected, no step left, no refund) fold into one line per column,
+   «اللي خلصوا (N) - اعرضهم», which stays open across refreshes. Failed, returned, refund owed and anything with a step stay in
+   sight; a search shows everything. Driver accounts unchanged. The call-center order panel shows where the order goes and the
+   fee under the phone (it was only in a tooltip).
+
+- **Tests:** client 696/696 (the 10 `CallerDetailsStaleTests` and the queue fold test written first and watched failing for the
+  right reason; the refill after deleting the address in use was found on screen, its test watched failing, then fixed); domain
+  684/684; solution and both WinUI builds 0 errors; integration `CustomerAddressEditTests` 10/10 with `CustomerVerticalSliceTests`
+  and `CustomerLastOrderTests` (30 in all). The server tests were written after `CustomerAddressHandler`, not before it. The full
+  integration suite was **not** run.
+- **On screen** (scratch database `FalahUiReview_20261222`, demo users, dropped afterwards): call center - a known phone filled
+  name, last address and fee (20 ج) and the panel line; the cards; pressing the other card (fee 30 ج); «تعديل» floor 1 -> 5 and
+  «حفظ التعديل» (audit line written); Mona's phone left nothing of Ahmed's; a new phone emptied everything («عميل جديد»);
+  «مسح» -> «أيوه، امسح» (one card left, audit line). Till - the lookup without «بحث», the card, address and fee 30 ج; a new phone
+  emptied everything. Waiting list (call center) - «اللي خلصوا (2) - اعرضهم», opened, stayed open after «تحديث»; the driver's
+  open account still shown. Not run on screen: the area filled from the service (unit tests only), the till's waiting list.
+- **Installer:** not built - the owner said not to build it now (2026-12-22). Nothing committed or pushed.
+
+## Addresses that correct themselves, with one-tap suggestions (owner, 2026-12-22)
+
+Asked: «عايز ميكانيزم يظبط العناوين ويصحح ويرتبها... واحد أخد العنوان غلط السيستم يظبطه لوحده». Told first that without a map
+the system cannot know the true address, only what it has already seen; six items proposed, owner: «كله، والاقتراحات بدوسة
+تمام». No new migration. Old orders are never changed.
+
+1. **Silent cleanup** (`AddressText`, Domain). A saved address is stored with single spaces, no tatweel, 0-9 digits, and the
+   word a box already means taken off («عمارة ١٣» -> 13, «الدور 3» -> 3, «شقه 4» -> 4). The letters are kept as typed. A
+   name that only begins like a label keeps every letter («عمر بن الخطاب», «عمارات العبور»). The order's address and every
+   paper print each label once (it printed «دور الدور 3»); clean input prints exactly as before.
+2. **One address, not two.** `CustomerRules.AddressMatches` compares `AddressText.Key`: أ/إ/آ/ا, ة/ه, ى/ي, «شارع»/«ش»,
+   spacing and punctuation alike. «مدينه نصر، ش ورقه، ١٣» is the same saved address as «مدينة نصر، شارع ورقة، عمارة 13».
+3. **Street suggestions** (`AddressSuggestions`, shared by both stations; streets from `GET /api/customers/address-hints`,
+   `pos`/`delivery_manage`, read only, customers the owner deleted left out). «تقصد شارع عباس العقاد؟» for a close spelling
+   used in the same area; while typing, the three most used streets of the area that begin with what was typed. A spelling saved
+   once by mistake still gets the spelling most addresses use (found on screen, see below).
+4. **Service suggestion.** «العنوان ده عادةً بيتبعت بخدمة مدينة نصر — 30 ج» when another or no service is chosen: the street's
+   habit if it has two saved addresses or more, else the area's; at least two addresses and two thirds of them agree; a service
+   switched off is never offered. Choosing it keeps an area typed by hand.
+5. **Split the street.** «ورقة عمارة 13 دور 1 شقة 4» in the street box offers «وزّعهم» (only into empty boxes; «برج»/«مبنى»
+   only with a number; a label inside a name such as «الدورة» is left alone). Each suggestion has «✕»; a dismissed one stays
+   away for that caller. If the streets do not load, only the split is offered and no error is shown.
+6. **Owner cleanup** (till, customers page, owner only; `GET /api/customers/duplicate-addresses` and
+   `POST /api/customers/{id}/addresses/merge`, both `all`): each customer's addresses that look like one place
+   (`AddressText.SamePlace`: same area, same or close street, no building/floor/flat that differs) side by side; «خلّي ده» then
+   «أيوه، ادمج» keeps that one, takes any part it lacks from the others, keeps the latest use, removes the others and writes an
+   audit line with who and both addresses. Repeating it changes nothing. Never automatic.
+
+- **Tests:** domain 731/731 (`AddressTextTests` 47, written first, RED by compile; the label edge cases and the doubled paper label
+  watched failing for the right reason before the fix); integration `AddressCleanupTests` 6/6 (watched failing: 404/405 and
+  uncleaned values) and, with `CustomerAddressEditTests`, `CustomerVerticalSliceTests`, `CustomerLastOrderTests`,
+  `DeliveryAmendmentTests` and `DeliveryOrderIntakeTests`, 72/72; client 713/713 (`AddressSuggestionTests` 13 and
+  `AddressCleanupViewModelTests` 4 written first but RED only by compile, except the once-saved misspelling, watched failing);
+  solution and both WinUI builds 0 errors. The full integration suite was **not** run.
+- **On screen** (scratch database `FalahUiReview_20261222b`, demo users, dropped afterwards): the seed itself showed «شارع
+  ورقة / عمارة ١٣ / الدور 1 / شقه 4» and «ش ورقه / 13 / 1 / 4» saved as one address «13, 1, 4». Call center, new caller:
+  «عباس العقااد عمارة 9 دور 2 شقة 5» offered «وزّعهم» and the service; «وزّعهم» filled 9 / 2 / 5. Then the street alone offered
+  nothing, because the misspelling had been saved once (Ahmed's twin) - test written, watched failing, fixed; after the fix
+  «تقصد شارع عباس العقاد؟» -> «أيوه» corrected the street and «اختارها» chose «مدينة نصر» with its 30 ج, the typed area kept.
+  Till, customers page as owner: «دوّر على العناوين المتكررة» showed Ahmed's two addresses; «خلّي ده» -> «أيوه، ادمج» left one
+  address («عباس العقاد») with its service, one audit line, and no duplicates left. Not run on screen: the suggestions in the
+  till's delivery form (same code and tests as the call center), the street list while typing.
+- **Installer:** not built (owner, 2026-12-22). Nothing committed or pushed.
+

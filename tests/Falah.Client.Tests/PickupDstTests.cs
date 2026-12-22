@@ -8,6 +8,8 @@ public class PickupDstTests
         public int Calls;
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
+            // Owner, 2026-12-21: a complete phone looks the customer up by itself; that is not the pickup being sent.
+            if (request.RequestUri!.AbsolutePath == "/api/customers/lookup") return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.NotFound));
             Calls++;
             throw new InvalidOperationException("Invalid pickup time must never reach the network.");
         }

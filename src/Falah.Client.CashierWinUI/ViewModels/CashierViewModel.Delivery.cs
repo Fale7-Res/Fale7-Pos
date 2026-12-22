@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Falah.Application.Delivery;
 using Falah.Application.Customers;
+using Falah.Client.Ordering;
 
 namespace Falah.Client.CashierWinUI.ViewModels;
 
@@ -22,6 +23,14 @@ public partial class CashierViewModel
     [ObservableProperty] private bool _isLoadingDelivery;
     [ObservableProperty] private string? _deliveryError;
     [ObservableProperty] private string? _customerLookupMessage;
+    /// <summary>The known customer whose phone is in the box, or null.</summary>
+    [ObservableProperty] private string? _customerId;
+    [ObservableProperty] private bool _isLookingUpCustomer;
+    /// <summary>True when the last lookup got no answer - shown as a warning, never as a new customer.</summary>
+    [ObservableProperty] private bool _customerLookupFailed;
+    private long _customerLookupVersion;
+    /// <summary>A parked basket being put back: its phone is not a new caller's.</summary>
+    private bool _restoringBasket;
     [ObservableProperty] private string _deliveryStreet = "";
     [ObservableProperty] private string _deliveryBuilding = "";
     [ObservableProperty] private string _deliveryFloor = "";
@@ -31,10 +40,10 @@ public partial class CashierViewModel
 
     public ObservableCollection<DeliveryServiceDto> DeliveryServices { get; } = new();
     [ObservableProperty] private DeliveryServiceDto? _selectedDeliveryService;
-    public ObservableCollection<CustomerAddressDto> SavedAddresses { get; } = new();
-    [ObservableProperty] private CustomerAddressDto? _selectedSavedAddress;
     public string DeliverySummary => string.IsNullOrWhiteSpace(CustomerPhone)
         ? "أضف العميل وعنوان التوصيل" : $"{CustomerName} · {CustomerPhone}\n{DeliveryArea}، {DeliveryStreet}";
+
+    private void NotifyDeliverySummary() => OnPropertyChanged(nameof(DeliverySummary));
 
     partial void OnOrderTypeChanged(string value)
     {
@@ -59,7 +68,7 @@ public partial class CashierViewModel
         OnPropertyChanged(nameof(CanSplitPayment));
         OnPropertyChanged(nameof(CanPayByCard));
         OnPropertyChanged(nameof(IsPayOnCollection));
-        if (value == "delivery") OpenDeliveryEditor();
+        if (value == "delivery") { FillLastAddress(); OpenDeliveryEditor(); }
         if (value == "pickup") OpenPickupEditor();
     }
 
@@ -67,34 +76,46 @@ public partial class CashierViewModel
     {
         NotifyTotals();
         SyncDeliveryServiceQuery(value);   // owner, 2026-11-26: the search box shows the chosen service
+        AreaFollowsService(value);
     }
-    partial void OnCustomerPhoneChanged(string value)
+    /// <summary>Owner, 2026-12-21: another number is another customer - nothing of the one before stays but the items - and
+    /// a complete one is looked up without pressing «بحث» (as the call center does).</summary>
+    partial void OnCustomerPhoneChanged(string? oldValue, string newValue)
     {
-        SavedAddresses.Clear(); SelectedSavedAddress = null; CustomerLookupMessage = null;
-        _pickedAddress = null;
         OnPropertyChanged(nameof(PickupSummary));
+        NotifyDeliverySummary();
+        if (CallerPhone.SameDigits(oldValue, newValue)) return;
+        ++_customerLookupVersion;
+        var wasKnown = CustomerId is not null;
+        ForgetCustomer();
+        if (_restoringBasket) { _callerPhone = CallerPhone.Digits(newValue); return; }
+        DropDetailsOfAnotherCaller(wasKnown, newValue);
+        if (CallerPhone.IsComplete(newValue)) _ = LookupCustomerAsync();
     }
 
-    /// <summary>The saved address last picked, so a services list that arrives after it still gives it its service.</summary>
-    private CustomerAddressDto? _pickedAddress;
-
-    partial void OnCustomerNameChanged(string value) => OnPropertyChanged(nameof(PickupSummary));
-    partial void OnSelectedSavedAddressChanged(CustomerAddressDto? value)
+    private void ForgetCustomer()
     {
-        if (value is null) return;
-        DeliveryArea = value.Area; DeliveryStreet = value.Street;
-        DeliveryBuilding = value.Building ?? ""; DeliveryFloor = value.Floor ?? "";
-        DeliveryApartment = value.Apartment ?? ""; DeliveryLandmark = value.Landmark ?? "";
-        _pickedAddress = value;
-        SelectedDeliveryService = DeliveryServiceSearch.ForSavedAddress(DeliveryServices, value.ServiceId, value.Area);
+        CustomerId = null;
+        IsLookingUpCustomer = false;
+        CustomerLookupMessage = null;
+        CustomerLookupFailed = false;
+        ForgetSavedAddresses();
     }
+
+    private void SavedAddressesChanged() => CustomerLookupMessage = SavedAddresses.Count > 0
+        ? $"عميل معروف - {SavedAddresses.Count} عنوان محفوظ." : "عميل معروف - لا يوجد عنوان محفوظ بعد.";
+
+    partial void OnCustomerNameChanged(string value) { OnPropertyChanged(nameof(PickupSummary)); NotifyDeliverySummary(); }
+
     [RelayCommand] private void OpenDeliveryEditor()
     {
         if (!CanEditOperation) return;
         IsDeliveryEditorOpen = true;
         _ = LoadDeliveryServicesAsync();
+        // A basket put back carries the phone but not the customer's saved addresses.
+        if (CustomerId is null && !IsLookingUpCustomer && CallerPhone.IsComplete(CustomerPhone)) _ = LookupCustomerCoreAsync(keepName: true);
     }
-    [RelayCommand] private void CloseDeliveryEditor() => IsDeliveryEditorOpen = false;
+    [RelayCommand] private void CloseDeliveryEditor() { CancelEditAddress(); IsDeliveryEditorOpen = false; }
     [RelayCommand]
     private async Task LoadDeliveryServicesAsync()
     {
@@ -112,30 +133,47 @@ public partial class CashierViewModel
             SelectedDeliveryService = selectedId is not null ? DeliveryServices.FirstOrDefault(s => s.Id == selectedId)
                 : _pickedAddress is { } picked ? DeliveryServiceSearch.ForSavedAddress(DeliveryServices, picked.ServiceId, picked.Area)
                 : null;
+            RefreshAddressCards();
         }
         finally { IsLoadingDelivery = false; }
+        await LoadAddressHintsAsync();
     }
 
-    [RelayCommand] private async Task LookupCustomerAsync()
+    [RelayCommand] private Task LookupCustomerAsync() => LookupCustomerCoreAsync(keepName: false);
+
+    private async Task LookupCustomerCoreAsync(bool keepName)
     {
         var phone = CustomerPhone.Trim();
         if (phone.Length == 0) { DeliveryError = "أدخل رقم الهاتف أولاً."; return; }
-        var result = await _session.Api.LookupCustomerAsync(phone);
-        if (phone != CustomerPhone.Trim()) return;
-        SavedAddresses.Clear();
-        if (!result.Success || result.Value is null)
+        var version = ++_customerLookupVersion;
+        IsLookingUpCustomer = true;
+        CustomerLookupFailed = false;
+        try
         {
-            CustomerLookupMessage = result.StatusCode == 404 ? "عميل جديد — أدخل الاسم والعنوان" : result.Error;
-            return;
+            var result = await _session.Api.LookupCustomerAsync(phone);
+            if (version != _customerLookupVersion) return;
+            if (!result.Success || result.Value is null)
+            {
+                ForgetCustomer();
+                CustomerLookupFailed = result.StatusCode != 404;
+                CustomerLookupMessage = result.StatusCode == 404 ? "عميل جديد — أدخل الاسم والعنوان"
+                    : $"تعذر البحث عن العميل - مش معناه إنه عميل جديد. اضغط «بحث عن العميل» تاني. ({result.Error ?? "السيرفر لم يرد"})";
+                return;
+            }
+            CustomerId = result.Value.Id;
+            ShowSavedAddresses(result.Value);
+            SavedAddressesChanged();
+            FillLastAddress();
+            if (!keepName || string.IsNullOrWhiteSpace(CustomerName)) CustomerName = result.Value.Name;
         }
-        CustomerName = result.Value.Name;
-        foreach (var address in result.Value.Addresses) SavedAddresses.Add(address);
-        CustomerLookupMessage = "تم العثور على العميل؛ اختر عنواناً محفوظاً أو أضف عنواناً.";
+        finally { if (version == _customerLookupVersion) IsLookingUpCustomer = false; }
     }
 
     [RelayCommand] private async Task SaveDeliveryDetailsAsync()
     {
         if (IsLoadingDelivery || !CanEditOperation) return;
+        // A saved address still being corrected is saved first, so the order never carries what the card does not.
+        if (!await SaveRunningAddressEditAsync()) return;
         if (string.IsNullOrWhiteSpace(CustomerPhone) || string.IsNullOrWhiteSpace(CustomerName) ||
             string.IsNullOrWhiteSpace(DeliveryArea) || string.IsNullOrWhiteSpace(DeliveryStreet) || SelectedDeliveryService is null)
         { DeliveryError = "أكمل الاسم والهاتف والمنطقة والشارع وخدمة التوصيل."; return; }
@@ -146,18 +184,31 @@ public partial class CashierViewModel
                 DeliveryArea, DeliveryStreet, NullIfEmpty(DeliveryBuilding), NullIfEmpty(DeliveryFloor),
                 NullIfEmpty(DeliveryApartment), NullIfEmpty(DeliveryLandmark), SelectedDeliveryService.Id, SelectedDeliveryService.Name));
             if (!result.Success) { DeliveryError = result.Error; return; }
-            OnPropertyChanged(nameof(DeliverySummary)); IsDeliveryEditorOpen = false;
+            if (result.Value is { } customer && CallerPhone.SameDigits(customer.Phone, CustomerPhone))
+            {
+                // The address just saved is one of the customer's cards from now on.
+                CustomerId = customer.Id;
+                CustomerLookupFailed = false;
+                ShowSavedAddresses(customer);
+                SavedAddressesChanged();
+                _pickedAddress = SavedAddresses.FirstOrDefault(CurrentForm.Shows) ?? _pickedAddress;
+                RefreshAddressCards();
+            }
+            DeliveryError = null;
+            NotifyDeliverySummary(); IsDeliveryEditorOpen = false;
         }
         finally { IsLoadingDelivery = false; }
     }
 
     private void ResetDelivery()
     {
-        CustomerName = CustomerPhone = DeliveryArea = DeliveryStreet = DeliveryBuilding = DeliveryFloor =
-            DeliveryApartment = DeliveryLandmark = DeliveryNotes = "";
-        SelectedDeliveryService = null; DeliveryError = null;
+        CustomerName = CustomerPhone = "";
+        ++_customerLookupVersion;
+        ForgetCustomer();
+        ClearAddressForm();
+        _callerPhone = "";
+        DeliveryError = null;
         PickupDate = null; PickupTime = null; PickupError = null; PayOnCollection = false;
-        SavedAddresses.Clear(); SelectedSavedAddress = null; CustomerLookupMessage = null; _pickedAddress = null;
         OnPropertyChanged(nameof(DeliverySummary));
     }
 

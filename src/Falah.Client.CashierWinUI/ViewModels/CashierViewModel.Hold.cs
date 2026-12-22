@@ -117,8 +117,9 @@ public partial class CashierViewModel
 
     private void Restore(BasketContents held)
     {
-        OrderType = held.OrderType;
-        CustomerName = held.CustomerName; CustomerPhone = held.CustomerPhone;
+        _restoringBasket = true;
+        try { OrderType = held.OrderType; CustomerName = held.CustomerName; CustomerPhone = held.CustomerPhone; }
+        finally { _restoringBasket = false; }
         DeliveryArea = held.DeliveryArea; DeliveryStreet = held.DeliveryStreet; DeliveryBuilding = held.DeliveryBuilding;
         DeliveryFloor = held.DeliveryFloor; DeliveryApartment = held.DeliveryApartment; DeliveryLandmark = held.DeliveryLandmark;
         DeliveryNotes = held.DeliveryNotes; SelectedDeliveryService = held.DeliveryService;

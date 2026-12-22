@@ -152,6 +152,30 @@ public partial class DeliveryViewModel
         public required string Title { get; init; }
         public ObservableCollection<QueueCard> Cards { get; } = new();
         public string Header => $"{Title} ({Cards.Count})";
+
+        /// <summary>Owner, 2026-12-21: what the column shows - finished orders only when opened (<see cref="DoneCount"/>).</summary>
+        public ObservableCollection<QueueCard> ShownCards { get; } = new();
+        /// <summary>Finished orders folded under the column; 0 while they are shown or none are finished.</summary>
+        public int DoneCount { get; init; }
+        public bool ShowsDone { get; init; }
+        public bool HasDone => DoneCount > 0 || ShowsDone;
+        public string DoneToggleLabel => ShowsDone ? "اخفي اللي خلصوا" : $"اللي خلصوا ({DoneCount}) - اعرضهم";
+    }
+
+    /// <summary>Owner, 2026-12-21: «في حاجات بتفضل موجودة» - an order with nothing left to do (handed over, no step, no refund).
+    /// A failed or returned delivery, a refund owed, or any step the server still offers keeps it in sight.</summary>
+    private static bool IsFinished(QueueCard card) =>
+        card.Order.Stage is "delivered" or "completed" && card.Order.NextAction is null && !card.Order.NeedsRefund;
+
+    /// <summary>Columns whose finished orders are opened; kept across refreshes.</summary>
+    private readonly HashSet<string> _doneOpen = new();
+
+    [RelayCommand]
+    private void ToggleDoneCards(QueueStage? column)
+    {
+        if (column is null) return;
+        if (!_doneOpen.Remove(column.Key)) _doneOpen.Add(column.Key);
+        BuildQueue();
     }
 
     private static readonly (string Key, string Title)[] DeliveryStageOrder =
@@ -216,8 +240,14 @@ public partial class DeliveryViewModel
 
     private void AddColumn(string key, string title, IEnumerable<QueueCard> cards)
     {
-        var column = new QueueStage { Key = key, Title = title };
-        foreach (var card in cards) column.Cards.Add(card);
+        var list = cards.ToList();
+        // A search shows everything it finds; otherwise finished orders go last, folded unless opened.
+        var searching = !string.IsNullOrWhiteSpace(QueueSearch);
+        var done = searching ? new List<QueueCard>() : list.Where(IsFinished).ToList();
+        var open = _doneOpen.Contains(key) && done.Count > 0;
+        var column = new QueueStage { Key = key, Title = title, DoneCount = open ? 0 : done.Count, ShowsDone = open };
+        foreach (var card in list) column.Cards.Add(card);
+        foreach (var card in list.Except(done).Concat(open ? done : Enumerable.Empty<QueueCard>())) column.ShownCards.Add(card);
         QueueColumns.Add(column);
     }
 

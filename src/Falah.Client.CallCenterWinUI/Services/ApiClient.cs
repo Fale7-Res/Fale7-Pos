@@ -113,6 +113,16 @@ public sealed partial class ApiClient
         SendAsync<Falah.Application.Customers.CustomerDto>(() => _http.GetAsync($"/api/customers/lookup?phone={Uri.EscapeDataString(phone)}", ct), ct);
     public Task<ApiResult<Falah.Application.Customers.CustomerDto>> SaveCustomerAsync(Falah.Application.Customers.UpsertCustomerRequest request, CancellationToken ct = default) =>
         SendAsync<Falah.Application.Customers.CustomerDto>(() => _http.PostAsJsonAsync("/api/customers/upsert", request, ct), ct);
+    /// <summary>Owner, 2026-12-21: correct or remove one saved address. Both are safe to repeat after a lost answer.</summary>
+    public Task<ApiResult<Falah.Application.Customers.CustomerDto>> UpdateCustomerAddressAsync(string customerId, string addressId, Falah.Application.Customers.UpdateCustomerAddressRequest request, CancellationToken ct = default) =>
+        SendAsync<Falah.Application.Customers.CustomerDto>(() => _http.PutAsJsonAsync(CustomerAddressUrl(customerId, addressId), request, ct), ct);
+    public Task<ApiResult<Falah.Application.Customers.CustomerDto>> DeleteCustomerAddressAsync(string customerId, string addressId, CancellationToken ct = default) =>
+        SendAsync<Falah.Application.Customers.CustomerDto>(() => _http.DeleteAsync(CustomerAddressUrl(customerId, addressId), ct), ct);
+    /// <summary>Owner, 2026-12-22: the streets and services saved so far, for the one-tap address suggestions.</summary>
+    public Task<ApiResult<IReadOnlyList<Falah.Application.Customers.AddressHintDto>>> GetAddressHintsAsync(CancellationToken ct = default) =>
+        SendAsync<IReadOnlyList<Falah.Application.Customers.AddressHintDto>>(() => _http.GetAsync("/api/customers/address-hints", ct), ct);
+    private static string CustomerAddressUrl(string customerId, string addressId) =>
+        $"/api/customers/{Uri.EscapeDataString(customerId)}/addresses/{Uri.EscapeDataString(addressId)}";
 
     private sealed record ErrorBody(string? error, bool? retryable = null, string? reference = null);
 

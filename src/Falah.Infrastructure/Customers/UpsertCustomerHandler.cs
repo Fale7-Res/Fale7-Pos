@@ -71,10 +71,10 @@ public sealed class UpsertCustomerHandler
             if (matched is not null)
             {
                 var matchedEntity = addressEntities.First(a => a.Id == matched.Id);
-                matchedEntity.Building = request.Building;
-                matchedEntity.Floor = request.Floor;
-                matchedEntity.Apartment = request.Apartment;
-                matchedEntity.Landmark = request.Landmark;
+                matchedEntity.Building = AddressText.CleanPart(request.Building, AddressPart.Building);
+                matchedEntity.Floor = AddressText.CleanPart(request.Floor, AddressPart.Floor);
+                matchedEntity.Apartment = AddressText.CleanPart(request.Apartment, AddressPart.Apartment);
+                matchedEntity.Landmark = AddressText.Clean(request.Landmark);
                 matchedEntity.ServiceId = request.ServiceId;
                 matchedEntity.ServiceName = request.ServiceName;
                 matchedEntity.LastUsedAtUtc = now;
@@ -83,8 +83,10 @@ public sealed class UpsertCustomerHandler
             {
                 _db.CustomerAddresses.Add(new CustomerAddressEntity
                 {
-                    Id = $"addr-{Guid.NewGuid():N}", CustomerId = customerId, Area = request.Area!.Trim(), Street = request.Street!.Trim(),
-                    Building = request.Building, Floor = request.Floor, Apartment = request.Apartment, Landmark = request.Landmark,
+                    // Owner, 2026-12-22: stored cleaned (AddressText) - spacing, digits, and «عمارة»/«دور»/«شقة» typed in their own box.
+                    Id = $"addr-{Guid.NewGuid():N}", CustomerId = customerId, Area = AddressText.Clean(request.Area)!, Street = AddressText.Clean(request.Street)!,
+                    Building = AddressText.CleanPart(request.Building, AddressPart.Building), Floor = AddressText.CleanPart(request.Floor, AddressPart.Floor),
+                    Apartment = AddressText.CleanPart(request.Apartment, AddressPart.Apartment), Landmark = AddressText.Clean(request.Landmark),
                     ServiceId = request.ServiceId, ServiceName = request.ServiceName, CreatedAtUtc = now, LastUsedAtUtc = now,
                 });
             }
@@ -97,7 +99,7 @@ public sealed class UpsertCustomerHandler
         return ToDto(customer, finalAddresses);
     }
 
-    private static CustomerAddress ToDomain(CustomerAddressEntity e) =>
+    internal static CustomerAddress ToDomain(CustomerAddressEntity e) =>
         new(e.Id, e.CustomerId, e.Area, e.Street, e.Building, e.Floor, e.Apartment, e.Landmark, e.ServiceId, e.ServiceName, e.CreatedAtUtc, e.LastUsedAtUtc);
 
     internal static CustomerDto ToDto(CustomerEntity customer, IReadOnlyList<CustomerAddressEntity> addresses) => new(

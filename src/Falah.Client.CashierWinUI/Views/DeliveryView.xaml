@@ -178,7 +178,14 @@
                                     <TextBlock Text="{Binding Header}" Style="{StaticResource TableHeaderText}" TextWrapping="Wrap"/>
                                 </Grid>
                                 <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="10,10">
-                                    <ItemsControl ItemsSource="{Binding Cards}" ItemTemplate="{StaticResource QueueCardTemplate}"/>
+                                    <StackPanel Spacing="8">
+                                        <ItemsControl ItemsSource="{Binding ShownCards}" ItemTemplate="{StaticResource QueueCardTemplate}"/>
+                                        <!-- Owner, 2026-12-21: finished orders folded into one line, opened on demand. -->
+                                        <Button Content="{Binding DoneToggleLabel}" HorizontalAlignment="Stretch" MinHeight="44" Style="{StaticResource GhostButtonStyle}"
+                                                AutomationProperties.Name="{Binding DoneToggleLabel}"
+                                                Command="{Binding ElementName=Root, Path=DataContext.ToggleDoneCardsCommand}" CommandParameter="{Binding}"
+                                                Visibility="{Binding HasDone, Converter={StaticResource BoolToVisibleConverter}}"/>
+                                    </StackPanel>
                                 </ScrollViewer>
                             </Grid>
                         </Border>

@@ -38,6 +38,7 @@ public partial class CallCenterViewModel
         OnPropertyChanged(nameof(DeliveryFeeDisplay));
         OnPropertyChanged(nameof(GrandTotalPiastres));
         OnPropertyChanged(nameof(GrandTotalDisplay));
+        FillLastAddress();
         NotifyDeliverySummary();
         // Owner, 2026-11-25: an offer may be limited to order types; a gift may count the delivery fee.
         RefreshVisibleProducts();

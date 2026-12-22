@@ -195,9 +195,10 @@ public static class DeliveryRules
             // Owner, 2026-12-08: the area is printed as typed, without the word «المنطقة» in front of it.
             string.IsNullOrWhiteSpace(area) ? null : area.Trim(),
             Labelled("ش", street, "ش ", "شارع"),
-            Labelled("عمارة", building, "عمارة", "برج", "مبنى", "فيلا"),
-            string.IsNullOrWhiteSpace(floor) ? null : $"دور {floor}",
-            string.IsNullOrWhiteSpace(apartment) ? null : $"شقة {apartment}",
+            // Owner, 2026-12-22: «عماره 13», «الدور 3» or «شقه 4» typed with its own word prints that word once.
+            Labelled("عمارة", Falah.Domain.Customers.AddressText.CleanPart(building, Falah.Domain.Customers.AddressPart.Building), "عمارة", "برج", "مبنى", "فيلا"),
+            Falah.Domain.Customers.AddressText.CleanPart(floor, Falah.Domain.Customers.AddressPart.Floor) is { } f ? $"دور {f}" : null,
+            Falah.Domain.Customers.AddressText.CleanPart(apartment, Falah.Domain.Customers.AddressPart.Apartment) is { } ap ? $"شقة {ap}" : null,
         }.Where(p => p is not null);
         var composed = string.Join("، ", parts);
 

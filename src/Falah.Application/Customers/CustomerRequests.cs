@@ -14,6 +14,24 @@ public sealed record UpsertCustomerRequest(
     string Phone, string Name, string? Area, string? Street, string? Building, string? Floor,
     string? Apartment, string? Landmark, string? ServiceId, string? ServiceName);
 
+/// <summary>Owner, 2026-12-21: an order taker corrects a saved address in place, instead of saving a second one beside it.
+/// Orders keep the address they were sent to. Repeating the same edit changes nothing more. The service's name is the
+/// server's own; none may be given.</summary>
+public sealed record UpdateCustomerAddressRequest(
+    string Area, string Street, string? Building, string? Floor, string? Apartment, string? Landmark, string? ServiceId);
+
+/// <summary>Owner, 2026-12-22: a street already saved in an area, with the delivery service it was saved with and how many
+/// saved addresses use it. The order takers' one-tap suggestions («تقصد شارع ...؟», «العنوان ده عادةً بيتبعت بخدمة ...»)
+/// are made from these; nothing is changed by reading them.</summary>
+public sealed record AddressHintDto(string Area, string Street, string? ServiceId, int Uses);
+
+/// <summary>Owner only: one customer's saved addresses that look like one place written twice, to merge by hand.</summary>
+public sealed record DuplicateAddressGroupDto(string CustomerId, string Name, string Phone, IReadOnlyList<CustomerAddressDto> Addresses);
+
+/// <summary>Owner only: keep one saved address and fold the others into it (a part the kept one lacks is taken from them).
+/// Orders keep the address they were sent to. Repeating it changes nothing more.</summary>
+public sealed record MergeCustomerAddressesRequest(string KeepAddressId, IReadOnlyList<string> MergeAddressIds);
+
 public sealed record CustomerAddressDto(
     string Id, string Area, string Street, string? Building, string? Floor, string? Apartment,
     string? Landmark, string? ServiceId, string? ServiceName, DateTimeOffset CreatedAtUtc, DateTimeOffset LastUsedAtUtc)

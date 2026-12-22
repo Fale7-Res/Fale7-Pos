@@ -90,6 +90,40 @@ public sealed class OrderQueueScreenTests : IDisposable
 
     private sealed record Sent(string Path, JsonElement Body);
 
+    /// <summary>Owner, 2026-12-21: the orders that are finished fold into one line under their column, opened on demand; anything
+    /// with a step left, a refund, a failed or returned delivery stays in sight. A search shows everything it finds.</summary>
+    [Fact]
+    public async Task Finished_orders_fold_into_one_line_that_opens_and_stays_open_across_refreshes()
+    {
+        var refund = Q("d3", "delivery", "delivered", null) with { NeedsRefund = true };
+        var (vm, _) = Screen(new[]
+        {
+            Q("d1", "delivery", "delivered", null), Q("d2", "delivery", "delivered", null), refund, Q("d4", "delivery", "failed", null),
+            Q("d5", "delivery", "delivered", "settle"), Q("p1", "pickup", "completed", null), Q("p2", "pickup", "preparing", "collect"),
+        });
+        await vm.LoadAsync();
+        var delivered = vm.QueueColumns.Single(c => c.Key == "delivered");
+        var pickup = vm.QueueColumns.Single(c => c.Key == "pickup");
+
+        Assert.Equal(new[] { "d3", "d4", "d5" }, delivered.ShownCards.Select(c => c.OrderId).Order());   // in the column's own order
+        Assert.Equal((2, true, "اللي خلصوا (2) - اعرضهم"), (delivered.DoneCount, delivered.HasDone, delivered.DoneToggleLabel));
+        Assert.Equal(new[] { "p2" }, pickup.ShownCards.Select(c => c.OrderId));
+        Assert.Equal(5, delivered.Cards.Count);
+
+        vm.ToggleDoneCardsCommand.Execute(delivered);
+        delivered = vm.QueueColumns.Single(c => c.Key == "delivered");
+        Assert.Equal(5, delivered.ShownCards.Count);
+        Assert.Equal("اخفي اللي خلصوا", delivered.DoneToggleLabel);
+
+        await vm.LoadAsync();
+        Assert.Equal(5, vm.QueueColumns.Single(c => c.Key == "delivered").ShownCards.Count);
+        Assert.Single(vm.QueueColumns.Single(c => c.Key == "pickup").ShownCards);
+
+        vm.QueueSearch = "p1";
+        Assert.Equal(new[] { "p1" }, vm.QueueColumns.Single(c => c.Key == "pickup").ShownCards.Select(c => c.OrderId));
+        Assert.False(vm.QueueColumns.Single(c => c.Key == "pickup").HasDone);
+    }
+
     private static (DeliveryViewModel Vm, List<Sent> Sent) Screen(IReadOnlyList<QueueOrderDto> queue, string role = "cashier",
         Func<string, HttpResponseMessage?>? answer = null, params string[] permissions)
     {

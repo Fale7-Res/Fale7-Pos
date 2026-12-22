@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Falah.Application.Customers;
 using Falah.Application.Delivery;
+using Falah.Client.Ordering;
 
 namespace Falah.Client.CallCenterWinUI.ViewModels;
 
@@ -26,28 +27,25 @@ public partial class CallCenterViewModel
     [ObservableProperty] private string? _customerLookupNote;
 
     public bool HasResolvedCustomer => CustomerId is not null;
-    public ObservableCollection<CustomerAddressDto> SavedAddresses { get; } = new();
 
     private string? _lastLookedUpPhone;
     private long _customerLookupVersion;
 
-    /// <summary>Egyptian mobile numbers are 11 digits - firing the lookup any earlier would just be
-    /// wasted round trips against a phone prefix that matches nothing yet.</summary>
-    partial void OnCustomerPhoneChanged(string value)
+    /// <summary>Owner, 2026-12-21: another number is another caller - nothing of the one before stays but the items.</summary>
+    partial void OnCustomerPhoneChanged(string? oldValue, string newValue)
     {
+        if (CallerPhone.SameDigits(oldValue, newValue)) { NotifyDeliverySummary(); return; }
         ++_customerLookupVersion;
         IsLookingUpCustomer = false;
+        var wasKnown = CustomerId is not null;
         ResetResolvedCustomer();
+        DropDetailsOfAnotherCaller(wasKnown, newValue);
         NotifyDeliverySummary();
-        if (value.Length >= 11 && value != _lastLookedUpPhone)
-            _ = LookupCustomerAsync();
-        else if (value.Length < 11)
-            _lastLookedUpPhone = null;
+        if (!CallerPhone.IsComplete(newValue)) _lastLookedUpPhone = null;
+        else if (newValue != _lastLookedUpPhone) _ = LookupCustomerAsync();
     }
 
     partial void OnCustomerNameChanged(string value) => NotifyDeliverySummary();
-    partial void OnDeliveryAreaChanged(string value) => NotifyDeliverySummary();
-    partial void OnDeliveryStreetChanged(string value) => NotifyDeliverySummary();
 
     [RelayCommand]
     private Task LookupCustomerAsync() => LookupCustomerCoreAsync();
@@ -83,15 +81,12 @@ public partial class CallCenterViewModel
             }
 
             CustomerId = result.Value.Id;
-            CustomerName = result.Value.Name;
-            SavedAddresses.Clear();
-            foreach (var address in result.Value.Addresses.OrderByDescending(a => a.LastUsedAtUtc))
-                SavedAddresses.Add(address);
             LastOrder = result.Value.History is { LastOrderLines.Count: > 0 } history ? history : null;
-            var addresses = SavedAddresses.Count > 0 ? $"{SavedAddresses.Count} عنوان محفوظ" : "لا يوجد عنوان محفوظ بعد";
-            CustomerLookupNote = result.Value.History is { OrderCount: > 0 } known
-                ? $"عميل معروف - {known.OrderCount} أوردر{LastOrderWhen(known)} - {addresses}."
-                : $"عميل معروف - {addresses}.";
+            _knownHistory = result.Value.History;
+            ShowSavedAddresses(result.Value);
+            SavedAddressesChanged();
+            FillLastAddress();
+            CustomerName = result.Value.Name;
         }
         finally
         {
@@ -99,12 +94,22 @@ public partial class CallCenterViewModel
         }
     }
 
+    private CustomerHistoryDto? _knownHistory;
+
+    /// <summary>What is known of the caller, with how many addresses are saved now.</summary>
+    private void SavedAddressesChanged()
+    {
+        var addresses = SavedAddresses.Count > 0 ? $"{SavedAddresses.Count} عنوان محفوظ" : "لا يوجد عنوان محفوظ بعد";
+        CustomerLookupNote = _knownHistory is { OrderCount: > 0 } known
+            ? $"عميل معروف - {known.OrderCount} أوردر{LastOrderWhen(known)} - {addresses}."
+            : $"عميل معروف - {addresses}.";
+    }
+
     private void ResetResolvedCustomer()
     {
         CustomerId = null;
-        SavedAddresses.Clear();
-        SelectedSavedAddress = null;
-        _pickedAddress = null;
+        _knownHistory = null;
+        ForgetSavedAddresses();
         CustomerLookupNote = null;
         CustomerLookupFailed = false;
         LastOrder = null;
@@ -183,14 +188,6 @@ public partial class CallCenterViewModel
     [ObservableProperty] private bool _isDeliveryEditorOpen;
     [ObservableProperty] private string? _deliveryError;
 
-    [ObservableProperty]
-    private CustomerAddressDto? _selectedSavedAddress;
-
-    partial void OnSelectedSavedAddressChanged(CustomerAddressDto? value)
-    {
-        if (value is not null) ApplySavedAddress(value);
-    }
-
     [RelayCommand]
     private void OpenDeliveryEditor()
     {
@@ -200,14 +197,20 @@ public partial class CallCenterViewModel
     }
 
     [RelayCommand]
-    private void CloseDeliveryEditor() => IsDeliveryEditorOpen = false;
+    private void CloseDeliveryEditor()
+    {
+        CancelEditAddress();
+        IsDeliveryEditorOpen = false;
+    }
 
     /// <summary>Validates against the SAME field order the server enforces
     /// (DeliveryRules.FirstMissingDeliveryField: phone → name → service → area → street), so the
     /// operator is told what is missing here instead of at submit time.</summary>
     [RelayCommand]
-    private void SaveDeliveryDetails()
+    private async Task SaveDeliveryDetailsAsync()
     {
+        // A saved address still being corrected is saved first, so the order never carries what the card does not.
+        if (!await SaveRunningAddressEditAsync()) return;
         DeliveryError = FirstMissingDeliveryField();
         if (DeliveryError is not null) return;
         IsDeliveryEditorOpen = false;
@@ -216,7 +219,7 @@ public partial class CallCenterViewModel
         NotifyDeliverySummary();
     }
 
-    public const string NewCustomerNote ="عميل جديد - أدخل الاسم والعنوان.";
+    public const string NewCustomerNote = "عميل جديد - أدخل الاسم والعنوان.";
 
     private string? FirstMissingDeliveryField()
     {
@@ -250,31 +253,18 @@ public partial class CallCenterViewModel
         }
     }
 
+    /// <summary>Owner, 2026-12-21: where the order goes and what the delivery costs, in the order panel itself (it was only
+    /// in a tooltip), so a wrong address is seen before the order is sent. Null when there is no address yet.</summary>
+    public string? DeliveryTargetLine => !IsDelivery || string.IsNullOrWhiteSpace(DeliveryStreet) ? null
+        : Falah.Domain.Delivery.DeliveryRules.ComposeDeliveryAddress(DeliveryArea, DeliveryStreet, DeliveryBuilding, DeliveryFloor, DeliveryApartment, DeliveryLandmark)
+          + (SelectedDeliveryService is { } service ? $"\nالتوصيل: {service.PickerLabel}" : "\nلسه من غير خدمة توصيل");
+
     private void NotifyDeliverySummary()
     {
+        OnPropertyChanged(nameof(DeliveryTargetLine));
         OnPropertyChanged(nameof(DeliverySummary));
         OnPropertyChanged(nameof(HasDeliveryDetails));
     }
-
-    [RelayCommand]
-    private void SelectSavedAddress(CustomerAddressDto address) => ApplySavedAddress(address);
-
-    private void ApplySavedAddress(CustomerAddressDto address)
-    {
-        DeliveryArea = address.Area;
-        DeliveryStreet = address.Street;
-        DeliveryBuilding = address.Building ?? "";
-        DeliveryFloor = address.Floor ?? "";
-        DeliveryApartment = address.Apartment ?? "";
-        DeliveryLandmark = address.Landmark ?? "";
-        // Owner, 2026-12-08: the address's own service - or none - never the one left from the call before.
-        _pickedAddress = address;
-        SelectedDeliveryService = DeliveryServiceSearch.ForSavedAddress(DeliveryServices, address.ServiceId, address.Area);
-        NotifyDeliverySummary();
-    }
-
-    /// <summary>The saved address last picked, so a services list that arrives after it still gives it its service.</summary>
-    private CustomerAddressDto? _pickedAddress;
 
     // ---------------- Delivery address ----------------
 
@@ -298,6 +288,7 @@ public partial class CallCenterViewModel
         NotifyDeliverySummary();
         ReconcileGifts();   // owner, 2026-11-25: a gift may count the delivery fee
         SyncDeliveryServiceQuery(value);   // owner, 2026-11-26: the search box shows the chosen service
+        AreaFollowsService(value);
     }
 
     [RelayCommand]
@@ -321,6 +312,8 @@ public partial class CallCenterViewModel
         SelectedDeliveryService = selectedId is not null ? DeliveryServices.FirstOrDefault(s => s.Id == selectedId)
             : _pickedAddress is { } picked ? DeliveryServiceSearch.ForSavedAddress(DeliveryServices, picked.ServiceId, picked.Area)
             : null;
+        RefreshAddressCards();
+        await LoadAddressHintsAsync();
     }
 
     private void ResetCustomerAndDelivery()
@@ -329,14 +322,8 @@ public partial class CallCenterViewModel
         CustomerName = "";
         _lastLookedUpPhone = null;
         ResetResolvedCustomer();
-        DeliveryArea = "";
-        DeliveryStreet = "";
-        DeliveryBuilding = "";
-        DeliveryFloor = "";
-        DeliveryApartment = "";
-        DeliveryLandmark = "";
-        DeliveryNotes = "";
-        SelectedDeliveryService = null;
+        ClearAddressForm();
+        _callerPhone = "";
         PickupDate = null;
         PickupTime = null;
         // The next call starts as the common case again.

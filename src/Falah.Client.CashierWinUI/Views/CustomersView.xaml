@@ -102,6 +102,64 @@
                     </StackPanel>
                 </Border>
 
+                <!-- Owner, 2026-12-22: the owner's address cleanup - a customer's saved addresses that look like one place written
+                     twice, side by side; «خلّي ده» keeps one and folds the rest into it after «أيوه». Orders keep their own address. -->
+                <Border Style="{StaticResource PageCardStyle}" AutomationProperties.AutomationId="Customers_AddressCleanup"
+                        Visibility="{Binding CanCleanAddresses, Converter={StaticResource BoolToVisibleConverter}}">
+                    <StackPanel Spacing="10">
+                        <TextBlock Text="تنظيف العناوين المتكررة (للمالك)" Style="{StaticResource SectionTitleText}"/>
+                        <TextBlock Text="بيطلع لكل عميل العناوين اللي شكلها نفس المكان مكتوب مرتين. اختار العنوان الصح ودوس «خلّي ده» - الباقي يتدمج فيه. الطلبات القديمة مش بتتغير."
+                                   Style="{StaticResource MutedText}" TextWrapping="Wrap"/>
+                        <Button Content="دوّر على العناوين المتكررة" MinHeight="44" Style="{StaticResource PrimaryButtonStyle}"
+                                Command="{Binding LoadDuplicateAddressesCommand}" AutomationProperties.AutomationId="Customers_FindDuplicates"/>
+                        <ProgressBar IsIndeterminate="True" Visibility="{Binding IsLoadingDuplicates, Converter={StaticResource BoolToVisibleConverter}}"/>
+                        <TextBlock Text="{Binding CleanupMessage}" TextWrapping="Wrap" FontWeight="SemiBold" AutomationProperties.AutomationId="Customers_CleanupMessage"
+                                   Visibility="{Binding CleanupMessage, Converter={StaticResource NullToCollapsedConverter}}"/>
+                        <TextBlock Text="{Binding CleanupError}" TextWrapping="Wrap" FontWeight="SemiBold" Foreground="{ThemeResource DangerBrush}"
+                                   Visibility="{Binding CleanupError, Converter={StaticResource NullToCollapsedConverter}}"/>
+                        <ItemsControl ItemsSource="{Binding DuplicateGroups}">
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="12"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border BorderBrush="{ThemeResource CardBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="12">
+                                        <StackPanel Spacing="8">
+                                            <TextBlock Text="{Binding Title}" FontWeight="Bold" Foreground="{ThemeResource TextPrimaryBrush}"/>
+                                            <ItemsControl ItemsSource="{Binding Rows}">
+                                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="6"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Border Background="{ThemeResource InfoBackgroundBrush}" CornerRadius="10" Padding="12,8">
+                                                            <Grid ColumnSpacing="8">
+                                                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                                                <StackPanel Spacing="2" VerticalAlignment="Center">
+                                                                    <TextBlock Text="{Binding Text}" TextWrapping="Wrap" FontWeight="SemiBold" Foreground="{ThemeResource TextPrimaryBrush}"/>
+                                                                    <TextBlock Text="{Binding LastUsedText}" Style="{StaticResource MutedText}"/>
+                                                                </StackPanel>
+                                                                <Button Grid.Column="1" Content="خلّي ده" MinHeight="44" Style="{StaticResource SecondaryButtonStyle}"
+                                                                        Visibility="{Binding ShowsKeep, Converter={StaticResource BoolToVisibleConverter}}"
+                                                                        Command="{Binding DataContext.AskKeepAddressCommand, ElementName=Root}" CommandParameter="{Binding}"
+                                                                        AutomationProperties.Name="{Binding KeepName}"/>
+                                                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6"
+                                                                            Visibility="{Binding IsConfirming, Converter={StaticResource BoolToVisibleConverter}}">
+                                                                    <Button Content="أيوه، ادمج" MinHeight="44" Style="{StaticResource SuccessButtonStyle}"
+                                                                            Command="{Binding DataContext.ConfirmKeepAddressCommand, ElementName=Root}" CommandParameter="{Binding}"
+                                                                            AutomationProperties.Name="{Binding ConfirmName}"/>
+                                                                    <Button Content="لأ" MinHeight="44" Style="{StaticResource GhostButtonStyle}"
+                                                                            Command="{Binding DataContext.CancelKeepAddressCommand, ElementName=Root}" AutomationProperties.Name="متدمجش"/>
+                                                                </StackPanel>
+                                                            </Grid>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
                 <StackPanel Spacing="12" HorizontalAlignment="Center" Margin="0,40,0,0"
                             Visibility="{Binding IsSearching, Converter={StaticResource BoolToVisibleConverter}}">
                     <ProgressRing IsActive="True" Width="36" Height="36"/>

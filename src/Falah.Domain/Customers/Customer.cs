@@ -46,12 +46,14 @@ public static class CustomerRules
     /// building/floor/apartment compared as-is, empty-coalesced) - landmark and delivery-service
     /// selection are never part of the match key, so saving the same physical address again just
     /// refreshes those two fields on the SAME row rather than ever creating a second one.</summary>
+    /// Owner, 2026-12-22: compared by <see cref="AddressText.Key"/>, so «شارع ورقه» / «ش ورقة» or «عمارة ١٣» / «13» are one
+    /// address, not a second saved one beside it.
     public static bool AddressMatches(CustomerAddress existing, string? area, string? street, string? building, string? floor, string? apartment) =>
-        (existing.Area ?? "").Trim() == (area ?? "").Trim()
-        && (existing.Street ?? "").Trim() == (street ?? "").Trim()
-        && (existing.Building ?? "") == (building ?? "")
-        && (existing.Floor ?? "") == (floor ?? "")
-        && (existing.Apartment ?? "") == (apartment ?? "");
+        AddressText.Key(existing.Area, AddressPart.Area) == AddressText.Key(area, AddressPart.Area)
+        && AddressText.Key(existing.Street, AddressPart.Street) == AddressText.Key(street, AddressPart.Street)
+        && AddressText.Key(existing.Building, AddressPart.Building) == AddressText.Key(building, AddressPart.Building)
+        && AddressText.Key(existing.Floor, AddressPart.Floor) == AddressText.Key(floor, AddressPart.Floor)
+        && AddressText.Key(existing.Apartment, AddressPart.Apartment) == AddressText.Key(apartment, AddressPart.Apartment);
 
     public static CustomerAddress? FindMatchingAddress(
         IEnumerable<CustomerAddress> addresses, string? area, string? street, string? building, string? floor, string? apartment) =>

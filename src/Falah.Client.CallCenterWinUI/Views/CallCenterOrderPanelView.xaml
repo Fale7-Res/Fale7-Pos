@@ -48,6 +48,10 @@
     <TextBlock Text="{Binding CustomerLookupNote}" TextWrapping="Wrap" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource DangerBrush}"
                AutomationProperties.AutomationId="CallCenter_CustomerLookupFailed"/>
    </Border>
+   <!-- Owner, 2026-12-21: where the order goes and the delivery fee, in sight before the order is sent. -->
+   <TextBlock Text="{Binding DeliveryTargetLine}" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis" FontSize="12"
+              Foreground="{ThemeResource TextPrimaryBrush}" AutomationProperties.AutomationId="CallCenter_DeliveryTarget"
+              Visibility="{Binding DeliveryTargetLine, Converter={StaticResource NullToCollapsedConverter}}"/>
    <Button Content="{Binding RepeatLastOrderLabel}" HorizontalAlignment="Stretch" MinHeight="38" Style="{StaticResource SecondaryButtonStyle}"
            Command="{Binding RepeatLastOrderCommand}" AutomationProperties.AutomationId="CallCenter_RepeatLastOrder"
            AutomationProperties.Name="{Binding RepeatLastOrderLabel}"

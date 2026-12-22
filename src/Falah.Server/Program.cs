@@ -182,6 +182,7 @@ builder.Services.AddScoped<SaveOrderPackagingRuleHandler>();
 builder.Services.AddScoped<InventoryQueryService>();
 builder.Services.AddScoped<UpsertCustomerHandler>();
 builder.Services.AddScoped<HideCustomerHandler>();
+builder.Services.AddScoped<CustomerAddressHandler>();
 builder.Services.AddScoped<CustomerQueryService>();
 builder.Services.AddScoped<ReportingQueryService>();
 builder.Services.AddScoped<OwnerDashboardQueryService>();
@@ -1481,6 +1482,36 @@ app.MapGet("/api/customers/{id}", async (string id, CustomerQueryService query, 
     if (RequireAnyPermission(http, "ليس لديك صلاحية قراءة بيانات العملاء.", "pos", "delivery_manage") is { } refused) return refused;
     var result = await query.GetByIdAsync(id, ct, includeHidden: RequireOwner(http) is null);
     return result is null ? Results.NotFound() : Results.Ok(result);
+});
+
+// Owner, 2026-12-22: the streets and services already saved, for the order takers' one-tap address suggestions. Read only.
+app.MapGet("/api/customers/address-hints", async (CustomerQueryService query, HttpContext http, CancellationToken ct) =>
+    RequireAnyPermission(http, "ليس لديك صلاحية قراءة بيانات العملاء.", "pos", "delivery_manage") ?? Results.Ok(await query.AddressHintsAsync(ct)));
+
+// Owner only: a customer's saved addresses that look like one place written twice, and merging them by hand.
+app.MapGet("/api/customers/duplicate-addresses", async (CustomerQueryService query, HttpContext http, CancellationToken ct) =>
+    RequireAnyPermission(http, "تنظيف العناوين متاح للمالك فقط.") ?? Results.Ok(await query.DuplicateAddressesAsync(ct)));
+
+api.MapPost("/api/customers/{id}/addresses/merge", async (string id, Falah.Application.Customers.MergeCustomerAddressesRequest request, CustomerAddressHandler handler, HttpContext http, CancellationToken ct) =>
+{
+    if (RequireAnyPermission(http, "تنظيف العناوين متاح للمالك فقط.") is { } refused) return refused;
+    try { return Results.Ok(await handler.MergeAsync(id, request, Falah.Server.HttpContextActorExtensions.Actor(http).Id, ct)); }
+    catch (Falah.Domain.Common.DomainException ex) { return Results.UnprocessableEntity(new { error = ex.Message }); }
+});
+
+// Owner, 2026-12-21: whoever may save a customer's address may correct or remove a saved one. The actor is the session's.
+api.MapPut("/api/customers/{id}/addresses/{addressId}", async (string id, string addressId, Falah.Application.Customers.UpdateCustomerAddressRequest request, CustomerAddressHandler handler, HttpContext http, CancellationToken ct) =>
+{
+    if (RequireAnyPermission(http, "ليس لديك صلاحية تعديل عناوين العملاء.", "pos", "delivery_manage") is { } refused) return refused;
+    try { return Results.Ok(await handler.UpdateAsync(id, addressId, request, Falah.Server.HttpContextActorExtensions.Actor(http).Id, ct)); }
+    catch (Falah.Domain.Common.DomainException ex) { return Results.UnprocessableEntity(new { error = ex.Message }); }
+});
+
+api.MapDelete("/api/customers/{id}/addresses/{addressId}", async (string id, string addressId, CustomerAddressHandler handler, HttpContext http, CancellationToken ct) =>
+{
+    if (RequireAnyPermission(http, "ليس لديك صلاحية مسح عناوين العملاء.", "pos", "delivery_manage") is { } refused) return refused;
+    try { return Results.Ok(await handler.DeleteAsync(id, addressId, Falah.Server.HttpContextActorExtensions.Actor(http).Id, ct)); }
+    catch (Falah.Domain.Common.DomainException ex) { return Results.UnprocessableEntity(new { error = ex.Message }); }
 });
 
 // CUS-0002 (owner decision 2026-11-22): the owner deletes a customer from staff screens; the record
