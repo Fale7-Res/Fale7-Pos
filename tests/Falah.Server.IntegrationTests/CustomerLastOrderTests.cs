@@ -93,4 +93,71 @@ public class CustomerLastOrderTests : IAsyncLifetime
         Assert.Null(customer.History.LastOrderAtUtc);
         Assert.Empty(customer.History.LastOrderLines);
     }
+    // Owner, 2026-12-22: the customers page shows the customer's record, and order taking warns about orders that never
+    // reached them.
+
+    [Fact]
+    public async Task The_history_carries_the_first_order_and_what_the_orders_came_to_after_refunds()
+    {
+        var first = await OrderAsync(new CheckoutItemRequest(_pepsi, null, 1, null, null));
+        var second = await OrderAsync(new CheckoutItemRequest(_kofta, null, 2, null, null));
+        var cancelled = await OrderAsync(new CheckoutItemRequest(_kofta, null, 5, null, null));
+        var totals = await _factory.QueryAsync(async db =>
+        {
+            (await db.Orders.SingleAsync(o => o.Id == cancelled.OrderId)).Status = "cancelled";
+            (await db.Orders.SingleAsync(o => o.Id == second.OrderId)).RefundAmountPiastres = 1_000;
+            await db.SaveChangesAsync();
+            return await db.Orders.Where(o => o.Id == first.OrderId || o.Id == second.OrderId)
+                .Select(o => new { o.TotalPiastres, o.CreatedAtUtc }).ToListAsync();
+        });
+
+        var history = (await _client.GetFromJsonAsync<CustomerDto>($"/api/customers/lookup?phone={Phone}"))!.History!;
+
+        Assert.Equal(2, history.OrderCount);
+        Assert.Equal(totals.Sum(o => o.TotalPiastres) - 1_000, history.OrdersTotalPiastres);
+        Assert.True(history.OrdersTotalPiastres > 0);
+        Assert.Equal(totals.Min(o => o.CreatedAtUtc), history.FirstOrderAtUtc);
+        Assert.Equal(0, history.UndeliveredCount);
+    }
+
+    [Fact]
+    public async Task Orders_that_never_reached_the_customer_are_counted_with_the_last_reason_even_once_voided()
+    {
+        var refused = await OrderAsync(new CheckoutItemRequest(_pepsi, null, 1, null, null));
+        var returned = await OrderAsync(new CheckoutItemRequest(_kofta, null, 1, null, null));
+        await OrderAsync(new CheckoutItemRequest(_kofta, null, 1, null, null));   // still on its way: not counted
+        var returnedAt = DateTimeOffset.UtcNow.AddMinutes(-5);
+        await _factory.QueryAsync(async db =>
+        {
+            var a = await db.Deliveries.SingleAsync(d => d.OrderId == refused.OrderId);
+            a.Status = "Failed"; a.FailedAtUtc = DateTimeOffset.UtcNow.AddDays(-3); a.FailureReason = "customer_refused";
+            (await db.Orders.SingleAsync(o => o.Id == refused.OrderId)).Status = "cancelled";   // a failed cash order is voided
+            var b = await db.Deliveries.SingleAsync(d => d.OrderId == returned.OrderId);
+            b.Status = "Returned"; b.ReturnedAtUtc = returnedAt; b.ReturnReason = "الأكل وصل بارد";
+            return await db.SaveChangesAsync();
+        });
+
+        var history = (await _client.GetFromJsonAsync<CustomerDto>($"/api/customers/lookup?phone={Phone}"))!.History!;
+
+        Assert.Equal(2, history.UndeliveredCount);
+        Assert.Equal(returnedAt, history.LastUndeliveredAtUtc);
+        Assert.Equal("رجع: الأكل وصل بارد", history.LastUndeliveredReason);
+        Assert.Equal(2, history.OrderCount);   // the voided one is not an order of theirs any more
+    }
+
+    [Fact]
+    public async Task A_failure_reason_reads_in_words()
+    {
+        var refused = await OrderAsync(new CheckoutItemRequest(_pepsi, null, 1, null, null));
+        await _factory.QueryAsync(async db =>
+        {
+            var d = await db.Deliveries.SingleAsync(x => x.OrderId == refused.OrderId);
+            d.Status = "Failed"; d.FailedAtUtc = DateTimeOffset.UtcNow; d.FailureReason = "customer_refused";
+            return await db.SaveChangesAsync();
+        });
+
+        var history = (await _client.GetFromJsonAsync<CustomerDto>($"/api/customers/lookup?phone={Phone}"))!.History!;
+
+        Assert.Equal("العميل رفض الاستلام", history.LastUndeliveredReason);
+    }
 }

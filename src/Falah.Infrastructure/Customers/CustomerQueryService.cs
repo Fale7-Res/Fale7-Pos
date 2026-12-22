@@ -43,8 +43,37 @@ public sealed class CustomerQueryService
             .OrderBy(i => i.Id)
             .Select(i => new CustomerOrderLineDto(i.ProductId, i.VariantId, i.ProductName, i.VariantName, i.Quantity, i.Notes))
             .ToList() ?? new List<CustomerOrderLineDto>();
-        return new CustomerHistoryDto(count, last?.CreatedAtUtc, last?.OrderNumber, lines);
+        var first = count == 0 ? (DateTimeOffset?)null : await orders.MinAsync(o => (DateTimeOffset?)o.CreatedAtUtc, ct);
+        var total = count == 0 ? 0 : await orders.SumAsync(o => o.TotalPiastres - o.RefundAmountPiastres, ct);
+
+        // Owner, 2026-12-22: deliveries that never reached them. Failed and returned are final; a failed cash order is voided,
+        // so these are read from the delivery rows, whatever the order's status became.
+        var undelivered = await (from d in _db.Deliveries.AsNoTracking()
+                                 join o in _db.Orders.AsNoTracking() on d.OrderId equals o.Id
+                                 where o.CustomerPhone != null && phones.Contains(o.CustomerPhone)
+                                       && (d.FailedAtUtc != null || d.ReturnedAtUtc != null)
+                                 select new { d.FailedAtUtc, d.ReturnedAtUtc, d.FailureReason, d.FailureNotes, d.ReturnReason }).ToListAsync(ct);
+        var latest = undelivered.OrderByDescending(u => u.ReturnedAtUtc ?? u.FailedAtUtc).FirstOrDefault();
+        var reason = latest is null ? null
+            : latest.ReturnedAtUtc is not null ? (string.IsNullOrWhiteSpace(latest.ReturnReason) ? "رجع للمطعم" : $"رجع: {latest.ReturnReason.Trim()}")
+            : FailureLabel(latest.FailureReason, latest.FailureNotes);
+
+        return new CustomerHistoryDto(count, last?.CreatedAtUtc, last?.OrderNumber, lines, first, total,
+            undelivered.Count, latest is null ? null : latest.ReturnedAtUtc ?? latest.FailedAtUtc, reason);
     }
+
+    /// <summary>The dispatcher's failure reasons in the words the delivery screens use.</summary>
+    private static string FailureLabel(string? code, string? notes) => code switch
+    {
+        "customer_unreachable" => "العميل ما بيردش",
+        "phone_off" => "التليفون مقفول",
+        "customer_refused" => "العميل رفض الاستلام",
+        "wrong_address" => "العنوان غلط",
+        "order_problem" => "مشكلة في الأوردر",
+        "driver_problem" => "مشكلة مع الطيار",
+        _ when !string.IsNullOrWhiteSpace(notes) => notes.Trim(),
+        _ => "فشل التوصيل",
+    };
 
     /// <summary>Owner, 2026-12-22: the streets saved so far (customers the owner deleted left out), one row per area, street
     /// and service as their <see cref="AddressText.Key"/> sees them, written as most addresses write them. Read only.</summary>

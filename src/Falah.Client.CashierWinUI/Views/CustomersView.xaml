@@ -41,6 +41,18 @@
                     <StackPanel Spacing="10">
                         <TextBlock Text="{Binding Customer.Name}" Style="{StaticResource SectionTitleText}"/>
                         <TextBlock Text="{Binding Customer.Phone}" Style="{StaticResource MutedText}"/>
+                        <!-- Owner, 2026-12-22: the customer's record, and the warning when orders never reached them. -->
+                        <ItemsControl ItemsSource="{Binding RecordLines}" AutomationProperties.AutomationId="Customer_Record">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate><TextBlock Text="{Binding}" Style="{StaticResource BodyText}" TextWrapping="Wrap"/></DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <!-- Owner, 2026-12-22: orders that never reached this customer before (failed or returned). -->
+                        <Border Background="{ThemeResource DangerBackgroundBrush}" CornerRadius="8" Padding="10,6"
+                                Visibility="{Binding CustomerWarning, Converter={StaticResource NullToCollapsedConverter}}">
+                            <TextBlock Text="{Binding CustomerWarning}" TextWrapping="Wrap" FontWeight="SemiBold" Foreground="{ThemeResource DangerBrush}"
+                                       AutomationProperties.AutomationId="Customer_Warning"/>
+                        </Border>
                         <!-- CUS-0002: the owner sees a deleted customer, marked; staff never find one. -->
                         <TextBlock Text="العميل ده ممسوح من شاشات الموظفين وبياناته محفوظة عندك. لو طلب تاني برقمه بيرجع تلقائي."
                                    TextWrapping="Wrap" Foreground="{ThemeResource DangerBrush}"

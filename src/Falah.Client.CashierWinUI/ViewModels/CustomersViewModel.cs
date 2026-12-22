@@ -23,6 +23,11 @@ public partial class CustomersViewModel : ObservableObject
 
     public ObservableCollection<CustomerAddressDto> Addresses { get; } = new();
 
+    /// <summary>Owner, 2026-12-22: the customer's record (orders, first and last, what they came to) and the warning when
+    /// orders never reached them.</summary>
+    public ObservableCollection<string> RecordLines { get; } = new();
+    [ObservableProperty] private string? _customerWarning;
+
     [ObservableProperty] private string _phoneQuery = "";
     [ObservableProperty] private bool _isSearching;
     [ObservableProperty] private string? _searchError;
@@ -103,6 +108,8 @@ public partial class CustomersViewModel : ObservableObject
         IsDeleteConfirmOpen = false;
         Customer = null;
         Addresses.Clear();
+        RecordLines.Clear();
+        CustomerWarning = null;
         try
         {
             var result = await _session.Api.LookupCustomerAsync(PhoneQuery.Trim());
@@ -116,6 +123,8 @@ public partial class CustomersViewModel : ObservableObject
             }
             Customer = result.Value;
             foreach (var a in result.Value.Addresses.OrderByDescending(a => a.LastUsedAtUtc)) Addresses.Add(a);
+            foreach (var line in Falah.Client.Ordering.CustomerRecordText.Lines(result.Value.History)) RecordLines.Add(line);
+            CustomerWarning = Falah.Client.Ordering.CustomerRecordText.UndeliveredWarning(result.Value.History);
         }
         finally
         {

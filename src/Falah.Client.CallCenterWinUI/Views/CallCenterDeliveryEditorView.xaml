@@ -48,6 +48,12 @@
                                 Visibility="{Binding CustomerLookupFailed, Converter={StaticResource BoolToVisibleConverter}}">
                             <TextBlock Text="{Binding CustomerLookupNote}" TextWrapping="Wrap" FontWeight="SemiBold" Foreground="{ThemeResource DangerBrush}"/>
                         </Border>
+                        <!-- Owner, 2026-12-22: orders that never reached this customer before (failed or returned). -->
+                        <Border Background="{ThemeResource DangerBackgroundBrush}" CornerRadius="8" Padding="10,6"
+                                Visibility="{Binding CustomerWarning, Converter={StaticResource NullToCollapsedConverter}}">
+                            <TextBlock Text="{Binding CustomerWarning}" TextWrapping="Wrap" FontWeight="SemiBold" Foreground="{ThemeResource DangerBrush}"
+                                       AutomationProperties.AutomationId="Delivery_CustomerWarning"/>
+                        </Border>
 
                         <TextBox MaxLength="200" Header="اسم العميل" MinHeight="44"
                                  Text="{Binding CustomerName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>

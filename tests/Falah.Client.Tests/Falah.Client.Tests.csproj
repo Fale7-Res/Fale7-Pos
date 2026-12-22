@@ -18,6 +18,7 @@
     <Compile Include="../../src/Falah.Client.Shared/QueueSearch.cs" Link="Ordering/QueueSearch.cs" />
     <Compile Include="../../src/Falah.Client.Shared/SavedAddressBook.cs" Link="Ordering/SavedAddressBook.cs" />
     <Compile Include="../../src/Falah.Client.Shared/AddressSuggestions.cs" Link="Ordering/AddressSuggestions.cs" />
+    <Compile Include="../../src/Falah.Client.Shared/CustomerRecordText.cs" Link="Ordering/CustomerRecordText.cs" />
     <!-- ThemeService/ThemeResources are excluded: both depend on Microsoft.UI.Xaml types
          (ElementTheme, FrameworkElement, ResourceDictionary) that only exist in the real WinUI 3
          app, not in this plain net8.0 test project - the same reason HeaderViewModel/MainViewModel

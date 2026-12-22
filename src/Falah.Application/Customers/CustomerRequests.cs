@@ -51,7 +51,13 @@ public sealed record CustomerDto(
 /// <summary>How many orders this phone has made (cancelled ones not counted) and the last one's items - what the call
 /// center puts back in the cart at today's menu prices. No money and no payment: only what was ordered.</summary>
 public sealed record CustomerHistoryDto(
-    int OrderCount, DateTimeOffset? LastOrderAtUtc, string? LastOrderNumber, IReadOnlyList<CustomerOrderLineDto> LastOrderLines);
+    int OrderCount, DateTimeOffset? LastOrderAtUtc, string? LastOrderNumber, IReadOnlyList<CustomerOrderLineDto> LastOrderLines,
+    // Owner, 2026-12-22: the customer's record on the customers page - the first order, and what the counted orders came to
+    // (each order's total less what was refunded on it; cancelled orders not counted). Not a sales figure.
+    DateTimeOffset? FirstOrderAtUtc = null, long OrdersTotalPiastres = 0,
+    // Deliveries that never reached the customer (failed or returned - final states), voided orders included, with the last
+    // one's date and reason in words. Order taking warns about them.
+    int UndeliveredCount = 0, DateTimeOffset? LastUndeliveredAtUtc = null, string? LastUndeliveredReason = null);
 
 public sealed record CustomerOrderLineDto(
     string ProductId, string? VariantId, string ProductName, string? VariantName, int Quantity, string? Notes);

@@ -164,12 +164,16 @@ as cards with «تعديل»/«مسح» (`PUT`/`DELETE /api/customers/{id}/addre
 folded on the waiting list. Client 696/696, domain 684/684, customer integration classes 30/30 (full suite not run); both apps
 run on screen against a scratch database. Evidence: last section of `docs/UI_OWNER_REQUESTS.md`.
 
-2026-12-22 (no new migration; not committed, no installer): addresses correct themselves - stored cleaned and matched by
+2026-12-22 (no new migration; committed and pushed as `5221cd0`, no installer): addresses correct themselves - stored cleaned and matched by
 `AddressText.Key` (one address for two spellings), one-tap suggestions on both stations (street «تقصد؟», usual service,
 splitting «عمارة/دور/شقة» out of the street; `GET /api/customers/address-hints`), and an owner-only merge of look-alike saved
 addresses on the till's customers page (`GET /api/customers/duplicate-addresses`, `POST /api/customers/{id}/addresses/merge`).
 Domain 731/731, client 713/713, address/customer/delivery integration classes 72/72 (full suite not run); both apps run on screen
 against a scratch database. Evidence: last section of `docs/UI_OWNER_REQUESTS.md`.
+
+After `5221cd0` (2026-12-22, no new migration, not committed): the customers page shows the customer's record (orders, first and
+last, total after refunds) and both stations warn in red when this customer's deliveries failed or came back before
+(`CustomerHistoryDto` additions, `CustomerRecordText`). Client 719/719, customer integration classes 38/38; run on screen.
 
 ## Documentation navigation
 

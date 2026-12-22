@@ -1372,3 +1372,25 @@ the system cannot know the true address, only what it has already seen; six item
   till's delivery form (same code and tests as the call center), the street list while typing.
 - **Installer:** not built (owner, 2026-12-22). Nothing committed or pushed.
 
+## Customer record and a warning for orders that never arrived (owner, 2026-12-22)
+
+Proposed after the address work («فيه تطويرات تانية؟»); owner: «نبدأ بـ 1 و2». No new migration.
+
+1. **Customers page record.** The page promised «سجل طلباته» and showed only addresses. Now: number of orders, first and last
+   order (with its number), and what the orders came to after refunds, cancelled ones left out (`CustomerHistoryDto`:
+   `FirstOrderAtUtc`, `OrdersTotalPiastres`; defined in `docs/METRIC_DEFINITIONS.md` «Customer record»; not a sales figure).
+2. **Warning while taking an order.** When deliveries of this customer failed or came back before (final states, counted from
+   the delivery rows because a failed cash order is voided), the call center (under the phone and in the form), the till's
+   delivery form and cart, and the customers page show in red «⚠ العميل ده فيه أوردر ما اتسلمش قبل كده (التاريخ: السبب)» or
+   «... فيه N أوردرات ما اتسلمتش قبل كده - آخر مرة ...». It goes with the next caller. The text is `CustomerRecordText`
+   (shared by both stations).
+
+- **Tests:** integration `CustomerLastOrderTests` 6/6 (three new, watched failing for the right reason), with
+  `CustomerVerticalSliceTests`, `CustomerAddressEditTests` and `AddressCleanupTests` 38/38; client 719/719 (`CustomerRecordTests`
+  6, RED by compile first); domain 731/731; solution and both WinUI builds 0 errors. Full integration suite **not** run.
+- **On screen** (scratch database `FalahUiReview_20261222c`, dropped afterwards; orders through the real checkout and delivery
+  calls: one delivered, one failed «العميل رفض الاستلام», one open): the lookup answered 2 orders (the failed one voided),
+  150.00 ج, 1 undelivered with its reason. Call center: the red warning under the phone; another number removed it. Till
+  customers page: the record lines and the red warning. Not run on screen: the warning in the till's delivery form and cart.
+- **Installer:** not built. Not committed yet.
+

@@ -83,6 +83,7 @@ public partial class CallCenterViewModel
             CustomerId = result.Value.Id;
             LastOrder = result.Value.History is { LastOrderLines.Count: > 0 } history ? history : null;
             _knownHistory = result.Value.History;
+            CustomerWarning = CustomerRecordText.UndeliveredWarning(result.Value.History);
             ShowSavedAddresses(result.Value);
             SavedAddressesChanged();
             FillLastAddress();
@@ -95,6 +96,9 @@ public partial class CallCenterViewModel
     }
 
     private CustomerHistoryDto? _knownHistory;
+
+    /// <summary>Owner, 2026-12-22: orders that never reached this customer before (failed or returned), or null.</summary>
+    [ObservableProperty] private string? _customerWarning;
 
     /// <summary>What is known of the caller, with how many addresses are saved now.</summary>
     private void SavedAddressesChanged()
@@ -109,6 +113,7 @@ public partial class CallCenterViewModel
     {
         CustomerId = null;
         _knownHistory = null;
+        CustomerWarning = null;
         ForgetSavedAddresses();
         CustomerLookupNote = null;
         CustomerLookupFailed = false;

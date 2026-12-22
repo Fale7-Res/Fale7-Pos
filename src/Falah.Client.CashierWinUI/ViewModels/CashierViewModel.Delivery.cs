@@ -93,9 +93,13 @@ public partial class CashierViewModel
         if (CallerPhone.IsComplete(newValue)) _ = LookupCustomerAsync();
     }
 
+    /// <summary>Owner, 2026-12-22: orders that never reached this customer before (failed or returned), or null.</summary>
+    [ObservableProperty] private string? _customerWarning;
+
     private void ForgetCustomer()
     {
         CustomerId = null;
+        CustomerWarning = null;
         IsLookingUpCustomer = false;
         CustomerLookupMessage = null;
         CustomerLookupFailed = false;
@@ -161,6 +165,7 @@ public partial class CashierViewModel
                 return;
             }
             CustomerId = result.Value.Id;
+            CustomerWarning = CustomerRecordText.UndeliveredWarning(result.Value.History);
             ShowSavedAddresses(result.Value);
             SavedAddressesChanged();
             FillLastAddress();

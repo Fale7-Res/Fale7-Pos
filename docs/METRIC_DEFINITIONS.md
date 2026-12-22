@@ -310,6 +310,18 @@ exceeds assigned. Order value and collected cash are over the delivered ones.
 
 **Not period-scoped:** current custody, last order, last settlement.
 
+## Customer record (`/api/customers/lookup` → `History`, all time, owner 2026-12-22)
+
+Shown on the customers page and used by order taking. Not a sales figure and never added to one.
+
+- **Orders** (`OrderCount`): orders whose phone is the customer's (stored or as typed), status not `cancelled`.
+- **What they came to** (`OrdersTotalPiastres`): over those orders, `TotalPiastres − RefundAmountPiastres` (VAT and delivery
+  fee included, refunds whenever made subtracted). An unpaid pickup still awaiting collection is included, as it is counted.
+- **First / last order**: `CreatedAtUtc` of the earliest / latest of those orders.
+- **Never reached them** (`UndeliveredCount`): delivery rows of any of the customer's orders with `FailedAtUtc` or
+  `ReturnedAtUtc` set (both final), whatever the order's status became - a failed cash-on-delivery order is voided. The
+  latest one's time and reason (the dispatcher's reason in words, or «رجع: …») go with it.
+
 ## Exported reports (`/api/reports/export`, Excel / PDF / Word / PNG)
 
 The exported files compute no figures of their own.

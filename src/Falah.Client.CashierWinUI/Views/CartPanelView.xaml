@@ -71,6 +71,12 @@
     Visibility="{Binding IsDelivery, Converter={StaticResource BoolToVisibleConverter}}">
     <TextBlock Text="{Binding DeliverySummary}" TextWrapping="NoWrap" FontSize="12" MaxLines="1"/>
    </Button>
+   <!-- Owner, 2026-12-22: orders that never reached this customer before (failed or returned). -->
+   <Border Background="{ThemeResource DangerBackgroundBrush}" CornerRadius="8" Padding="10,6"
+           Visibility="{Binding CustomerWarning, Converter={StaticResource NullToCollapsedConverter}}">
+       <TextBlock Text="{Binding CustomerWarning}" TextWrapping="Wrap" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource DangerBrush}"
+                  AutomationProperties.AutomationId="Cart_CustomerWarning"/>
+   </Border>
   </StackPanel>
   <Grid Grid.Row="1" IsHitTestVisible="{Binding CanEditOperation}">
    <StackPanel x:Name="EmptyCartHint" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="8" Margin="12">

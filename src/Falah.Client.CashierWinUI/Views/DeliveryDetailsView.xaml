@@ -13,6 +13,12 @@
     <ProgressBar IsIndeterminate="True" Visibility="{Binding IsLookingUpCustomer, Converter={StaticResource BoolToVisibleConverter}}"/>
     <TextBlock Text="{Binding CustomerLookupMessage}" TextWrapping="Wrap" AutomationProperties.AutomationId="Delivery_CustomerNote"
                Foreground="{Binding CustomerLookupFailed, Converter={StaticResource BoolToBrushConverter}, ConverterParameter=DangerBrush|TextMutedBrush}"/>
+    <!-- Owner, 2026-12-22: orders that never reached this customer before (failed or returned). -->
+    <Border Background="{ThemeResource DangerBackgroundBrush}" CornerRadius="8" Padding="10,6"
+            Visibility="{Binding CustomerWarning, Converter={StaticResource NullToCollapsedConverter}}">
+        <TextBlock Text="{Binding CustomerWarning}" TextWrapping="Wrap" FontWeight="SemiBold" Foreground="{ThemeResource DangerBrush}"
+                   AutomationProperties.AutomationId="Delivery_CustomerWarning"/>
+    </Border>
     <TextBox MaxLength="200" Header="اسم العميل" Text="{Binding CustomerName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
     <!-- Owner, 2026-12-21: the saved addresses as cards (it was a drop-down list): pressing one fills the whole address with its
          service and fee; «تعديل» corrects it in place; «مسح» asks once more before removing it. -->
