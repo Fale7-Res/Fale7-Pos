@@ -34,5 +34,6 @@ public partial class CallCenterViewModel
         OnPropertyChanged(nameof(CanEditOperation));
         SubmitOrderCommand.NotifyCanExecuteChanged();
         _header.Refresh();
+        NotifyReadiness();   // owner, 2026-12-26: the next delivery's customer window opens once the order is done
     }
 }

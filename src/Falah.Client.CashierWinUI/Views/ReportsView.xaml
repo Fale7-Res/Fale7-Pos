@@ -36,7 +36,7 @@
                     <FontIcon Glyph="&#xE76C;" FontSize="12"/>
                 </Button>
                 <Border Background="{ThemeResource CardBackgroundBrush}" BorderBrush="{ThemeResource CardBorderBrush}" BorderThickness="1"
-                        CornerRadius="10" Padding="16,0" MinHeight="44" MinWidth="150"
+                        CornerRadius="14" Padding="16,0" MinHeight="44" MinWidth="150"
                         Visibility="{Binding IsSpecificDay, Converter={StaticResource BoolToVisibleConverter}}">
                     <TextBlock Text="{Binding BusinessDateLabel}" FontSize="14" FontWeight="SemiBold"
                                VerticalAlignment="Center" HorizontalAlignment="Center"/>
@@ -213,40 +213,80 @@
                     </Border>
                 </Grid>
 
-                <!-- Top items -->
-                <Border Style="{StaticResource PageCardStyle}" Padding="0">
-                    <StackPanel>
-                        <Grid Style="{StaticResource TableHeaderRowStyle}" Padding="16,10">
-                            <Grid ColumnSpacing="10">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/><ColumnDefinition Width="90"/><ColumnDefinition Width="120"/>
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="الأكثر مبيعًا" Style="{StaticResource TableHeaderText}"/>
-                                <TextBlock Grid.Column="1" Text="الكمية" Style="{StaticResource TableHeaderText}"/>
-                                <TextBlock Grid.Column="2" Text="الإجمالي" Style="{StaticResource TableHeaderText}"/>
+                <!-- What sells and, beside it, what is on the menu and does not. -->
+                <Grid ColumnSpacing="16">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                    <Border Style="{StaticResource PageCardStyle}" Padding="0" VerticalAlignment="Top">
+                        <StackPanel>
+                            <Grid Style="{StaticResource TableHeaderRowStyle}" Padding="16,10">
+                                <Grid ColumnSpacing="10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/><ColumnDefinition Width="90"/><ColumnDefinition Width="120"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="الأكثر مبيعًا" Style="{StaticResource TableHeaderText}"/>
+                                    <TextBlock Grid.Column="1" Text="الكمية" Style="{StaticResource TableHeaderText}"/>
+                                    <TextBlock Grid.Column="2" Text="الإجمالي" Style="{StaticResource TableHeaderText}"/>
+                                </Grid>
                             </Grid>
-                        </Grid>
-                        <ItemsControl ItemsSource="{Binding TopItems}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Border BorderBrush="{ThemeResource CardBorderBrush}" BorderThickness="0,0,0,1" Padding="16,10">
-                                        <Grid ColumnSpacing="10">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*"/><ColumnDefinition Width="90"/><ColumnDefinition Width="120"/>
-                                            </Grid.ColumnDefinitions>
-                                            <TextBlock Text="{Binding ProductName}" Style="{StaticResource TableCellText}" TextWrapping="Wrap"/>
-                                            <TextBlock Grid.Column="1" Text="{Binding Quantity}" Style="{StaticResource TableCellText}"/>
-                                            <TextBlock Grid.Column="2" FontWeight="SemiBold"
-                                                       Text="{Binding TotalPiastres, Converter={StaticResource PiastresToDisplayConverter}}"/>
-                                        </Grid>
-                                    </Border>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                        <TextBlock Text="لا توجد مبيعات في هذه الفترة" Style="{StaticResource MutedText}" Margin="16,14"
-                                   Visibility="{Binding TopItems.Count, Converter={StaticResource ZeroCountToVisibleConverter}}"/>
-                    </StackPanel>
-                </Border>
+                            <ItemsControl ItemsSource="{Binding TopItems}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border BorderBrush="{ThemeResource CardBorderBrush}" BorderThickness="0,0,0,1" Padding="16,10">
+                                            <Grid ColumnSpacing="10">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*"/><ColumnDefinition Width="90"/><ColumnDefinition Width="120"/>
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Text="{Binding ProductName}" Style="{StaticResource TableCellText}" TextWrapping="Wrap"/>
+                                                <TextBlock Grid.Column="1" Text="{Binding Quantity}" Style="{StaticResource TableCellText}"/>
+                                                <TextBlock Grid.Column="2" FontWeight="SemiBold"
+                                                           Text="{Binding TotalPiastres, Converter={StaticResource PiastresToDisplayConverter}}"/>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock Text="لا توجد مبيعات في هذه الفترة" Style="{StaticResource MutedText}" Margin="16,14"
+                                       Visibility="{Binding TopItems.Count, Converter={StaticResource ZeroCountToVisibleConverter}}"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Grid.Column="1" Style="{StaticResource PageCardStyle}" Padding="0" VerticalAlignment="Top"
+                            AutomationProperties.Name="الأقل مبيعًا" AutomationProperties.AutomationId="SlowItemsPanel">
+                        <StackPanel>
+                            <Grid Style="{StaticResource TableHeaderRowStyle}" Padding="16,10">
+                                <Grid ColumnSpacing="10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/><ColumnDefinition Width="90"/><ColumnDefinition Width="120"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="الأقل مبيعًا" Style="{StaticResource TableHeaderText}"/>
+                                    <TextBlock Grid.Column="1" Text="الكمية" Style="{StaticResource TableHeaderText}"/>
+                                    <TextBlock Grid.Column="2" Text="الإجمالي" Style="{StaticResource TableHeaderText}"/>
+                                </Grid>
+                            </Grid>
+                            <ItemsControl ItemsSource="{Binding SlowItems}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border BorderBrush="{ThemeResource CardBorderBrush}" BorderThickness="0,0,0,1" Padding="16,10">
+                                            <Grid ColumnSpacing="10">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*"/><ColumnDefinition Width="90"/><ColumnDefinition Width="120"/>
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding ProductName}" Style="{StaticResource TableCellText}" TextWrapping="Wrap"/>
+                                                    <TextBlock Text="{Binding CategoryName}" Style="{StaticResource CaptionText}"/>
+                                                </StackPanel>
+                                                <TextBlock Grid.Column="1" Text="{Binding Quantity}" Style="{StaticResource TableCellText}"/>
+                                                <TextBlock Grid.Column="2" FontWeight="SemiBold"
+                                                           Text="{Binding TotalPiastres, Converter={StaticResource PiastresToDisplayConverter}}"/>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock Text="{Binding UnsoldSummary}" Style="{StaticResource MutedText}" Margin="16,12" TextWrapping="Wrap"
+                                       AutomationProperties.AutomationId="UnsoldSummary"/>
+                        </StackPanel>
+                    </Border>
+                </Grid>
 
                 <!-- Product x hour. The panel above says what sold; this one says when. Columns are
                      only the hours that sold anything in the period, so a kitchen that opens at noon
@@ -389,7 +429,7 @@
                             <TextBlock Text="{Binding FoodCostBasisNote}" Style="{StaticResource CaptionText}" TextWrapping="Wrap"
                                        Foreground="{ThemeResource TextMutedBrush}"
                                        Visibility="{Binding HasFoodCostBasisNote, Converter={StaticResource BoolToVisibleConverter}}"/>
-                            <Border Background="{ThemeResource WarningBackgroundBrush}" CornerRadius="10" Padding="12,10"
+                            <Border Background="{ThemeResource WarningBackgroundBrush}" CornerRadius="14" Padding="12,10"
                                     Visibility="{Binding HasIncompleteFoodCost, Converter={StaticResource BoolToVisibleConverter}}">
                                 <TextBlock Text="بعض الأصناف المباعة ليس لها تكلفة معروفة، فالرقم أعلاه أقل من التكلفة الحقيقية. أضف وصفة أو تكلفة لهذه الأصناف."
                                            Foreground="{ThemeResource WarningTextBrush}" TextWrapping="Wrap"/>

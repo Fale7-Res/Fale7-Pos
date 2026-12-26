@@ -27,7 +27,7 @@
                     <FontIcon Glyph="&#xE76C;" FontSize="12"/>
                 </Button>
                 <Border Background="{ThemeResource CardBackgroundBrush}" BorderBrush="{ThemeResource CardBorderBrush}" BorderThickness="1"
-                        CornerRadius="10" Padding="16,0" MinHeight="44" MinWidth="150">
+                        CornerRadius="14" Padding="16,0" MinHeight="44" MinWidth="150">
                     <TextBlock Text="{Binding BusinessDateLabel}" FontSize="14" FontWeight="SemiBold"
                                VerticalAlignment="Center" HorizontalAlignment="Center"/>
                 </Border>

@@ -28,6 +28,52 @@ public sealed class CustomerQueryService
     }
 
     /// <summary>
+    /// Owner, 2026-12-25 (the customer bar): digits (3 or more) search the start of phones; letters (2 or more) search names
+    /// and streets with the address keys (أ/ا, ة/ه, ى/ي alike, «شارع» left out). One row per saved address - only the
+    /// matching ones when the street matched and the name did not - the most recently used first, at most 8. Customers are
+    /// few enough in one restaurant to compare in memory.
+    /// </summary>
+    public async Task<IReadOnlyList<CustomerSearchRowDto>> SearchAsync(string q, bool includeHidden, CancellationToken ct = default)
+    {
+        const int MaxRows = 8;
+        var text = AddressText.Clean(q) ?? "";
+        var digits = new string(text.Where(char.IsDigit).ToArray());
+        // A phone as people write it: digits with spaces, dashes or a leading plus (the stations treat it as a phone too).
+        var byPhone = digits.Length > 0 && text.All(c => char.IsDigit(c) || c is ' ' or '-' or '+');
+        if (byPhone ? digits.Length < 3 : text.Length < 2) return Array.Empty<CustomerSearchRowDto>();
+
+        var customers = _db.Customers.AsNoTracking().Where(c => includeHidden || c.HiddenAtUtc == null);
+        if (byPhone) customers = customers.Where(c => c.Phone.StartsWith(digits));
+        var candidates = await customers.Select(c => new { c.Id, c.Name, c.Phone, c.UpdatedAtUtc }).ToListAsync(ct);
+        var ids = candidates.Select(c => c.Id).ToList();
+        var addresses = (await _db.CustomerAddresses.AsNoTracking().Where(a => ids.Contains(a.CustomerId)).ToListAsync(ct))
+            .ToLookup(a => a.CustomerId);
+
+        // The service's name as it is now (an address may have saved none, or an older one).
+        var serviceIds = addresses.SelectMany(g => g).Select(a => a.ServiceId).Where(id => id != null).Distinct().ToList();
+        var serviceNames = await _db.DeliveryServices.AsNoTracking().Where(s => serviceIds.Contains(s.Id))
+            .ToDictionaryAsync(s => s.Id, s => s.Name, ct);
+
+        var key = AddressText.Key(text, AddressPart.Area);
+        var streetKey = AddressText.Key(text, AddressPart.Street);
+        var rows = new List<CustomerSearchRowDto>();
+        foreach (var c in candidates)
+        {
+            var own = addresses[c.Id].ToList();
+            var nameMatches = byPhone || AddressText.Key(c.Name, AddressPart.Area).Contains(key, StringComparison.Ordinal);
+            var shown = nameMatches ? own
+                : own.Where(a => AddressText.Key(a.Street, AddressPart.Street).Contains(streetKey, StringComparison.Ordinal)).ToList();
+            if (!nameMatches && shown.Count == 0) continue;
+            if (shown.Count == 0) rows.Add(new CustomerSearchRowDto(c.Id, c.Name, c.Phone, null, null, null, null, c.UpdatedAtUtc));
+            rows.AddRange(shown.Select(a => new CustomerSearchRowDto(c.Id, c.Name, c.Phone, a.Id,
+                Falah.Domain.Delivery.DeliveryRules.ComposeDeliveryAddress(a.Area, a.Street, a.Building, a.Floor, a.Apartment, a.Landmark),
+                a.ServiceId, a.ServiceId is not null && serviceNames.TryGetValue(a.ServiceId, out var name) ? name : a.ServiceName,
+                a.LastUsedAtUtc)));
+        }
+        return rows.OrderByDescending(r => r.LastUsedAtUtc).Take(MaxRows).ToList();
+    }
+
+    /// <summary>
     /// Owner, 2026-12-11 («كرّر آخر أوردر»): how many orders this phone made and what the last one held. An order keeps the
     /// phone as it was typed, so both the stored (normalized) form and the typed one are matched. Cancelled orders are neither
     /// counted nor offered; a gift line (0 ج under an offer) is left out - the gift follows the new order's own total.

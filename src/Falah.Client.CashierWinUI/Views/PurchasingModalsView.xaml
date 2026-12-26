@@ -8,8 +8,8 @@
 
         <!-- ================= ADD SUPPLIER ================= -->
         <Grid Background="{ThemeResource OverlayBrush}" Visibility="{Binding IsSupplierOpen, Converter={StaticResource BoolToVisibleConverter}}">
-            <Border Background="{ThemeResource CardBackgroundBrush}" CornerRadius="20" Padding="24" Width="440" MaxHeight="640"
-                    HorizontalAlignment="Center" VerticalAlignment="Stretch" Margin="24">
+            <Border Background="{ThemeResource CardBackgroundBrush}" CornerRadius="26" Padding="24" Width="440" MaxHeight="640"
+                    HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Spacing="14">
                         <controls:ModalHeaderView Title="إضافة مورد" CloseCommand="{Binding CloseAddSupplierCommand}"/>
@@ -41,8 +41,8 @@
 
         <!-- ================= RECEIVE PURCHASE ================= -->
         <Grid Background="{ThemeResource OverlayBrush}" Visibility="{Binding IsReceiveOpen, Converter={StaticResource BoolToVisibleConverter}}">
-            <Border Background="{ThemeResource CardBackgroundBrush}" CornerRadius="20" Padding="24" Width="640" MaxHeight="720"
-                    HorizontalAlignment="Center" VerticalAlignment="Stretch" Margin="24">
+            <Border Background="{ThemeResource CardBackgroundBrush}" CornerRadius="26" Padding="24" Width="640" MaxHeight="720"
+                    HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
@@ -65,7 +65,7 @@
                             <ItemsControl ItemsSource="{Binding ReceiveLines}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Border BorderBrush="{ThemeResource CardBorderBrush}" BorderThickness="1" CornerRadius="12"
+                                        <Border BorderBrush="{ThemeResource CardBorderBrush}" BorderThickness="1" CornerRadius="16"
                                                 Padding="12" Margin="0,0,0,8">
                                             <Grid ColumnSpacing="8">
                                                 <Grid.ColumnDefinitions>
@@ -106,7 +106,7 @@
 
                     <StackPanel Grid.Row="2" Spacing="10">
                         <TextBlock Text="طريقة الدفع" Style="{StaticResource MutedText}"/>
-                        <Grid ColumnSpacing="6" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="12" Padding="4">
+                        <Grid ColumnSpacing="6" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="16" Padding="4">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="*"/>
@@ -162,7 +162,7 @@
                             keyed line becomes THE cost immediately - and with it every recipe using
                             that ingredient. A tenfold move is asked about once; it is never refused.
                         -->
-                        <Border Background="{ThemeResource WarningBackgroundBrush}" CornerRadius="10" Padding="12,10"
+                        <Border Background="{ThemeResource WarningBackgroundBrush}" CornerRadius="14" Padding="12,10"
                                 Visibility="{Binding HasSuspiciousCostShift, Converter={StaticResource BoolToVisibleConverter}}">
                             <StackPanel Spacing="8">
                                 <TextBlock Text="{Binding SuspiciousCostShiftLabel}" TextWrapping="Wrap"
@@ -182,8 +182,8 @@
 
         <!-- ================= PAY AN INVOICE ================= -->
         <Grid Background="{ThemeResource OverlayBrush}" Visibility="{Binding IsPayOpen, Converter={StaticResource BoolToVisibleConverter}}">
-            <Border Background="{ThemeResource CardBackgroundBrush}" CornerRadius="20" Padding="24" Width="440" MaxHeight="620"
-                    HorizontalAlignment="Center" VerticalAlignment="Stretch" Margin="24">
+            <Border Background="{ThemeResource CardBackgroundBrush}" CornerRadius="26" Padding="24" Width="440" MaxHeight="620"
+                    HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Spacing="14">
                         <controls:ModalHeaderView Title="سداد فاتورة" CloseCommand="{Binding ClosePayCommand}"/>
@@ -196,7 +196,7 @@
                                  Text="{Binding PayAmountText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
 
                         <TextBlock Text="طريقة السداد" Style="{StaticResource MutedText}"/>
-                        <Grid ColumnSpacing="6" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="12" Padding="4">
+                        <Grid ColumnSpacing="6" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="16" Padding="4">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="*"/>
@@ -233,8 +233,8 @@
 
         <!-- ================= CORRECT AN INVOICE / SUPPLIER CREDIT / GOODS RETURNED (P3) ================= -->
         <Grid Background="{ThemeResource OverlayBrush}" Visibility="{Binding IsCreditOpen, Converter={StaticResource BoolToVisibleConverter}}">
-            <Border Background="{ThemeResource CardBackgroundBrush}" CornerRadius="20" Padding="24" Width="460" MaxHeight="660"
-                    HorizontalAlignment="Center" VerticalAlignment="Stretch" Margin="24">
+            <Border Background="{ThemeResource CardBackgroundBrush}" CornerRadius="26" Padding="24" Width="460" MaxHeight="660"
+                    HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Spacing="12">
                         <controls:ModalHeaderView Title="تصحيح فاتورة مورد" CloseCommand="{Binding CloseCreditCommand}"/>
@@ -272,7 +272,7 @@
 
         <!-- ================= DUE DATE ON AN INVOICE ALREADY RECEIVED ================= -->
         <Grid Background="{ThemeResource OverlayBrush}" Visibility="{Binding IsDueDateOpen, Converter={StaticResource BoolToVisibleConverter}}">
-            <Border Background="{ThemeResource CardBackgroundBrush}" CornerRadius="20" Padding="24" Width="420"
+            <Border Background="{ThemeResource CardBackgroundBrush}" CornerRadius="26" Padding="24" Width="420"
                     HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24">
                 <StackPanel Spacing="14">
                     <controls:ModalHeaderView Title="تاريخ استحقاق الفاتورة" CloseCommand="{Binding CloseDueDateCommand}"/>

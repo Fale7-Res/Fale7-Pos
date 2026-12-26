@@ -189,12 +189,12 @@
         </Grid>
 
         <Border Grid.Row="2" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,40"
-                Background="{ThemeResource TextPrimaryBrush}" CornerRadius="12" Padding="18,12"
+                Background="{ThemeResource TextPrimaryBrush}" CornerRadius="16" Padding="18,12"
                 Visibility="{Binding ActionNote, Converter={StaticResource NullToCollapsedConverter}}">
             <TextBlock Text="{Binding ActionNote}" Foreground="{ThemeResource CardBackgroundBrush}" FontWeight="SemiBold" TextWrapping="Wrap" MaxWidth="440"/>
         </Border>
         <Border Grid.Row="2" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,40"
-                Background="{ThemeResource DangerBrush}" CornerRadius="12" Padding="18,12"
+                Background="{ThemeResource DangerBrush}" CornerRadius="16" Padding="18,12"
                 Visibility="{Binding ActionError, Converter={StaticResource NullToCollapsedConverter}}">
             <TextBlock Text="{Binding ActionError}" Foreground="{ThemeResource AccentTextBrush}" FontWeight="SemiBold" TextWrapping="Wrap" MaxWidth="440"/>
         </Border>

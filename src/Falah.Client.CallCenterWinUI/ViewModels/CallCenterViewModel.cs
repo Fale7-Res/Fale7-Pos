@@ -62,7 +62,9 @@ public partial class CallCenterViewModel : ObservableObject
         finally { IsInitializing = false; }
     }
 
-    [ObservableProperty] private bool _isShiftOpen;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanRegisterOrder))]
+    private bool _isShiftOpen;
     [ObservableProperty] private string? _shiftError;
 
     [RelayCommand]
@@ -116,15 +118,16 @@ public partial class CallCenterViewModel : ObservableObject
         // A search spans categories, so the icon a product falls back to is looked up from the
         // category it actually belongs to, not from whichever one happens to be selected.
         var iconByProduct = Categories
-            .SelectMany(c => c.Products.Select(p => (p.Id, c.Icon)))
-            .GroupBy(x => x.Id).ToDictionary(g => g.Key, g => g.First().Icon);
+            .SelectMany(c => c.Products.Select(p => (p.Id, c.Icon, c.Name)))
+            .GroupBy(x => x.Id).ToDictionary(g => g.Key, g => (g.First().Icon, g.First().Name));
         foreach (var p in source)
             VisibleProducts.Add(new ProductTile(
                 p,
                 OffersFor(p).Select(o => new OfferChoice(p, o)).ToList(),
                 _session.Api.ProductImageUri(p.Id, p.ImageVersion),
-                iconByProduct.TryGetValue(p.Id, out var icon) ? icon : null,
-                _bestSellerIds.Contains(p.Id)));   // owner, 2026-12-08: the card is marked as on the till
+                iconByProduct.TryGetValue(p.Id, out var section) ? section.Icon : null,
+                _bestSellerIds.Contains(p.Id), section.Name));   // owner, 2026-12-08: the card is marked as on the till
+        RefreshInOrder();
         OnPropertyChanged(nameof(HasNoResults));
     }
 
@@ -285,8 +288,21 @@ public partial class CallCenterViewModel : ObservableObject
         OnPropertyChanged(nameof(GrandTotalDisplay));
         OnPropertyChanged(nameof(GrandTotalPiastres));
         OnPropertyChanged(nameof(CartItemCount));
+        RefreshBasketTabs();
+        RefreshInOrder();
+        OnPropertyChanged(nameof(OrderLayers));
         // Owner, 2026-11-25: a gift follows the total.
         ReconcileGifts();
+    }
+
+    /// <summary>The order drawn as one sandwich, a layer per line (redesign 2026-12-26).</summary>
+    public Falah.Client.Design.LayerRecipe OrderLayers => Falah.Client.Design.IngredientPalette.ForOrder(Cart.Select(l => l.ProductName));
+
+    /// <summary>The number each product card carries.</summary>
+    private void RefreshInOrder()
+    {
+        var counts = Cart.GroupBy(l => l.ProductId).ToDictionary(g => g.Key, g => g.Sum(l => l.Quantity));
+        foreach (var tile in VisibleProducts) tile.InOrder.Count = counts.GetValueOrDefault(tile.Product.Id);
     }
 
     public int CartItemCount => Cart.Sum(l => l.Quantity);

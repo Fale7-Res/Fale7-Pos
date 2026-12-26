@@ -15,12 +15,21 @@
         <views:AppHeaderView x:Name="HeaderHost" Grid.Row="0" Visibility="Collapsed"/>
 
         <!-- Owner request 2026-11-24: the Call Center takes orders, looks them up and manages their delivery. -->
-        <Border x:Name="SectionBar" Grid.Row="1" Visibility="Collapsed" Background="{ThemeResource CardBackgroundBrush}"
-                BorderBrush="{ThemeResource CardBorderBrush}" BorderThickness="0,0,0,1" Padding="16,0">
-            <SelectorBar x:Name="Sections" SelectionChanged="OnSectionChanged" AutomationProperties.Name="أقسام المحطة">
-                <SelectorBarItem Text="تسجيل طلب" Tag="desk" AutomationProperties.AutomationId="Section_Desk" FontSize="15"/>
-                <SelectorBarItem Text="سجل الطلبات" Tag="orders" AutomationProperties.AutomationId="Section_Orders" FontSize="15"/>
-                <SelectorBarItem x:Name="DeliverySection" Text="قائمة الانتظار" Tag="delivery" AutomationProperties.AutomationId="Section_Delivery" FontSize="15"/>
+        <Border x:Name="SectionBar" Grid.Row="1" Visibility="Collapsed" Background="{ThemeResource ShellNavBrush}" Padding="16,0">
+            <SelectorBar x:Name="Sections" SelectionChanged="OnSectionChanged" AutomationProperties.Name="أقسام المحطة" MinHeight="54" RequestedTheme="Dark">
+                <SelectorBar.Resources>
+                    <!-- The till's bar: white on deep green, the open section on a gold line. -->
+                    <StaticResource x:Key="SelectorBarItemForeground" ResourceKey="TextOnDarkMutedBrush"/>
+                    <StaticResource x:Key="SelectorBarItemForegroundPointerOver" ResourceKey="TextOnDarkBrush"/>
+                    <StaticResource x:Key="SelectorBarItemForegroundPressed" ResourceKey="TextOnDarkBrush"/>
+                    <StaticResource x:Key="SelectorBarItemForegroundSelected" ResourceKey="TextOnDarkBrush"/>
+                    <StaticResource x:Key="SelectorBarItemPillFill" ResourceKey="CommitBrush"/>
+                    <x:Double x:Key="SelectorBarItemPillHeight">4</x:Double>
+                    <x:Double x:Key="SelectorBarItemPillWidth">56</x:Double>
+                </SelectorBar.Resources>
+                <SelectorBarItem Text="تسجيل طلب" Tag="desk" AutomationProperties.AutomationId="Section_Desk" FontSize="15" FontWeight="SemiBold"/>
+                <SelectorBarItem Text="سجل الطلبات" Tag="orders" AutomationProperties.AutomationId="Section_Orders" FontSize="15" FontWeight="SemiBold"/>
+                <SelectorBarItem x:Name="DeliverySection" Text="قائمة الانتظار" Tag="delivery" AutomationProperties.AutomationId="Section_Delivery" FontSize="15" FontWeight="SemiBold"/>
             </SelectorBar>
         </Border>
 

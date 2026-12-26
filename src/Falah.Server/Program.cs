@@ -1477,6 +1477,11 @@ app.MapGet("/api/customers/lookup", async (string phone, CustomerQueryService qu
     return result is null ? Results.NotFound() : Results.Ok(result);
 });
 
+// Owner, 2026-12-25 (the customer bar): the order taker's one search box - phone digits, a name or a street. Read only.
+app.MapGet("/api/customers/search", async (string? q, CustomerQueryService query, HttpContext http, CancellationToken ct) =>
+    RequireAnyPermission(http, "ليس لديك صلاحية قراءة بيانات العملاء.", "pos", "delivery_manage")
+    ?? Results.Ok(await query.SearchAsync(q ?? "", includeHidden: RequireOwner(http) is null, ct)));
+
 app.MapGet("/api/customers/{id}", async (string id, CustomerQueryService query, HttpContext http, CancellationToken ct) =>
 {
     if (RequireAnyPermission(http, "ليس لديك صلاحية قراءة بيانات العملاء.", "pos", "delivery_manage") is { } refused) return refused;
@@ -1488,13 +1493,15 @@ app.MapGet("/api/customers/{id}", async (string id, CustomerQueryService query, 
 app.MapGet("/api/customers/address-hints", async (CustomerQueryService query, HttpContext http, CancellationToken ct) =>
     RequireAnyPermission(http, "ليس لديك صلاحية قراءة بيانات العملاء.", "pos", "delivery_manage") ?? Results.Ok(await query.AddressHintsAsync(ct)));
 
-// Owner only: a customer's saved addresses that look like one place written twice, and merging them by hand.
+// Owner only: every customer's saved addresses that look like one place written twice (the customers page cleanup).
 app.MapGet("/api/customers/duplicate-addresses", async (CustomerQueryService query, HttpContext http, CancellationToken ct) =>
     RequireAnyPermission(http, "تنظيف العناوين متاح للمالك فقط.") ?? Results.Ok(await query.DuplicateAddressesAsync(ct)));
 
+// Merging one customer's look-alike addresses by hand. Owner, 2026-12-25: any order taker, from the customer bar while on the
+// call (it was owner only); the handler audits who did it.
 api.MapPost("/api/customers/{id}/addresses/merge", async (string id, Falah.Application.Customers.MergeCustomerAddressesRequest request, CustomerAddressHandler handler, HttpContext http, CancellationToken ct) =>
 {
-    if (RequireAnyPermission(http, "تنظيف العناوين متاح للمالك فقط.") is { } refused) return refused;
+    if (RequireAnyPermission(http, "ليس لديك صلاحية تعديل عناوين العملاء.", "pos", "delivery_manage") is { } refused) return refused;
     try { return Results.Ok(await handler.MergeAsync(id, request, Falah.Server.HttpContextActorExtensions.Actor(http).Id, ct)); }
     catch (Falah.Domain.Common.DomainException ex) { return Results.UnprocessableEntity(new { error = ex.Message }); }
 });
@@ -2754,6 +2761,9 @@ app.MapGet("/api/reports/daily-summary/{id}", async (string id, string actorUser
 
 app.MapGet("/api/reports/top-items", async (string actorUserId, DateOnly? from, DateOnly? to, FalahDbContext db, ReportingQueryService reports, CancellationToken ct) =>
     await RequireReportsAccessAsync(db, actorUserId, ct) ?? Results.Ok(await reports.GetTopSellingItemsAsync(from, to, ct)));
+
+app.MapGet("/api/reports/slow-items", async (string actorUserId, DateOnly? from, DateOnly? to, FalahDbContext db, ReportingQueryService reports, CancellationToken ct) =>
+    await RequireReportsAccessAsync(db, actorUserId, ct) ?? Results.Ok(await reports.GetSlowSellingItemsAsync(from, to, ct)));
 
 app.MapGet("/api/reports/category-sales", async (string actorUserId, DateOnly? from, DateOnly? to, FalahDbContext db, ReportingQueryService reports, CancellationToken ct) =>
     await RequireReportsAccessAsync(db, actorUserId, ct) ?? Results.Ok(await reports.GetCategorySalesAsync(from, to, ct)));

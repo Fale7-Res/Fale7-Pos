@@ -163,7 +163,7 @@
                     <StackPanel>
                     <!-- P3: a hand-typed entry that did not physically happen is corrected by its linked opposite. -->
                     <Border Visibility="{Binding IsCorrectionOpen, Converter={StaticResource BoolToVisibleConverter}}"
-                            Background="{ThemeResource WarningBackgroundBrush}" CornerRadius="10" Padding="12" Margin="16,8">
+                            Background="{ThemeResource WarningBackgroundBrush}" CornerRadius="14" Padding="12" Margin="16,8">
                         <StackPanel Spacing="8">
                             <TextBlock TextWrapping="Wrap" FontWeight="SemiBold">
                                 <Run Text="تصحيح: "/><Run Text="{Binding CorrectionTarget.TypeLabel}"/><Run Text=" — "/><Run Text="{Binding CorrectionTarget.AmountDisplay}"/>
@@ -272,7 +272,7 @@
         </Border>
 
         <Border Grid.Row="2" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,40"
-                Background="{ThemeResource TextPrimaryBrush}" CornerRadius="12" Padding="18,12"
+                Background="{ThemeResource TextPrimaryBrush}" CornerRadius="16" Padding="18,12"
                 Visibility="{Binding ActionNote, Converter={StaticResource NullToCollapsedConverter}}">
             <TextBlock Text="{Binding ActionNote}" Foreground="{ThemeResource CardBackgroundBrush}" FontWeight="SemiBold"/>
         </Border>
@@ -280,7 +280,7 @@
         <!-- ================= DEPOSIT / WITHDRAW / TRANSFER ================= -->
         <Grid Grid.Row="0" Grid.RowSpan="3" Background="{ThemeResource OverlayBrush}"
               Visibility="{Binding IsActionOpen, Converter={StaticResource BoolToVisibleConverter}}">
-            <Border Background="{ThemeResource CardBackgroundBrush}" CornerRadius="20" Padding="24" Width="460" MaxHeight="680"
+            <Border Background="{ThemeResource CardBackgroundBrush}" CornerRadius="26" Padding="24" Width="460" MaxHeight="680"
                     HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24">
                 <Grid>
                 <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>

@@ -7,7 +7,7 @@
          same composed paper the print agent receives), its print status, and a marked reprint. -->
     <Grid Background="{ThemeResource OverlayBrush}" AutomationProperties.AutomationId="ShiftStatementOverlay"
           Visibility="{Binding IsOpen, Converter={StaticResource BoolToVisibleConverter}}">
-        <Border Background="{ThemeResource CardBackgroundBrush}" CornerRadius="20" Padding="20" Width="520" MaxHeight="760"
+        <Border Background="{ThemeResource CardBackgroundBrush}" CornerRadius="26" Padding="20" Width="520" MaxHeight="760"
                 HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24">
             <Grid RowSpacing="12">
                 <Grid.RowDefinitions>
@@ -19,12 +19,12 @@
                 <controls:ModalHeaderView Title="{Binding Title}" CloseCommand="{Binding CloseCommand}" CloseAutomationId="ShiftStatement_Close"/>
 
                 <StackPanel Grid.Row="1" Spacing="6">
-                    <Border AutomationProperties.AutomationId="ShiftStatement_PrintStatus" CornerRadius="10" Padding="12,8"
+                    <Border AutomationProperties.AutomationId="ShiftStatement_PrintStatus" CornerRadius="14" Padding="12,8"
                             Background="{ThemeResource InfoBackgroundBrush}"
                             Visibility="{Binding PrintFailed, Converter={StaticResource InverseBoolToVisibleConverter}}">
                         <TextBlock Text="{Binding PrintStatus}" TextWrapping="Wrap" Foreground="{ThemeResource TextPrimaryBrush}"/>
                     </Border>
-                    <Border CornerRadius="10" Padding="12,8" Background="{ThemeResource DangerBackgroundBrush}"
+                    <Border CornerRadius="14" Padding="12,8" Background="{ThemeResource DangerBackgroundBrush}"
                             Visibility="{Binding PrintFailed, Converter={StaticResource BoolToVisibleConverter}}">
                         <TextBlock Text="{Binding PrintStatus}" TextWrapping="Wrap" FontWeight="SemiBold" Foreground="{ThemeResource DangerBrush}"/>
                     </Border>
@@ -35,7 +35,7 @@
                 </StackPanel>
 
                 <!-- The paper. -->
-                <Border Grid.Row="2" BorderBrush="{ThemeResource CardBorderBrush}" BorderThickness="1" CornerRadius="12"
+                <Border Grid.Row="2" BorderBrush="{ThemeResource CardBorderBrush}" BorderThickness="1" CornerRadius="16"
                         Background="{ThemeResource SurfaceBrush}">
                     <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="16,12" AutomationProperties.AutomationId="ShiftStatement_Paper">
                         <ItemsControl ItemsSource="{Binding Lines}">

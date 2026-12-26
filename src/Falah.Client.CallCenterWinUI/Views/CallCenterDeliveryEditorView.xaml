@@ -13,7 +13,7 @@
         in sequence is what the server will demand at checkout.
     -->
     <Grid Background="{ThemeResource OverlayBrush}" Visibility="{Binding IsDeliveryEditorOpen, Converter={StaticResource BoolToVisibleConverter}}">
-        <Border Background="{ThemeResource CardBackgroundBrush}" CornerRadius="20" MaxWidth="760" Margin="28"
+        <Border Background="{ThemeResource CardBackgroundBrush}" CornerRadius="26" MaxWidth="760" Margin="28"
                 HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
             <Grid>
                 <Grid.RowDefinitions>
@@ -44,12 +44,12 @@
                                        Visibility="{Binding CustomerLookupNote, Converter={StaticResource NullToCollapsedConverter}}"/>
                         </StackPanel>
                         <!-- Owner, 2026-12-11: a lookup that got no answer is not a new customer - said in red, with the search button above. -->
-                        <Border Background="{ThemeResource DangerBackgroundBrush}" CornerRadius="8" Padding="10,6"
+                        <Border Background="{ThemeResource DangerBackgroundBrush}" CornerRadius="10" Padding="10,6"
                                 Visibility="{Binding CustomerLookupFailed, Converter={StaticResource BoolToVisibleConverter}}">
                             <TextBlock Text="{Binding CustomerLookupNote}" TextWrapping="Wrap" FontWeight="SemiBold" Foreground="{ThemeResource DangerBrush}"/>
                         </Border>
                         <!-- Owner, 2026-12-22: orders that never reached this customer before (failed or returned). -->
-                        <Border Background="{ThemeResource DangerBackgroundBrush}" CornerRadius="8" Padding="10,6"
+                        <Border Background="{ThemeResource DangerBackgroundBrush}" CornerRadius="10" Padding="10,6"
                                 Visibility="{Binding CustomerWarning, Converter={StaticResource NullToCollapsedConverter}}">
                             <TextBlock Text="{Binding CustomerWarning}" TextWrapping="Wrap" FontWeight="SemiBold" Foreground="{ThemeResource DangerBrush}"
                                        AutomationProperties.AutomationId="Delivery_CustomerWarning"/>
@@ -100,7 +100,7 @@
                          <ItemsControl ItemsSource="{Binding SavedAddressCards}" AutomationProperties.AutomationId="Delivery_SavedAddresses" IsTabStop="False">
                           <ItemsControl.ItemTemplate>
                            <DataTemplate>
-                            <Border CornerRadius="12" BorderThickness="2" Padding="10" Margin="0,0,0,8"
+                            <Border CornerRadius="16" BorderThickness="2" Padding="10" Margin="0,0,0,8"
                                     BorderBrush="{Binding IsSelected, Converter={StaticResource BoolToBrushConverter}, ConverterParameter=BrandPrimaryBrush|CardBorderBrush}"
                                     Background="{Binding IsSelected, Converter={StaticResource BoolToBrushConverter}, ConverterParameter=InfoBackgroundBrush|CardBackgroundBrush}">
                              <Grid ColumnSpacing="8" RowSpacing="8">
@@ -129,7 +129,7 @@
                                        IsEnabled="{Binding DataContext.IsSavingAddress, ElementName=Root, Converter={StaticResource InverseBoolConverter}}"
                                        AutomationProperties.Name="{Binding DeleteName}"/>
                               </StackPanel>
-                              <Border Grid.Row="1" Grid.ColumnSpan="2" Background="{ThemeResource DangerBackgroundBrush}" CornerRadius="8" Padding="10,8"
+                              <Border Grid.Row="1" Grid.ColumnSpan="2" Background="{ThemeResource DangerBackgroundBrush}" CornerRadius="10" Padding="10,8"
                                       Visibility="{Binding IsConfirmingDelete, Converter={StaticResource BoolToVisibleConverter}}">
                                <Grid ColumnSpacing="8">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
@@ -148,7 +148,7 @@
                           </ItemsControl.ItemTemplate>
                          </ItemsControl>
                         </StackPanel>
-                        <Border Background="{ThemeResource InfoBackgroundBrush}" BorderBrush="{ThemeResource BrandPrimaryBrush}" BorderThickness="1" CornerRadius="10" Padding="12,10"
+                        <Border Background="{ThemeResource InfoBackgroundBrush}" BorderBrush="{ThemeResource BrandPrimaryBrush}" BorderThickness="1" CornerRadius="14" Padding="12,10"
                                 Visibility="{Binding IsEditingAddress, Converter={StaticResource BoolToVisibleConverter}}" AutomationProperties.AutomationId="Delivery_EditingAddress">
                          <Grid ColumnSpacing="8">
                           <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
@@ -170,7 +170,7 @@
                             </Grid.ColumnDefinitions>
                             <AutoSuggestBox Header="خدمة التوصيل" HorizontalAlignment="Stretch" MinHeight="44"
                                             PlaceholderText="اكتب جزء من اسم الخدمة" AutomationProperties.AutomationId="Delivery_ServiceSearch"
-                                            Text="{Binding DeliveryServiceQuery, Mode=OneWay}" ItemsSource="{Binding DeliveryServiceSuggestions}"
+                                            Text="{Binding DeliveryServiceQuery, Mode=TwoWay}" ItemsSource="{Binding DeliveryServiceSuggestions}"
                                             DisplayMemberPath="PickerLabel" TextMemberPath="Name"
                                             TextChanged="OnServiceTextChanged" SuggestionChosen="OnServiceChosen"
                                             QuerySubmitted="OnServiceSubmitted" GotFocus="OnServiceFocused"/>
@@ -187,7 +187,7 @@
                          <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="6"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                          <ItemsControl.ItemTemplate>
                           <DataTemplate>
-                           <Border Background="{ThemeResource InfoBackgroundBrush}" BorderBrush="{ThemeResource BrandPrimaryBrush}" BorderThickness="1" CornerRadius="10" Padding="12,6">
+                           <Border Background="{ThemeResource InfoBackgroundBrush}" BorderBrush="{ThemeResource BrandPrimaryBrush}" BorderThickness="1" CornerRadius="14" Padding="12,6">
                             <Grid ColumnSpacing="8">
                              <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                              <TextBlock Text="{Binding Text}" TextWrapping="Wrap" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{ThemeResource TextPrimaryBrush}"/>

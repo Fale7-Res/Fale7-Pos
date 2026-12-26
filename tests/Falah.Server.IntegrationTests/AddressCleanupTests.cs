@@ -125,15 +125,47 @@ public class AddressCleanupTests : IAsyncLifetime
         Assert.Contains("العقااد", Assert.Single(audit));
     }
 
+    /// <summary>Owner, 2026-12-25: any order taker merges look-alike addresses from the customer bar, on record with who did it
+    /// (before: owner only). The list of every customer's look-alikes stays the owner's.</summary>
     [Fact]
-    public async Task Merging_is_refused_to_staff_and_for_an_address_that_is_not_there()
+    public async Task A_cashier_can_merge_a_customers_look_alike_addresses()
+    {
+        await SaveAsync("01011111111", "مدينة نصر", "عباس العقاد", "12");
+        var customer = await SaveAsync("01011111111", "مدينة نصر", "عباس العقااد", "12");
+        var keep = customer.Addresses.Single(a => a.Street == "عباس العقاد");
+        var twin = customer.Addresses.Single(a => a.Street == "عباس العقااد");
+
+        var response = await _cashier.PostAsJsonAsync($"/api/customers/{customer.Id}/addresses/merge", new MergeCustomerAddressesRequest(keep.Id, new[] { twin.Id }));
+
+        response.EnsureSuccessStatusCode();
+        Assert.Equal(keep.Id, Assert.Single((await response.Content.ReadFromJsonAsync<CustomerDto>())!.Addresses).Id);
+        var audit = await _factory.QueryAsync(db => db.AuditEvents
+            .Where(a => a.Category == "customer" && a.UserId == _cashierId && a.ReferenceId == customer.Id && a.Action.StartsWith("دمج عناوين محفوظة للعميل"))
+            .CountAsync());
+        Assert.Equal(1, audit);
+    }
+
+    [Fact]
+    public async Task Merging_needs_pos_or_delivery_manage()
+    {
+        await SaveAsync("01011111111", "مدينة نصر", "عباس العقاد", "12");
+        var customer = await SaveAsync("01011111111", "مدينة نصر", "عباس العقااد", "12");
+        var ids = customer.Addresses.Select(a => a.Id).ToArray();
+        var storekeeper = As(await _factory.SeedUserAsync("مخزن", "storekeeper", "inventory_manage"));
+
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await storekeeper.PostAsJsonAsync($"/api/customers/{customer.Id}/addresses/merge",
+            new MergeCustomerAddressesRequest(ids[0], new[] { ids[1] }))).StatusCode);
+        Assert.Equal(2, (await _cashier.GetFromJsonAsync<CustomerDto>($"/api/customers/{customer.Id}"))!.Addresses.Count);
+    }
+
+    [Fact]
+    public async Task Merging_is_refused_for_an_address_that_is_not_there()
     {
         await SaveAsync("01011111111", "مدينة نصر", "عباس العقاد", "12");
         var customer = await SaveAsync("01011111111", "مدينة نصر", "عباس العقااد", "12");
         var ids = customer.Addresses.Select(a => a.Id).ToArray();
         var url = $"/api/customers/{customer.Id}/addresses/merge";
 
-        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await _cashier.PostAsJsonAsync(url, new MergeCustomerAddressesRequest(ids[0], new[] { ids[1] }))).StatusCode);
         Assert.Equal(HttpStatusCode.UnprocessableEntity, (await _owner.PostAsJsonAsync(url, new MergeCustomerAddressesRequest("addr-gone", new[] { ids[1] }))).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await _factory.CreateClient().PostAsJsonAsync(url, new MergeCustomerAddressesRequest(ids[0], new[] { ids[1] }))).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await _factory.CreateClient().GetAsync("/api/customers/address-hints")).StatusCode);

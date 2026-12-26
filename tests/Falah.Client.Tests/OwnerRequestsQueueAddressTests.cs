@@ -57,7 +57,8 @@ public sealed class OwnerRequestsQueueAddressTests
 
     /// <summary>Owner, 2026-12-21: the saved addresses are cards now; each card's title is the address in full.</summary>
     [Theory]
-    [InlineData("Falah.Client.CashierWinUI", "DeliveryDetailsView.xaml")]
+    [InlineData("Falah.Client.CashierWinUI", "CustomerBarView.xaml")]
+    [InlineData("Falah.Client.CallCenterWinUI", "CallCenterCustomerBarView.xaml")]
     [InlineData("Falah.Client.CallCenterWinUI", "CallCenterDeliveryEditorView.xaml")]
     public void Both_apps_list_each_saved_address_in_full(string app, string view)
     {

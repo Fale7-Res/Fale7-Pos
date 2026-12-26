@@ -1394,3 +1394,215 @@ Proposed after the address work («فيه تطويرات تانية؟»); owner:
   customers page: the record lines and the red warning. Not run on screen: the warning in the till's delivery form and cart.
 - **Installer:** not built. Not committed yet.
 
+
+## The customer bar: one place for a delivery's customer, on both stations (owner, 2026-12-25)
+
+Reported: «الخدمة القديمة بتفضل» (the previous caller's delivery service stayed, on both stations), then «نعيد ترتيب جزء ده ...
+خليك انت مكان اللي بيستخدم». Owner chose the customer bar, the one-line address and the keyboard («اعمل التلاته»), and allowed
+any order taker to merge look-alike addresses («أي موظف»), audited. Design `docs/superpowers/specs/2026-12-25-delivery-customer-bar-design.md`,
+plan `docs/superpowers/plans/2026-12-25-delivery-customer-bar.md`. No new migration.
+
+1. **The stale service.** The service boxes bound their text one way, so focusing the box brought the old service back. All four
+   service boxes are two-way now; a new number empties the name, the address, the service and the area.
+2. **The bar.** Above the menu on both stations, for a delivery: one search box (digits = the phone, letters = a name or a
+   street; `GET /api/customers/search`), the name, «العناوين المحفوظة (N)» with the cards (pick / «صلّح» / «مسح», look-alike pairs with
+   «خليهم عنوان واحد», «+ عنوان جديد»), the address in one line as the caller says it with what was understood under it as chips
+   (`AddressLine.Parse/Compose`), the service and the area. Fixing a saved card is «صلّح العنوان ده» (changes it in place) or «احفظه عنوان
+   جديد»; while a fix is open the order waits («ناقص: احفظ تصليح العنوان الأول»). The till's delivery dialog is gone.
+3. **Ready or missing.** Above the register / pay button: «✓ جاهز • التوصيل N ج» or «ناقص: ...» naming the first missing part (the
+   server's order: phone, name, service, area, street). The call center's «تسجيل» and the till's payment open only when ready.
+4. **Keyboard.** Enter in the search takes the first row (or starts a new customer and goes to the name); Enter moves name → address
+   → service; after the customer the cursor is in the menu search, where Enter adds the first item; F12 registers (call center) or
+   opens payment (till); Esc closes the search list.
+5. **Merge** is allowed to `pos` / `delivery_manage` (was owner-only) and audited with who merged.
+
+Found on screen and fixed (each with a test watched failing first):
+- the saved-addresses list opened **empty**: the flyout bound through `ElementName=Root`, which finds nothing in a popup; its buttons
+  now go through the bar's code-behind (`The_saved_addresses_list_binds_nothing_through_an_element_name`, both bars); the list was
+  also wider than a flyout allows (456) and cut «مسح» off — now up to 560;
+- no service suggestion for a new customer: suggestions needed the area, which only comes from the service, and the bar takes the
+  address first; with no area the street's own habit in any area now suggests the service
+  (`Before_a_service_gives_the_area_the_streets_own_habit_suggests_the_service`);
+- after «خليهم عنوان واحد» the kept address in use gained «عمارة 7» but the line kept the old text; it is shown again when the form
+  still shows it untouched (`The_kept_address_in_use_shows_the_parts_the_merge_brought`).
+
+- **Tests:** client 781/781; domain 776/776; solution build 0 errors, both WinUI x64 builds 0 errors / 0 warnings. Integration
+  `Customer|AddressCleanup|Delivery` classes 209/210 in one run (38 m) - the one failure a 500 in `AddressCleanupTests` setup after
+  13 s while builds and the apps ran; that class alone 8/8. Full integration suite **not** run.
+- **On screen** (scratch database `FalahUiReview_20261225`, dropped afterwards). Call center: a known number + Enter filled name,
+  address, service and «✓ جاهز • التوصيل 30.00 ج», cursor in the menu search; the service changed by typing, then another number - the
+  bar empty (the reported bug gone); a new customer typed «الطيران عمارة 9 دور 3» - chips and «العنوان ده عادةً بيتبعت بخدمة مدينة نصر»,
+  «اختارها» made it ready; «كبدة» + Enter added the item, F12 registered «د1»; «صلّح» on a card + «صلّح العنوان ده» changed it (still one
+  card); «خليهم عنوان واحد» as the cashier left one card «ش الطيران، عمارة 7». Till (dark theme): the same fill and focus, delivery →
+  takeaway → delivery gave an empty bar, the list showed the merged card, item + F12 opened payment at 75.00 ج and the order was
+  saved (scratch DB: building 7, fee 30.00, total 75.00). Not run on screen: the merge refill fix (client tests only), deleting a card
+  from the new list, the till's search by name. Screenshots under `artifacts/ui-20261225-customer-bar/`.
+- **Installer:** not built. Not committed yet.
+
+### The bar folds into one line when it is ready (owner, 2026-12-25: «شايف انها اخده جزء كبير فوق»)
+
+*Superseded the next day by the customer window below; kept as the record of what was run.*
+
+The owner chose «يتلم لوحده» over a smaller two-row bar. A ready bar not in use is one line - «✓ name • phone • address، area • خدمة X
+N ج» (and «ملاحظات: ...» when there are notes) - with «✎ تعديل»; the menu moves up by about two thirds of the bar. Rules
+(`CustomerBarRules.Summary`, `IsCustomerBarCollapsed` / `CustomerBarFocusChanged` / `ExpandCustomerBarCommand` in the shared
+`*ViewModel.SavedAddresses.cs`): it folds when it becomes ready while the focus is outside it (a known customer found after Enter) or
+when the focus leaves a ready bar; it never folds while it is being typed in or while the saved-addresses list is open; it opens on
+«تعديل» (cursor in the search box) and by itself as soon as anything is missing (another number, a new order, takeaway, a service taken
+off). The red warnings (failed lookup, undelivered orders), the saved-address and service errors and «كرّر آخر أوردر» (call center)
+stay in sight when folded; the chips, suggestions and the look-alike hint only when open.
+
+Found on screen and fixed:
+- the call center **crashed** (`Microsoft.UI.Xaml.dll`, 0xc000027b) when Enter on a known number moved the cursor to the menu: the bar
+  was folded inside the focus-change event, hiding the element losing the focus. The fold now waits until the focus has moved
+  (`DispatcherQueue`); run again on screen, no crash. No unit test can reach this (view code-behind); checked on screen only.
+- the till's bar always had an **empty line under it** (from the bar work above): its error line was shown by `DeliveryServicesError`,
+  which the till does not have, so the binding failed and the line stayed visible. It is now shown by its own `DeliveryError`
+  (`A_message_line_shows_only_with_its_own_text`, watched failing first on the till's bar).
+
+- **Tests:** client 793/793 (6 view-model tests and 2 rules tests watched failing first - missing members; 4 XAML checks); both WinUI x64
+  builds 0 errors / 0 warnings. No server change; domain and integration not rerun.
+- **On screen** (scratch database `FalahUiReview_20261225b`, dropped afterwards). Call center: known number + Enter - folded line, cursor
+  in the menu search; «تعديل» - open with the cursor in the search box, stayed open; «العناوين المحفوظة» opened while ready - no fold;
+  an item clicked - folded; F12 registered «د1»; the next order started open and empty; a new customer typed by hand stayed open
+  while typing and folded when the menu was clicked; «د2» saved (الطيران 9/3/5, مصر الجديدة, fee 25.00, total 50.00). Till: Sara's
+  number folded the bar with no gap under it; «تعديل» showed the look-alike hint; an item folded it; F12 opened payment at 75.00 ج,
+  «د3» saved; the next order open and empty. Not run on screen: a folded bar with a red warning (XAML check only), «كرّر آخر أوردر» on
+  the folded line (no customer with orders), keyboard-only Tab to «تعديل». Screenshots `fold*.png`, `tfold*.png` in
+  `artifacts/ui-20261225-customer-bar/`.
+- **Installer:** not built. Not committed yet.
+
+### The bar back in its old place, as a window (owner, 2026-12-26: «حلو الى انت عامله بس خليه زى مكان مش فى الشاشه فوق»)
+
+Asked where, the owner chose «زي ما كان قبل كده». Nothing of the customer is above the menu any more: the menu starts at the top
+again. Where the delivery details button was (till cart panel, call-center order panel) there is one line, «name • phone • address،
+area • خدمة X N ج» (`CustomerBarRules.SideLine`; «دوس هنا واكتب بيانات الزبون» while empty) with «✎ تعديل», and the red warning
+under it. Pressing it opens «بيانات الزبون والتوصيل», a window with the bar of 2026-12-25 inside, unchanged (search, name, address line
+with chips, saved cards, suggestions, look-alike merge, «كرّر آخر أوردر»), and the readiness line with «تم» at the bottom.
+
+Rules (`IsCustomerWindowOpen`, `OpenCustomerWindow` / `FinishCustomerWindow` / `CloseCustomerWindow` in the shared
+`*ViewModel.SavedAddresses.cs`; the fold of 2026-12-25 is removed):
+- it opens by itself when delivery is chosen, on a new order after a delivery, on the call center's first delivery once the shift is
+  open, when something goes missing after it was ready, and on pay / «تسجيل» with something missing (the button is usable again and
+  opens the window on what is missing, as the old dialog did; 2026-12-25 it was greyed out). Nothing opens while an operation is in
+  flight; the window opens as soon as it ends (`RefreshOperationState`). A put-back basket does not open it.
+- it closes on «تم» once nothing is missing (with something missing it stays and says what), on × or Esc (an open list first),
+  on a known customer chosen with Enter when nothing is missing, on F12 when ready (which goes on to the payment / registers), and
+  on takeaway.
+- the typing goes into it when it opens (search box, or the first missing field) and back to the menu search when it closes.
+
+Found on screen and fixed:
+- after login the first window opened before the order screen existed, so the cursor was on a header button: the screen now puts
+  the focus in the window when it loads and retries for about two seconds;
+- after «د1» the window did not open for the next order (the order is cleared while it is still being sent) -
+  `After_a_delivery_is_sent_the_window_opens_for_the_next_one`, watched failing first;
+- Esc did nothing in the window (the search box takes it before the screen's shortcut; on the till the window is outside the grid
+  that holds the shortcuts, so F12 would not have worked either): the window takes Esc and the till's F12 itself
+  (`OnCustomerWindowKeyDown`); run again on screen.
+- the content touched the window's edges (margin).
+Superseded test: `Choosing_delivery_on_the_till_opens_no_dialog` (the 2026-12-25 ruling) removed; `Choosing_delivery_opens_the_window`
+says the opposite.
+
+- **Tests:** client 799/799 (new view-model and rules tests failed first on missing members; the reopen test failed first on its
+  assertion); both WinUI x64 builds 0 errors / 0 warnings. No server change; domain and integration not rerun.
+- **On screen** (scratch database `FalahUiReview_20261226`, dropped afterwards). Call center: the window opened by itself after login
+  with the cursor in the search; a known number filled it, Enter closed it and the typing went to the menu search; F12 registered
+  «د1» and «د2», each time the window opened for the next order; a new number with Enter went to the name box; «تم» with the name
+  missing stayed open; name, address line (chips) and service typed - stayed open while ready; «تم» closed it; «✎ تعديل» opened it;
+  Esc closed it. Till: «توصيل» opened it; Sara's number + Enter closed it; «تعديل» showed the look-alike hint; Esc closed it; F12
+  inside the window opened the payment at 75.00 ج; «د3» paid, the window opened for the next delivery. Orders in the database: د1, د2
+  أحمد عباس العقاد 12/1/4 مدينة نصر, fee 30.00, total 75.00; د3 سارة الطيران, fee 30.00, total 75.00. Not run on screen: the red
+  warning under the line, «كرّر آخر أوردر» in the window, pay with something missing (view-model tests only). Seen, not changed:
+  when the program comes back to the front the cursor can land on a header button, not in the window. Screenshots in
+  `artifacts/ui-20261226-customer-window/`.
+- **Installer:** not built. Not committed yet.
+
+### The whole program redrawn, baskets at the call center, and what the video had (owner, 2026-12-26)
+
+Owner: «عايز اقوى الديزاين», not like anyone, no food photos, every screen's arrangement kept («الدليفرى سيبو بنفس التقسيمه»),
+baskets at the till **and** the call center, and «لو فى حاجه فى الفيديو وناقصه عندنا اعملها» (a competitor's advert). Six drawings
+were approved before any code.
+
+- **Look:** one idea, the sandwich's layers, drawn in code (`Falah.Client.Shared/Design`: `IngredientPalette`, `LayerPainter`,
+  `LayersView`). An item's card, its section, the open order above its total, the payment window, the login screen, the dashboard's
+  first figure and each stage of the waiting list carry their own layers. Font Alexandria (OFL, `Brand/Fonts`), house green with gold
+  for the one button that commits, light and dark. The three style files stay identical in both clients. WinUI's own accent
+  (check marks, the line under a focused box) is the house green instead of the Windows accent. **The colours were inferred from item
+  names; the owner has to look at them, «مكس فالح» first.**
+- **Call-center baskets** (`CallCenterViewModel.Baskets.cs`): several orders open, each with its items, caller, address and service;
+  switching is refused while an operation is in flight or an address is being edited.
+- **From the video:** «الأقل مبيعًا» beside «الأكثر مبيعًا» in the reports (`GET /api/reports/slow-items`, `reports_view`: the ten
+  slowest items now on sale, starting from the menu so an item with no sale is listed with zero, and how many sold nothing; same sales
+  as the best-seller list, matched by product id); the count of items at or under their minimum on «المخزون» in the bar; four
+  shortcuts on the dashboard (till, waiting list, stock, daily statement) with the bar's own counts, only for screens the user has.
+- **In the video and not done:** kitchen screen (cancelled by the owner 2026-09-12), dine-in tables, priced add-ons per item, several
+  branches with stock transfer, reading a menu from a photo by AI (needs internet and a paid service). Asked, answer awaited.
+- **Found on screen and fixed:** a style for Expander closed the till and «كشف اليوم» on opening; a converter that exists only at the
+  till closed the call center (`XamlResourceKeyTests` now checks every key a view names in both clients); dark text on green footers;
+  the menu editor's open tab could not be seen and its item names stood on the left.
+- **Tests:** client 828/828, domain 776/776, both WinUI x64 builds 0 errors, report classes (`ReportingVerticalSliceTests`,
+  `PeriodTotalsConsistencyTests`) 27/27. No migration. Full integration suite not run.
+- **On screen** (scratch database `FalahUiReview_20261226b`, dropped afterwards): all 26 till screens in light and dark; takeaway
+  «#5» paid in cash (115.00 ج); delivery «د4» registered at the call center (90.00 ج) with a second basket kept beside it; orders
+  list, waiting list, customer window, menu editor. Switching menu sections 44 times: median 111-112 ms against 108-111 ms for the
+  old look. Not opened in the new look: refund, shift close, edit order, driver settlement and purchasing windows. Nothing printed.
+  Pictures in `artifacts/ui-20261226-redesign/`.
+- **Installer:** not built. Not committed.
+
+### Design and code review before approval (owner, 2026-12-26: «تراجع على الديزاين كلو ... وبعد كده تراجع ملفات الكود»)
+
+After the redesign was finished, every screen of both clients was opened again on a scratch database (`FalahUiReview_20261226r`)
+and the whole uncommitted change was reviewed for mistakes, duplicates and speed.
+
+- **Fixed on screen:** a floating «F11» key tip over every screen (older than the redesign; `KeyboardAcceleratorPlacementMode`
+  hidden on the window's root); square hover/press rectangles behind the rounded item cards and section pills; small windows
+  (order lookup, order details, shift close, add expense, PIN change, purchasing and stock windows) sized to their content instead
+  of filling the screen's height; table column titles wrap instead of being cut; check-box labels level with the box; the stock and
+  recipe search hints centred; the drivers window («تسوية السائقين» / «السائقون») has a title, an × and closes on Esc; the refund
+  amount's label no longer grows with its large box; after login the till's focus is on «البحث عن صنف» (it was on «قفل», whose tip
+  covered the search box); order details show «التوصيل» and «الخصم» above the total when there are any (د7: 120 + 30 = 150.00 ج);
+  the address hint names all its parts. A shared header template for every text box was tried and taken back: boxes without a
+  label showed a type name.
+- **Fixed from the code review** (each with a test that failed first):
+  - the one-line address: a saved landmark written without «جنب/أمام…» was lost or joined to the street on the first edit (it is now
+    written after «علامة», which opens a landmark and is not kept); a building or floor said after the landmark stayed in the landmark
+    (now taken out, unless the landmark is itself a building: «جنب عمارة 12»); «عمارة 12 دور 3» with no street became the street and
+    the order counted as ready (the parts are kept and the line says «ناقص: الشارع») - `AddressLineTests`,
+    `CustomerBarViewModelTests.Parts_typed_without_a_street_are_kept_and_the_street_is_missing`;
+  - call center: F12 registered the order behind «مسح الأوردر؟», the size picker, the quantity pad or the order lookup
+    (`CanRegisterByKey`); a basket's payment (cash / wallet) went with the next basket; switching back to a basket put the saved name
+    back over the name typed for that call - `CallCenterBasketTests`;
+  - both stations: Enter after a search that failed cleared its warning and started a new customer; now the warning stays -
+    `CustomerSearchViewModelTests.Enter_after_a_failed_search_keeps_the_warning_and_starts_no_new_customer`;
+  - till: the customer of a delivery is saved after the sale; a save that failed was shown nowhere, now it is said under the order -
+    `CustomerBarViewModelTests.A_customer_not_saved_after_a_delivery_sale_is_said_under_the_order`;
+  - server: a phone searched with a dash or a plus («0101-234», «+010…») was searched as a name and found nobody -
+    `CustomerSearchTests.A_phone_written_with_dashes_spaces_or_a_plus_searches_phones`;
+  - speed: «الأقل مبيعًا» added its sales up in memory from every line sold in the range; the database adds them up now (same result,
+    `ReportingVerticalSliceTests` 25/25).
+- **Seen and left as they are:** a building of two words («12 أ») reads back as «12» in the one-line address (rare; the separate
+  boxes keep it); the call center has always saved the customer after the order without saying when that fails (older than this
+  work); the customer search compares names in memory over all customers (fine for one restaurant's customers); the two clients keep
+  their own copies of the same view-model code, as before (the bar and search files are kept identical). The item-card drawing is
+  painted once per size and shared by every card. Pending owner decisions are unchanged.
+- **Tests:** client 834/834, domain 781/781, solution build 0 warnings / 0 errors, both WinUI x64 builds 0 errors; integration
+  classes `CustomerSearchTests` 9/9 and `ReportingVerticalSliceTests` 25/25. Full integration suite on a scratchpad copy taken
+  before the review fixes: 1299/1300 in 3 h 24 m; the one failure (`ReportExportTests`, the client aborted after 100 s while
+  seeding) passed when rerun alone. After the review fixes, in the repository: `ReportExportTests` and every `Customer*` class
+  71/71.
+- **Not done:** no installer, not committed. Nothing printed. Pictures in `artifacts/ui-20261226-design-review/`.
+
+### One copy of each program on a computer (owner, 2026-12-26: «مش عايزه يتفتح، يقوله فى واحد مفتوح»)
+
+Clicking the till or the call center while it is already open used to open a second copy. Now the second start shows
+«نقطة البيع مفتوحة بالفعل على الجهاز ده.» / «الكول سنتر مفتوح بالفعل على الجهاز ده.», brings the open copy to the front once OK is
+pressed (a copy put in the taskbar by «تصغير» comes back) and ends before it reads anything, so two copies can no longer share one
+queue of unfinished money commands. `Falah.Client.Shared/SingleInstance.cs` (a named Windows mutex per session, released by Windows
+even after a crash), called first in each `App()`. The till and the call center have separate names: a computer that runs both keeps
+both. The print agent is unchanged.
+
+- **Tests:** `SingleInstanceTests` 3/3 (failed first: the file did not exist); client 837/837; both WinUI x64 builds 0 errors.
+- **On screen:** till opened twice - the message, one process left after OK; again with the message left open (it stays until OK);
+  call center opened twice while the till was open - the message, one call-center process left after OK. Picture
+  `artifacts/ui-20261226-design-review/r_single.png`. The «OK» button follows the Windows language.
+- Not committed, no installer.

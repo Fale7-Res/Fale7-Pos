@@ -7,7 +7,7 @@
          query; the summary and detail papers are composed from the same query. -->
     <Grid Background="{ThemeResource OverlayBrush}" AutomationProperties.AutomationId="DriverStatementOverlay"
           Visibility="{Binding IsOpen, Converter={StaticResource BoolToVisibleConverter}}">
-        <Border Background="{ThemeResource CardBackgroundBrush}" CornerRadius="20" Padding="20" MaxWidth="1100" MaxHeight="820"
+        <Border Background="{ThemeResource CardBackgroundBrush}" CornerRadius="26" Padding="20" MaxWidth="1100" MaxHeight="820"
                 HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Margin="24">
             <Grid RowSpacing="12">
                 <Grid.RowDefinitions>
@@ -72,7 +72,7 @@
                 </StackPanel>
 
                 <!-- Orders -->
-                <Border Grid.Row="3" BorderBrush="{ThemeResource CardBorderBrush}" BorderThickness="1" CornerRadius="12">
+                <Border Grid.Row="3" BorderBrush="{ThemeResource CardBorderBrush}" BorderThickness="1" CornerRadius="16">
                     <Grid>
                         <!-- Width is the dialog's, never unbounded: with horizontal scrolling the star columns sized to
                              their own text, so the customer and notes cells ran past the edge instead of wrapping. -->

@@ -7,7 +7,7 @@
     <!-- Owner, restaurant trial 2026-11-27: edit a cash-on-delivery order still at the restaurant - same number,
          marked «معدّل». Its own file: one templated region per file (the XamlCompiler crash DeliveryModalsView notes). -->
     <Grid Background="{ThemeResource OverlayBrush}" Visibility="{Binding IsEditOpen, Converter={StaticResource BoolToVisibleConverter}}">
-        <Border Background="{ThemeResource CardBackgroundBrush}" CornerRadius="20" Padding="24" Width="640" MaxHeight="780"
+        <Border Background="{ThemeResource CardBackgroundBrush}" CornerRadius="26" Padding="24" Width="640" MaxHeight="780"
                 HorizontalAlignment="Center" VerticalAlignment="Center">
             <Grid RowSpacing="12">
                 <Grid.RowDefinitions>
@@ -64,7 +64,7 @@
                     <AutoSuggestBox Header="خدمة التوصيل ورسومها" MinHeight="44" IsEnabled="{Binding CanChangeEdit}"
                                     PlaceholderText="اكتب جزء من اسم الخدمة" AutomationProperties.Name="خدمة التوصيل ورسومها"
                                     AutomationProperties.AutomationId="Edit_ServiceSearch"
-                                    Text="{Binding EditDraft.ServiceQuery, Mode=OneWay}" ItemsSource="{Binding EditDraft.ServiceSuggestions}"
+                                    Text="{Binding EditDraft.ServiceQuery, Mode=TwoWay}" ItemsSource="{Binding EditDraft.ServiceSuggestions}"
                                     DisplayMemberPath="PickerLabel" TextMemberPath="Name"
                                     TextChanged="OnServiceTextChanged" SuggestionChosen="OnServiceChosen"
                                     QuerySubmitted="OnServiceSubmitted" GotFocus="OnServiceFocused"/>

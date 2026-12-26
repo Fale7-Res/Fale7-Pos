@@ -34,6 +34,8 @@ public partial class CallCenterViewModel
     /// <summary>Owner, 2026-12-21: another number is another caller - nothing of the one before stays but the items.</summary>
     partial void OnCustomerPhoneChanged(string? oldValue, string newValue)
     {
+        FollowPhoneInSearch(newValue);
+        if (newValue != _keepNameFor) _keepNameFor = null;
         if (CallerPhone.SameDigits(oldValue, newValue)) { NotifyDeliverySummary(); return; }
         ++_customerLookupVersion;
         IsLookingUpCustomer = false;
@@ -87,13 +89,17 @@ public partial class CallCenterViewModel
             ShowSavedAddresses(result.Value);
             SavedAddressesChanged();
             FillLastAddress();
-            CustomerName = result.Value.Name;
+            // A basket put back keeps the name typed for its call (someone else calling from the customer's number).
+            if (_keepNameFor != requestedPhone || string.IsNullOrWhiteSpace(CustomerName)) CustomerName = result.Value.Name;
         }
         finally
         {
-            if (version == _customerLookupVersion) IsLookingUpCustomer = false;
+            if (version == _customerLookupVersion) { IsLookingUpCustomer = false; _keepNameFor = null; }
         }
     }
+
+    /// <summary>The number of a basket just put back, whose typed name its lookup must not replace.</summary>
+    private string? _keepNameFor;
 
     private CustomerHistoryDto? _knownHistory;
 
@@ -269,7 +275,23 @@ public partial class CallCenterViewModel
         OnPropertyChanged(nameof(DeliveryTargetLine));
         OnPropertyChanged(nameof(DeliverySummary));
         OnPropertyChanged(nameof(HasDeliveryDetails));
+        NotifyReadiness();
+        RefreshBasketTabs();   // owner, 2026-12-26: a basket's tab names its caller
+        OnPropertyChanged(nameof(CanRegisterOrder));
     }
+
+    /// <summary>Owner, 2026-12-26: «تسجيل» is usable with a shift open; a delivery with something missing opens the customer
+    /// window instead of being sent (2026-12-25 the button was greyed out until ready).</summary>
+    public bool CanRegisterOrder => IsShiftOpen;
+    /// <summary>F12 registers only from the order itself, never behind a question, a picker or another window.</summary>
+    public bool CanRegisterByKey => CanRegisterOrder && !IsClearOrderOpen && !IsQuantityPadOpen && !IsVariantPickerOpen
+        && !IsOrderLookupOpen && !IsDeliveryEditorOpen && !HasCheckoutResult;
+
+    /// <summary>The customer window opens by itself only where an order can be taken.</summary>
+    private bool CustomerWindowMayOpen => CanEditOperation && IsShiftOpen;
+
+    // Owner, 2026-12-26: the day's first delivery opens the customer window as soon as the shift is open.
+    partial void OnIsShiftOpenChanged(bool value) => NotifyReadiness();
 
     // ---------------- Delivery address ----------------
 

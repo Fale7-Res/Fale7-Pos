@@ -129,7 +129,7 @@
                                                             </StackPanel>
                                                             <TextBlock Grid.Column="1" Text="{Binding AmountDisplay}" Style="{StaticResource TableCellText}" FontWeight="Bold"
                                                                        VerticalAlignment="Top" TextWrapping="Wrap"/>
-                                                            <Border Grid.Column="2" CornerRadius="8" Padding="8,2" VerticalAlignment="Top"
+                                                            <Border Grid.Column="2" CornerRadius="10" Padding="8,2" VerticalAlignment="Top"
                                                                     Background="{ThemeResource WarningBackgroundBrush}">
                                                                 <TextBlock Text="{Binding StatusLabel}" Style="{StaticResource CaptionText}"/>
                                                             </Border>
@@ -215,7 +215,7 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
                         <Border Visibility="{Binding IsClassifyOpen, Converter={StaticResource BoolToVisibleConverter}}"
-                                Background="{ThemeResource WarningBackgroundBrush}" CornerRadius="10" Padding="12">
+                                Background="{ThemeResource WarningBackgroundBrush}" CornerRadius="14" Padding="12">
                             <StackPanel Spacing="8">
                                 <TextBlock TextWrapping="Wrap" FontWeight="SemiBold">
                                     <Run Text="تصنيف فرق الطلب "/><Run Text="{Binding ClassifyTarget.OrderLabel}"/><Run Text=" — "/>
@@ -274,7 +274,7 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
                         <Border Visibility="{Binding IsAcknowledgeOpen, Converter={StaticResource BoolToVisibleConverter}}"
-                                Background="{ThemeResource WarningBackgroundBrush}" CornerRadius="10" Padding="12">
+                                Background="{ThemeResource WarningBackgroundBrush}" CornerRadius="14" Padding="12">
                             <StackPanel Spacing="8">
                                 <TextBlock TextWrapping="Wrap" FontWeight="SemiBold">
                                     <Run Text="استلام نقدية "/><Run Text="{Binding AcknowledgeTarget.ShiftName}"/><Run Text=" — المسلَّم "/>

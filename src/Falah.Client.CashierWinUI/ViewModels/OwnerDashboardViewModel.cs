@@ -25,11 +25,55 @@ public partial class OwnerDashboardViewModel : ObservableObject
 
     /// <param name="navigate">Lets an attention row open the screen that resolves it. An alert that
     /// cannot be acted on is a statement, and a statement is where the trail goes cold.</param>
-    public OwnerDashboardViewModel(AppSession session, Action<string>? navigate = null)
+    /// <param name="screens">The screens this user has; a shortcut to any other is not drawn.</param>
+    public OwnerDashboardViewModel(AppSession session, Action<string>? navigate = null, IReadOnlyList<string>? screens = null)
     {
         _session = session;
         _navigate = navigate;
+        Shortcuts = AllShortcuts().Where(s => screens?.Contains(s.Key) == true).ToList();
         SelectedPeriod = Periods[0];
+    }
+
+    /// <summary>The four screens a day keeps going back to, one touch away, each with what is waiting in it.</summary>
+    public sealed partial class Shortcut(string key, string label, string idle, string waiting, Falah.Client.Design.LayerRecipe layers) : ObservableObject
+    {
+        public string Key => key;
+        public string Label => label;
+        public Falah.Client.Design.LayerRecipe Layers => layers;
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(HasBadge), nameof(Caption), nameof(AccessibleName))]
+        private string _badge = "";
+        [ObservableProperty] private bool _isUrgent;
+        public bool HasBadge => Badge is not ("" or "0");
+        public string Caption => HasBadge ? waiting : idle;
+        public string AccessibleName => HasBadge ? $"{label}، {Badge} {waiting}" : label;
+        public string AutomationId => $"Shortcut-{key}";
+    }
+
+    public IReadOnlyList<Shortcut> Shortcuts { get; }
+    public bool HasShortcuts => Shortcuts.Count > 0;
+
+    private static IEnumerable<Shortcut> AllShortcuts()
+    {
+        yield return new("cashier", "نقطة البيع", "ابدأ طلب جديد", "", Falah.Client.Design.IngredientPalette.Scene("house"));
+        yield return new("delivery", "قائمة الانتظار", "لا طلبات منتظرة", "طلب منتظر", Falah.Client.Design.IngredientPalette.Scene("جديد"));
+        yield return new("inventory", "المخزون", "لا نواقص", "صنف ناقص", Falah.Client.Design.IngredientPalette.Scene("جاهز"));
+        yield return new("daily_statement", "كشف اليوم", "حساب اليوم كامل", "", Falah.Client.Design.IngredientPalette.Scene("في الطريق"));
+    }
+
+    public void ShowBadges(string queue, bool queueOverdue, string lowStock)
+    {
+        foreach (var s in Shortcuts)
+        {
+            if (s.Key == "delivery") { s.Badge = queue; s.IsUrgent = queueOverdue; }
+            else if (s.Key == "inventory") { s.Badge = lowStock; s.IsUrgent = lowStock != ""; }
+        }
+    }
+
+    [RelayCommand]
+    private void OpenShortcut(Shortcut? shortcut)
+    {
+        if (shortcut is not null) _navigate?.Invoke(shortcut.Key);
     }
 
     public sealed record PeriodOption(string Key, string Label);
@@ -52,6 +96,8 @@ public partial class OwnerDashboardViewModel : ObservableObject
         public required string Label { get; init; }
         public required string ValueDisplay { get; init; }
         public required string Caption { get; init; }
+        /// <summary>The figure drawn on the layers - net sales, the first one read.</summary>
+        public bool IsHeadline { get; init; }
         public string DeltaDisplay { get; init; } = "";
         /// <summary>up · down · flat · none — "none" is a change with no meaningful ratio.</summary>
         public string DeltaState { get; init; } = "none";
@@ -223,7 +269,7 @@ public partial class OwnerDashboardViewModel : ObservableObject
         // Net of the period's refunds, VAT included (METRIC_DEFINITIONS: NetSales) - labelled "إجمالي"
         // (gross) before, which is the figure before refunds.
         Metrics.Add(Card("صافي المبيعات", Money(d.Cash.NetSalesPiastres), d.Trend.NetSales,
-            $"{d.Cash.OrderCount} طلب · بعد المرتجعات · متوسط {Money(d.Cash.AverageOrderValuePiastres)}", series));
+            $"{d.Cash.OrderCount} طلب · بعد المرتجعات · متوسط {Money(d.Cash.AverageOrderValuePiastres)}", series, headline: true));
 
         // AUD-07: this is sales-based (net sales less pending electronic and cash still with drivers), not the cash that
         // reached the treasury: a settled delivery counts at its full total although the driver kept his fee and any
@@ -249,10 +295,11 @@ public partial class OwnerDashboardViewModel : ObservableObject
         });
     }
 
-    private static MetricCard Card(string label, string value, ChangeDto change, string caption, IReadOnlyList<long> points) =>
+    private static MetricCard Card(string label, string value, ChangeDto change, string caption, IReadOnlyList<long> points, bool headline = false) =>
         new()
         {
             Label = label,
+            IsHeadline = headline,
             ValueDisplay = value,
             Caption = change.Percent is null && change.Delta != 0 ? "لا توجد فترة مقارنة" : caption,
             DeltaDisplay = DescribeChange(change),

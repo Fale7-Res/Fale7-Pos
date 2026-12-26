@@ -28,7 +28,7 @@
                     <FontIcon Glyph="&#xE76C;" FontSize="12"/>
                 </Button>
                 <Border Background="{ThemeResource CardBackgroundBrush}" BorderBrush="{ThemeResource CardBorderBrush}" BorderThickness="1"
-                        CornerRadius="10" Padding="16,0" MinHeight="44" MinWidth="150">
+                        CornerRadius="14" Padding="16,0" MinHeight="44" MinWidth="150">
                     <TextBlock Text="{Binding DateLabel}" FontSize="14" FontWeight="SemiBold"
                                VerticalAlignment="Center" HorizontalAlignment="Center"/>
                 </Border>
@@ -94,7 +94,7 @@
                                         <TextBlock Grid.Column="3" Text="{Binding WorkHours}" Style="{StaticResource TableCellText}" VerticalAlignment="Center"/>
                                         <TextBlock Grid.Column="4" Text="{Binding LateMinutes}" Style="{StaticResource TableCellText}" VerticalAlignment="Center"/>
                                         <StackPanel Grid.Column="5" Spacing="6" VerticalAlignment="Center">
-                                        <Border CornerRadius="8" Padding="8,3" HorizontalAlignment="Right"
+                                        <Border CornerRadius="10" Padding="8,3" HorizontalAlignment="Right"
                                                 Background="{Binding Status, Converter={StaticResource StatusToPillBrushConverter}}">
                                             <TextBlock Text="{Binding Status, Converter={StaticResource AttendanceStatusLabelConverter}}" Style="{StaticResource StatusPillText}"/>
                                         </Border>
@@ -130,14 +130,14 @@
             </Grid>
         </Border>
         <Border Grid.Row="1" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="24"
-                Background="{ThemeResource TextPrimaryBrush}" CornerRadius="12" Padding="18,12"
+                Background="{ThemeResource TextPrimaryBrush}" CornerRadius="16" Padding="18,12"
                 Visibility="{Binding ActionNote, Converter={StaticResource NullToCollapsedConverter}}">
             <TextBlock Text="{Binding ActionNote}" Foreground="{ThemeResource CardBackgroundBrush}" TextWrapping="Wrap" MaxWidth="540"/>
         </Border>
 
         <Grid Grid.RowSpan="2" Background="{ThemeResource OverlayBrush}"
               Visibility="{Binding IsCorrectionOpen, Converter={StaticResource BoolToVisibleConverter}}">
-            <Border x:Name="AttendanceCorrectionCard" Background="{ThemeResource CardBackgroundBrush}" CornerRadius="20" Padding="24" MaxWidth="640" MaxHeight="730"
+            <Border x:Name="AttendanceCorrectionCard" Background="{ThemeResource CardBackgroundBrush}" CornerRadius="26" Padding="24" MaxWidth="640" MaxHeight="730"
                     HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Margin="24">
                 <Grid RowSpacing="16">
                     <Grid.RowDefinitions>

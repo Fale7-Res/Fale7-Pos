@@ -178,6 +178,35 @@ public class ReportingVerticalSliceTests : IAsyncLifetime
         Assert.Contains(categories!, c => c.TotalPiastres >= 12000);
     }
 
+    /// <summary>Owner, 2026-12-26: the least sold beside the most sold. The item nobody ordered is the one the list is for, and
+    /// an item taken off sale is not on it.</summary>
+    [Fact]
+    public async Task Slow_items_start_from_the_menu_and_put_the_unsold_first()
+    {
+        // The test server starts with a demo menu; this day's menu is only what the test puts on it.
+        await _factory.QueryAsync(db => db.Products.ExecuteUpdateAsync(u => u.SetProperty(p => p.IsAvailable, false)));
+        await CashOrderAsync(12000);
+        var unsold = await _factory.SeedProductAsync(5000, "صنف لم يُطلب");
+        var offSale = await _factory.SeedProductAsync(5000, "صنف موقوف");
+        await _factory.QueryAsync(async db =>
+        {
+            (await db.Products.SingleAsync(p => p.Id == offSale)).IsAvailable = false;
+            await db.SaveChangesAsync();
+            return 0;
+        });
+
+        var report = (await (await _client.GetAsync($"/api/reports/slow-items?actorUserId={_managerId}")).Content.ReadFromJsonAsync<SlowSellingReportDto>())!;
+
+        Assert.NotNull(unsold);
+        Assert.Equal(("صنف لم يُطلب", 0, 0L), (report.Items[0].ProductName, report.Items[0].Quantity, report.Items[0].TotalPiastres));
+        Assert.Contains(report.Items, i => i.Quantity == 1 && i.TotalPiastres == 12000);
+        Assert.DoesNotContain(report.Items, i => i.ProductName == "صنف موقوف");
+        Assert.Equal(1, report.UnsoldCount);
+
+        var outsider = await _factory.SeedUserAsync("موظف عادي", "cashier", "pos");
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await _client.GetAsync($"/api/reports/slow-items?actorUserId={outsider}")).StatusCode);
+    }
+
     /// <summary>Top Selling says what sold and the dashboard trend says when the day was busy, but
     /// neither could put the two together. This one asks the product x hour endpoint and checks that
     /// a sale lands in the hour the Cairo wall clock was showing when it was rung up - not the UTC

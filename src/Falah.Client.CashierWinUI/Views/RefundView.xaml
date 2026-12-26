@@ -1,12 +1,15 @@
 ﻿<UserControl x:Class="Falah.Client.CashierWinUI.Views.RefundView"
  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" FlowDirection="RightToLeft">
  <Grid Background="{ThemeResource OverlayBrush}" Visibility="{Binding IsRefundOpen, Converter={StaticResource BoolToVisibleConverter}}">
-  <Border Background="{ThemeResource CardBackgroundBrush}" CornerRadius="20" Padding="24" MaxWidth="460" Margin="24" HorizontalAlignment="Stretch" VerticalAlignment="Center">
+  <Border Background="{ThemeResource CardBackgroundBrush}" CornerRadius="26" Padding="24" MaxWidth="460" Margin="24" HorizontalAlignment="Stretch" VerticalAlignment="Center">
    <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Spacing="14">
     <TextBlock Text="استرداد مبلغ من الطلب" Style="{StaticResource TitleText}"/>
     <TextBlock Text="{Binding OrderLookupResult.OrderNumber}" Foreground="{ThemeResource TextMutedBrush}"/>
     <TextBlock><Run Text="المتاح للاسترداد: "/><Run Text="{Binding RefundRemainingDisplay}" FontWeight="Bold"/></TextBlock>
-    <TextBox Header="المبلغ بالجنيه" Text="{Binding RefundAmountText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanEditOperation}" FontSize="24"/>
+    <TextBox Header="المبلغ بالجنيه" Text="{Binding RefundAmountText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanEditOperation}" FontSize="24">
+        <!-- The label stays at the normal size; only the amount is typed large. -->
+        <TextBox.HeaderTemplate><DataTemplate><TextBlock Text="{Binding}" FontSize="14"/></DataTemplate></TextBox.HeaderTemplate>
+    </TextBox>
     <TextBox MaxLength="500" Header="سبب الاسترداد" Text="{Binding RefundReason, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanEditOperation}"/>
     <!-- FIN-0005: a split-paid order goes back through one of the methods it was paid with. -->
     <ComboBox Header="الفلوس ترجع بـ" HorizontalAlignment="Stretch" MinHeight="44" IsEnabled="{Binding CanEditOperation}"

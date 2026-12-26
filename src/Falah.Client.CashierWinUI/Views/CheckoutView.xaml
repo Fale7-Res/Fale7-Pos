@@ -1,9 +1,15 @@
 ﻿<UserControl x:Class="Falah.Client.CashierWinUI.Views.CheckoutView" x:Name="Root"
- xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" FlowDirection="RightToLeft">
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:design="using:Falah.Client.Design" FlowDirection="RightToLeft">
  <Grid Background="{ThemeResource OverlayBrush}" Visibility="{Binding IsCheckoutOpen, Converter={StaticResource BoolToVisibleConverter}}">
-  <Border Background="{ThemeResource CardBackgroundBrush}" CornerRadius="22" MaxWidth="940" MaxHeight="720" Margin="24" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+  <Border Background="{ThemeResource CardBackgroundBrush}" CornerRadius="34" MaxWidth="980" MaxHeight="800" Margin="24" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
    <Border.Shadow><ThemeShadow/></Border.Shadow>
-   <Grid>
+   <Grid RowDefinitions="Auto,*">
+   <!-- The order being paid, as one sandwich. Gone on a short screen, where the keypad needs the room (code-behind). -->
+   <Border x:Name="OrderBand" Height="84" CornerRadius="34,34,0,0">
+    <design:LayersView Recipe="{Binding OrderLayers}" Seed="payment" Sky="{ThemeResource LayerSkyBrush}" Base="{ThemeResource CardBackgroundBrush}" From="0.12" To="0.86" Wave="0.045"/>
+   </Border>
+   <Grid Grid.Row="1">
     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
     <!-- The grand total lives in this PINNED header, not in the scrolling tender column. On a
          1366x768 till the dialog gets about 500px of height and the tender column's content is
@@ -11,12 +17,12 @@
          the operator must not lose sight of while taking money is the total. -->
     <Grid Padding="24,14" ColumnSpacing="16">
      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-     <StackPanel Spacing="3"><TextBlock Text="إتمام الطلب" FontSize="25" FontWeight="SemiBold" Foreground="{ThemeResource TextPrimaryBrush}"/>
+     <StackPanel Spacing="3"><TextBlock Text="إتمام الطلب" FontSize="24" FontWeight="Bold" Foreground="{ThemeResource TextPrimaryBrush}"/>
       <TextBlock Text="اختر طريقة الدفع وراجع المبلغ قبل التأكيد" FontSize="13" Foreground="{ThemeResource TextMutedBrush}"/></StackPanel>
      <Border Grid.Column="1" Background="{ThemeResource InfoBackgroundBrush}" CornerRadius="14" Padding="18,8" VerticalAlignment="Center">
       <StackPanel Spacing="0">
        <TextBlock Text="الإجمالي التقديري" Foreground="{ThemeResource TextMutedBrush}" FontSize="12"/>
-       <TextBlock Text="{Binding GrandTotalDisplay}" FontSize="26" FontWeight="SemiBold" Foreground="{ThemeResource BrandPrimaryBrush}"/>
+       <TextBlock Text="{Binding GrandTotalDisplay}" FontSize="28" FontWeight="Bold" Foreground="{ThemeResource TextPrimaryBrush}"/>
       </StackPanel>
      </Border>
      <!-- Audit 2026-11-23, F-07: the change is pinned beside the total for the same reason - at the bottom of the
@@ -26,7 +32,7 @@
       <StackPanel Spacing="0">
        <TextBlock Text="الباقي للعميل" Foreground="{ThemeResource TextMutedBrush}" FontSize="12"/>
        <TextBlock Text="{Binding ChangeDuePiastres, Converter={StaticResource PiastresToDisplayConverter}}" AutomationProperties.AutomationId="Checkout_ChangeDue"
-                  FontSize="26" FontWeight="SemiBold" Foreground="{ThemeResource BrandPrimaryBrush}"/>
+                  FontSize="28" FontWeight="Bold" Foreground="{ThemeResource TextPrimaryBrush}"/>
       </StackPanel>
      </Border>
      <Button Grid.Column="3" Content="رجوع للطلب" Command="{Binding CloseCheckoutCommand}" Style="{StaticResource SecondaryButtonStyle}"/>
@@ -41,25 +47,25 @@
        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
        <Button Content="نقدي" Command="{Binding SetPaymentMethodCommand}" CommandParameter="cash" Style="{StaticResource PaymentMethodButtonStyle}" FontSize="16"
-        Background="{Binding PaymentMethod, Converter={StaticResource StringEqualsToBrushConverter}, ConverterParameter=cash|BrandPrimaryBrush|CardBackgroundBrush}"
-        Foreground="{Binding PaymentMethod, Converter={StaticResource StringEqualsToBrushConverter}, ConverterParameter=cash|AccentTextBrush|TextPrimaryBrush}"/>
+        Background="{Binding PaymentMethod, Converter={StaticResource StringEqualsToBrushConverter}, ConverterParameter=cash|BrandDeepBrush|NeutralBackgroundBrush}"
+        Foreground="{Binding PaymentMethod, Converter={StaticResource StringEqualsToBrushConverter}, ConverterParameter=cash|TextOnDarkBrush|TextPrimaryBrush}"/>
        <!-- Owner, 2026-11-24: a delivery is paid cash with the driver, InstaPay or wallet - never by card. -->
        <Button Grid.Column="1" Content="بطاقة" Command="{Binding SetPaymentMethodCommand}" CommandParameter="card" Style="{StaticResource PaymentMethodButtonStyle}" FontSize="16"
         Visibility="{Binding CanPayByCard, Converter={StaticResource BoolToVisibleConverter}}"
-        Background="{Binding PaymentMethod, Converter={StaticResource StringEqualsToBrushConverter}, ConverterParameter=card|BrandPrimaryBrush|CardBackgroundBrush}"
-        Foreground="{Binding PaymentMethod, Converter={StaticResource StringEqualsToBrushConverter}, ConverterParameter=card|AccentTextBrush|TextPrimaryBrush}"/>
+        Background="{Binding PaymentMethod, Converter={StaticResource StringEqualsToBrushConverter}, ConverterParameter=card|BrandDeepBrush|NeutralBackgroundBrush}"
+        Foreground="{Binding PaymentMethod, Converter={StaticResource StringEqualsToBrushConverter}, ConverterParameter=card|TextOnDarkBrush|TextPrimaryBrush}"/>
        <Button Grid.Row="1" Content="إنستاباي" Command="{Binding SetPaymentMethodCommand}" CommandParameter="instapay" Style="{StaticResource PaymentMethodButtonStyle}" FontSize="16"
-        Background="{Binding PaymentMethod, Converter={StaticResource StringEqualsToBrushConverter}, ConverterParameter=instapay|BrandPrimaryBrush|CardBackgroundBrush}"
-        Foreground="{Binding PaymentMethod, Converter={StaticResource StringEqualsToBrushConverter}, ConverterParameter=instapay|AccentTextBrush|TextPrimaryBrush}"/>
+        Background="{Binding PaymentMethod, Converter={StaticResource StringEqualsToBrushConverter}, ConverterParameter=instapay|BrandDeepBrush|NeutralBackgroundBrush}"
+        Foreground="{Binding PaymentMethod, Converter={StaticResource StringEqualsToBrushConverter}, ConverterParameter=instapay|TextOnDarkBrush|TextPrimaryBrush}"/>
        <Button Grid.Row="1" Grid.Column="1" Content="محفظة" Command="{Binding SetPaymentMethodCommand}" CommandParameter="wallet" Style="{StaticResource PaymentMethodButtonStyle}" FontSize="16"
-        Background="{Binding PaymentMethod, Converter={StaticResource StringEqualsToBrushConverter}, ConverterParameter=wallet|BrandPrimaryBrush|CardBackgroundBrush}"
-        Foreground="{Binding PaymentMethod, Converter={StaticResource StringEqualsToBrushConverter}, ConverterParameter=wallet|AccentTextBrush|TextPrimaryBrush}"/>
+        Background="{Binding PaymentMethod, Converter={StaticResource StringEqualsToBrushConverter}, ConverterParameter=wallet|BrandDeepBrush|NeutralBackgroundBrush}"
+        Foreground="{Binding PaymentMethod, Converter={StaticResource StringEqualsToBrushConverter}, ConverterParameter=wallet|TextOnDarkBrush|TextPrimaryBrush}"/>
       </Grid>
       <TextBlock Text="يظل التحويل الإلكتروني معلقاً حتى تأكيد وصول المبلغ." TextWrapping="Wrap" FontSize="13" Foreground="{ThemeResource TextMutedBrush}"/>
       </StackPanel>
       <TextBox IsEnabled="{Binding CanEditOperation}" Header="اسم مزود المحفظة" Text="{Binding WalletProvider, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
        Visibility="{Binding UsesWallet, Converter={StaticResource BoolToVisibleConverter}}"/>
-      <Expander Header="تقسيم المبلغ" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+      <Expander CornerRadius="14" Header="تقسيم المبلغ" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
        <StackPanel Spacing="10"><ToggleSwitch IsEnabled="{Binding CanSplitPayment}" Header="الدفع بطريقتين" IsOn="{Binding IsSplitPaymentEnabled, Mode=TwoWay}" OnContent="مفعّل" OffContent="غير مفعّل"/>
         <!-- D3 (owner, 2026-11-24): a delivery is all cash with the driver or all paid. -->
         <TextBlock Text="الدفع بطريقتين مش متاح مع التوصيل." Style="{StaticResource CaptionText}" TextWrapping="Wrap"
@@ -76,7 +82,7 @@
         </StackPanel>
        </StackPanel>
       </Expander>
-      <Expander Header="الخصم والضيافة" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+      <Expander CornerRadius="14" Header="الخصم والضيافة" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
        <StackPanel Spacing="12">
         <StackPanel Spacing="8" Visibility="{Binding CanDiscount, Converter={StaticResource BoolToVisibleConverter}}">
          <ToggleSwitch IsEnabled="{Binding CanEditOperation}" Header="خصم يدوي" IsOn="{Binding IsDiscountEnabled, Mode=TwoWay}" OnContent="مفعّل" OffContent="غير مفعّل"/>
@@ -110,7 +116,9 @@
            amount can be typed (cash) - with a card they looked live and silently did nothing. -->
       <StackPanel Spacing="12" Visibility="{Binding IsPayOnCollection, Converter={StaticResource InverseBoolToVisibleConverter}}">
       <TextBox IsEnabled="{Binding CanEnterTender}" Header="{Binding TenderLabel}" AutomationProperties.AutomationId="Checkout_Amount" FontSize="26" FlowDirection="LeftToRight"
-       Text="{Binding AmountPaidText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" InputScope="Number"/>
+       Text="{Binding AmountPaidText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" InputScope="Number">
+       <TextBox.HeaderTemplate><DataTemplate><TextBlock Text="{Binding}" FontSize="15" FontWeight="SemiBold"/></DataTemplate></TextBox.HeaderTemplate>
+      </TextBox>
       <ContentControl IsEnabled="{Binding CanEnterTender}" HorizontalContentAlignment="Stretch" IsTabStop="False"><StackPanel Spacing="12">
       <Grid ColumnSpacing="8"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
        <Button Content="بالضبط" HorizontalAlignment="Stretch" Command="{Binding QuickCashCommand}" CommandParameter="exact" Style="{StaticResource SecondaryButtonStyle}"/>
@@ -143,6 +151,7 @@
       <Button AutomationProperties.AutomationId="Checkout_Submit" Content="تأكيد وتسجيل الطلب" Style="{StaticResource CtaButtonStyle}" Height="56" HorizontalAlignment="Stretch" Command="{Binding SubmitPaymentCommand}"/>
      </StackPanel>
     </Border>
+   </Grid>
    </Grid>
   </Border>
  </Grid>

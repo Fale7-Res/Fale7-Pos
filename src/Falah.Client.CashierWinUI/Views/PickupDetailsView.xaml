@@ -5,7 +5,7 @@
 <!-- The delivery form's two customer fields and nothing else. A pickup is collected at the counter,
      so there is no address, no area, no delivery service and no table to ask for. -->
 <Grid Background="{ThemeResource OverlayBrush}" Visibility="{Binding IsPickupEditorOpen, Converter={StaticResource BoolToVisibleConverter}}">
- <Border Background="{ThemeResource CardBackgroundBrush}" CornerRadius="20" MaxWidth="520" Margin="28" HorizontalAlignment="Stretch" VerticalAlignment="Center">
+ <Border Background="{ThemeResource CardBackgroundBrush}" CornerRadius="26" MaxWidth="520" Margin="28" HorizontalAlignment="Stretch" VerticalAlignment="Center">
   <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
    <controls:ModalHeaderView Padding="24,18" Title="بيانات الاستلام" CloseCommand="{Binding ClosePickupEditorCommand}" CloseAutomationId="Pickup_Close"/>
    <StackPanel Grid.Row="1" Padding="24,0,24,20" Spacing="14">

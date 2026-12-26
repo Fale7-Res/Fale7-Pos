@@ -169,6 +169,9 @@ public sealed partial class ApiClient
         ReadAsync<Falah.Application.Settings.SettingsDto>(() => _http.GetAsync("/api/settings", ct), ct);
     public Task<ApiResult<Falah.Application.Customers.CustomerDto>> LookupCustomerAsync(string phone, CancellationToken ct = default) =>
         ReadAsync<Falah.Application.Customers.CustomerDto>(() => _http.GetAsync($"/api/customers/lookup?phone={Uri.EscapeDataString(phone)}", ct), ct);
+    /// <summary>Owner, 2026-12-25 (the customer bar): phone digits, a name or a street; one row per saved address.</summary>
+    public Task<ApiResult<IReadOnlyList<Falah.Application.Customers.CustomerSearchRowDto>>> SearchCustomersAsync(string q, CancellationToken ct = default) =>
+        ReadAsync<IReadOnlyList<Falah.Application.Customers.CustomerSearchRowDto>>(() => _http.GetAsync($"/api/customers/search?q={Uri.EscapeDataString(q)}", ct), ct);
     /// <summary>CUS-0002: owner only; the server hides the customer from staff and keeps the record.</summary>
     public Task<ApiResult<bool>> HideCustomerAsync(Falah.Application.Customers.HideCustomerRequest request, CancellationToken ct = default) =>
         SendEmptyAsync(() => _http.PostAsJsonAsync($"/api/customers/{Uri.EscapeDataString(request.CustomerId)}/hide", request, ct), ct);
@@ -679,6 +682,10 @@ public sealed partial class ApiClient
     public Task<ApiResult<IReadOnlyList<Falah.Application.Reports.TopSellingItemDto>>> GetTopItemsAsync(string actorUserId, DateOnly? from, DateOnly? to, CancellationToken ct = default) =>
         ReadAsync<IReadOnlyList<Falah.Application.Reports.TopSellingItemDto>>(() => _http.GetAsync(
             $"/api/reports/top-items?actorUserId={Uri.EscapeDataString(actorUserId)}&from={Day(from)}&to={Day(to)}", ct), ct);
+
+    public Task<ApiResult<Falah.Application.Reports.SlowSellingReportDto>> GetSlowItemsAsync(string actorUserId, DateOnly? from, DateOnly? to, CancellationToken ct = default) =>
+        ReadAsync<Falah.Application.Reports.SlowSellingReportDto>(() => _http.GetAsync(
+            $"/api/reports/slow-items?actorUserId={Uri.EscapeDataString(actorUserId)}&from={Day(from)}&to={Day(to)}", ct), ct);
 
     public Task<ApiResult<IReadOnlyList<Falah.Application.Reports.ProductHourlySalesDto>>> GetProductHourlySalesAsync(string actorUserId, DateOnly? from, DateOnly? to, CancellationToken ct = default) =>
         ReadAsync<IReadOnlyList<Falah.Application.Reports.ProductHourlySalesDto>>(() => _http.GetAsync(

@@ -1,26 +1,31 @@
 ﻿<UserControl x:Class="Falah.Client.CallCenterWinUI.Views.CategoryStripView" x:Name="Root"
  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:design="using:Falah.Client.Design"
  FlowDirection="RightToLeft">
 <Grid Padding="18,16,18,0" RowSpacing="12">
  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
  <Grid ColumnSpacing="16">
   <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-  <StackPanel VerticalAlignment="Center"><TextBlock Text="قائمة الطعام" FontSize="24" FontWeight="SemiBold" Foreground="{ThemeResource TextPrimaryBrush}"/>
+  <StackPanel VerticalAlignment="Center"><TextBlock Text="قائمة الطعام" FontSize="24" FontWeight="Bold" Foreground="{ThemeResource TextPrimaryBrush}"/>
    <TextBlock Text="اختر الصنف لإضافته إلى الطلب" FontSize="12" Foreground="{ThemeResource TextMutedBrush}"/></StackPanel>
-  <TextBox Grid.Column="1" AutomationProperties.Name="البحث عن صنف" Style="{StaticResource SearchBoxStyle}" MinHeight="48" CornerRadius="12"
+  <TextBox x:Name="ProductSearchBox" KeyDown="OnProductSearchKeyDown" Grid.Column="1" AutomationProperties.Name="البحث عن صنف" Style="{StaticResource SearchBoxStyle}" MinHeight="48"
    PlaceholderText="ابحث عن صنف…" Text="{Binding SearchQuery, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" VerticalAlignment="Center"/>
  </Grid>
  <GridView Grid.Row="1" x:Name="CategoriesGridView" ItemsSource="{Binding CategoryTiles}" IsItemClickEnabled="True" SelectionMode="None"
   ItemClick="OnCategoryClicked" Height="66" ScrollViewer.HorizontalScrollMode="Enabled" ScrollViewer.HorizontalScrollBarVisibility="Visible"
   ScrollViewer.VerticalScrollMode="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled">
   <GridView.ItemsPanel><ItemsPanelTemplate><ItemsStackPanel Orientation="Horizontal"/></ItemsPanelTemplate></GridView.ItemsPanel>
+  <!-- The cards and pills are rounded: no square hover/press rectangle behind them. -->
+  <GridView.Resources><SolidColorBrush x:Key="GridViewItemBackgroundPointerOver" Color="Transparent"/><SolidColorBrush x:Key="GridViewItemBackgroundPressed" Color="Transparent"/></GridView.Resources>
   <GridView.ItemContainerStyle><Style TargetType="GridViewItem"><Setter Property="Padding" Value="0"/><Setter Property="Margin" Value="0,0,8,0"/></Style></GridView.ItemContainerStyle>
   <GridView.ItemTemplate><DataTemplate>
-   <Border MinWidth="116" Height="48" Padding="16,0" CornerRadius="12" BorderThickness="1"
-    Background="{Binding IsSelected, Converter={StaticResource BoolToBrushConverter}, ConverterParameter=BrandPrimaryBrush|CardBackgroundBrush}"
-    BorderBrush="{Binding IsSelected, Converter={StaticResource BoolToBrushConverter}, ConverterParameter=BrandPrimaryBrush|CardBorderBrush}">
+   <Border MinWidth="116" Height="48" Padding="7,0,18,0" CornerRadius="24" BorderThickness="1"
+    Background="{Binding IsSelected, Converter={StaticResource BoolToBrushConverter}, ConverterParameter=BrandDeepBrush|CardBackgroundBrush}"
+    BorderBrush="{Binding IsSelected, Converter={StaticResource BoolToBrushConverter}, ConverterParameter=BrandDeepBrush|CardBorderBrush}">
     <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-     <TextBlock Text="{Binding Category.Icon}" FontSize="19"/>
+     <Border Width="34" Height="34" CornerRadius="17">
+      <design:LayersView Recipe="{Binding Layers}" Seed="{Binding Category.Name}" Sky="{ThemeResource LayerSkyBrush}" From="0.24" To="0.78" Wave="0.07"/>
+     </Border>
      <!-- Fixed-height chip: wrapping would clip, so a pathologically long category name truncates
           with an ellipsis instead of growing a chip wider than the screen. -->
      <TextBlock Text="{Binding Category.Name}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"

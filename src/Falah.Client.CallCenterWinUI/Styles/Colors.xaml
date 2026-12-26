@@ -2,334 +2,300 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <!--
-        NEXT.JS PARITY — 2026-09-12: the brand accent below was drifting green (#156B5A /
-        #146C59) while this file's own comment still described "genuinely two blues". The
-        reference app (app/globals.css + AppShell.tsx's own `bg-[#0F52BA]` active-nav class) is
-        unambiguous: the primary accent is #0F52BA, hover #0A3D8F. Those are restored here as the
-        LIGHT theme, extracted from the actual computed reference values, not re-guessed.
-
-        One real trap found in the reference during extraction: app/globals.css overrides
-        `.bg-red-600 { background:#0F52BA !important }` (and the matching hover/text/border/focus
-        variants) - so every `bg-red-600` in the reference TSX renders BLUE, not red. Reading
-        Tailwind class NAMES off the reference source would have produced a wrong palette; the
-        values here come from the override, not the class name.
-
-        THEME STRUCTURE: every key below is defined identically by NAME in both the Light and
-        Dark ResourceDictionary.ThemeDictionaries entries, so existing `{ThemeResource XyzBrush}`
-        bindings resolve correctly in both without any call site needing to know which theme is
-        active. Light is the parity theme and must track the reference; Dark has no Next.js
-        reference to extract (the reference ships no dark theme at all - globals.css declares
-        `color-scheme: light` and the codebase has zero `dark:` Tailwind usage) and is therefore a
-        documented C#-only extension, built from the same semantic structure and the same brand
-        hue family rather than invented ad hoc per screen.
-
-        WhiteBrush/TransparentBrush stay OUTSIDE the theme dictionaries, unchanged: they are
-        already used as generic "always this literal colour" utility brushes (state-swap
-        converter parameters, genuinely-white surfaces), not surface tokens - forcing them dark
-        would silently break whichever of their many call sites actually means literal white.
+        Redesign 2026-12-26 «طبقات الساندوتش» (owner approved the drawings in artifacts/ui-20261226-redesign). The colours are the
+        restaurant's own: the deep green, gold and red of its logo. Green is the house colour, gold is kept for the last step
+        of an order (CtaButtonStyle), red for something wrong. Food colours live in Falah.Client.Shared/Design, not here.
+        Light and Dark carry the same keys with literal colours; both clients carry the same file (SharedDesignSystemTests).
     -->
-
-    <!-- Brush colours are explicit within each palette: deferred StaticResource lookup crossed
-         theme dictionaries and gave Dark brushes Light colours in a live WinUI run. Keep each
-         literal aligned with its named Color token; normal call sites still use ThemeResource. -->
     <ResourceDictionary.ThemeDictionaries>
 
-        <!-- ============================== LIGHT — parity theme ============================== -->
         <ResourceDictionary x:Key="Light">
             <SolidColorBrush x:Key="AccentTextBrush" Color="#FFFFFF"/>
 
-            <Color x:Key="BrandPrimaryColor">#0F52BA</Color>
-            <Color x:Key="BrandPrimaryHoverColor">#0A3D8F</Color>
-            <Color x:Key="BrandPrimaryPressedColor">#083069</Color>
-            <!-- Restored to the value this file's own comment always described: a brighter blue
-                 reserved for the single big checkout CTA, distinct from nav/price BrandPrimary. -->
-            <Color x:Key="ActionBlueColor">#0866E8</Color>
-            <Color x:Key="ActionBlueHoverColor">#0757C5</Color>
+            <Color x:Key="BrandPrimaryColor">#00462E</Color>
+            <Color x:Key="BrandPrimaryHoverColor">#0B5C3F</Color>
+            <Color x:Key="BrandPrimaryPressedColor">#00331F</Color>
+            <Color x:Key="ActionBlueColor">#0B5C3F</Color>
+            <Color x:Key="ActionBlueHoverColor">#00462E</Color>
 
-            <!-- Reference body background (app/globals.css body class) and its one card border
-                 shade (the reference's own base-layer `border-color` custom-property default, #e2e8f0). The
-                 reference has no second surface tone - card vs. page is white-on-#F5F5F5, not two
-                 grays - so PosSurface tracks Surface exactly rather than inventing a shade. -->
-            <Color x:Key="SurfaceColor">#F5F5F5</Color>
-            <Color x:Key="PosSurfaceColor">#F5F5F5</Color>
+            <Color x:Key="SurfaceColor">#EFF1EA</Color>
+            <Color x:Key="PosSurfaceColor">#EFF1EA</Color>
             <Color x:Key="CardBackgroundColor">#FFFFFF</Color>
-            <Color x:Key="CardBorderColor">#E2E8F0</Color>
-            <Color x:Key="DividerColor">#E2E8F0</Color>
+            <Color x:Key="CardBorderColor">#DDE4DB</Color>
+            <Color x:Key="DividerColor">#DDE4DB</Color>
 
-            <!-- Dark app header - unchanged; #1A1F26 already matched the reference's own
-                 own colour-graphite custom property exactly and was never part of the green drift. -->
-            <Color x:Key="GraphiteColor">#1A1F26</Color>
-            <Color x:Key="GraphiteBorderColor">#2C343E</Color>
-            <Color x:Key="GraphiteButtonColor">#232931</Color>
+            <Color x:Key="GraphiteColor">#00462E</Color>
+            <Color x:Key="GraphiteBorderColor">#1C6348</Color>
+            <Color x:Key="GraphiteButtonColor">#0B5C3F</Color>
 
-            <!-- Dark cart/sidebar palette - POS order workspace only. White in Light, matching
-                 the reference's own white order-panel card. -->
             <Color x:Key="CartBackgroundColor">#FFFFFF</Color>
             <Color x:Key="CartHeaderColor">#FFFFFF</Color>
-            <Color x:Key="CartTabBarColor">#F0F3EF</Color>
+            <Color x:Key="CartTabBarColor">#F1F4EE</Color>
             <Color x:Key="CartItemCardColor">#FFFFFF</Color>
-            <Color x:Key="CartItemBorderColor">#E5EAE4</Color>
-            <Color x:Key="CartFooterColor">#F9FAF7</Color>
+            <Color x:Key="CartItemBorderColor">#DDE4DB</Color>
+            <Color x:Key="CartFooterColor">#00462E</Color>
 
-            <!-- Semantic. Success/Warning/Danger/Info are the reference's own Tailwind palette
-                 values (emerald-600 / amber-600 / red-600 / blue-600) - the .bg-red-600 override
-                 above repoints ONE literal Tailwind class to the brand blue, it does not change
-                 what "danger" semantically means in the reference's own design language; a real
-                 destructive action still reads as red there (bg-red-50, text-red-700, etc., all
-                 untouched by the override). -->
-            <Color x:Key="SuccessColor">#059669</Color>
-            <Color x:Key="SuccessHoverColor">#047857</Color>
-            <Color x:Key="WarningColor">#D97706</Color>
-            <Color x:Key="DangerColor">#DC2626</Color>
-            <Color x:Key="DangerHoverColor">#B91C1C</Color>
-            <Color x:Key="DangerBackgroundColor">#FEF2F2</Color>
-            <Color x:Key="InstaPayColor">#7C3AED</Color>
-            <Color x:Key="WalletColor">#C026D3</Color>
-            <Color x:Key="MultiPayColor">#D97706</Color>
+            <Color x:Key="SuccessColor">#0F7F55</Color>
+            <Color x:Key="SuccessHoverColor">#067A45</Color>
+            <Color x:Key="WarningColor">#C77700</Color>
+            <Color x:Key="DangerColor">#C60000</Color>
+            <Color x:Key="DangerHoverColor">#A00000</Color>
+            <Color x:Key="DangerBackgroundColor">#FDECEA</Color>
+            <Color x:Key="InstaPayColor">#6B2C91</Color>
+            <Color x:Key="WalletColor">#A8327A</Color>
+            <Color x:Key="MultiPayColor">#C77700</Color>
 
-            <!-- Text. TextPrimary/TextMuted were also green-drifted (#25342E / #66756C); restored
-                 to the reference's own body text colour (`text-slate-900` in app/layout.tsx) and
-                 its standard muted register (Tailwind slate-500), respectively. TextSecondary is a
-                 new token for the reference's other common secondary tone (slate-600). -->
-            <Color x:Key="TextPrimaryColor">#0F172A</Color>
-            <Color x:Key="TextSecondaryColor">#475569</Color>
-            <Color x:Key="TextMutedColor">#5B6576</Color>
+            <Color x:Key="TextPrimaryColor">#10271C</Color>
+            <Color x:Key="TextSecondaryColor">#3C5446</Color>
+            <Color x:Key="TextMutedColor">#55695E</Color>
             <Color x:Key="TextOnDarkColor">#FFFFFF</Color>
-            <Color x:Key="TextOnDarkMutedColor">#94A3B8</Color>
+            <Color x:Key="TextOnDarkMutedColor">#CFE0D5</Color>
 
-            <!-- New: disabled state and the modal scrim. The scrim was a hardcoded, undocumented
-                 #66313D35 repeated across every modal in 21 view files - a green-black tint, itself
-                 a fossil of the same colour drift - centralised here as one real semantic token,
-                 with every one of those 38 call sites now pointing at OverlayBrush instead. -->
-            <Color x:Key="DisabledBackgroundColor">#F1F5F9</Color>
-            <Color x:Key="DisabledTextColor">#94A3B8</Color>
-            <Color x:Key="OverlayColor">#66000000</Color>
+            <Color x:Key="DisabledBackgroundColor">#E8ECE5</Color>
+            <Color x:Key="DisabledTextColor">#8A9A90</Color>
+            <Color x:Key="OverlayColor">#990A1F15</Color>
 
-            <!-- Focus ring - the reference's own `button:focus-visible { outline: 3px solid
-                 rgba(15,82,186,.24); outline-offset:2px }` (app/globals.css), extracted as a
-                 stroke colour/thickness pair for controls that draw their own focus indicator. -->
-            <Color x:Key="FocusRingColor">#3D0F52BA</Color>
+            <Color x:Key="FocusRingColor">#6600462E</Color>
 
-            <SolidColorBrush x:Key="BrandPrimaryBrush" Color="#0F52BA"/>
-            <SolidColorBrush x:Key="BrandPrimaryHoverBrush" Color="#0A3D8F"/>
-            <SolidColorBrush x:Key="BrandPrimaryPressedBrush" Color="#083069"/>
-            <SolidColorBrush x:Key="ActionBlueBrush" Color="#0866E8"/>
-            <SolidColorBrush x:Key="ActionBlueHoverBrush" Color="#0757C5"/>
-            <SolidColorBrush x:Key="SurfaceBrush" Color="#F5F5F5"/>
-            <SolidColorBrush x:Key="PosSurfaceBrush" Color="#F5F5F5"/>
+            <SolidColorBrush x:Key="BrandPrimaryBrush" Color="#00462E"/>
+            <SolidColorBrush x:Key="BrandPrimaryHoverBrush" Color="#0B5C3F"/>
+            <SolidColorBrush x:Key="BrandPrimaryPressedBrush" Color="#00331F"/>
+            <SolidColorBrush x:Key="ActionBlueBrush" Color="#0B5C3F"/>
+            <SolidColorBrush x:Key="ActionBlueHoverBrush" Color="#00462E"/>
+            <SolidColorBrush x:Key="SurfaceBrush" Color="#EFF1EA"/>
+            <SolidColorBrush x:Key="PosSurfaceBrush" Color="#EFF1EA"/>
             <SolidColorBrush x:Key="CardBackgroundBrush" Color="#FFFFFF"/>
-            <SolidColorBrush x:Key="CardBorderBrush" Color="#E2E8F0"/>
-            <SolidColorBrush x:Key="DividerBrush" Color="#E2E8F0"/>
-            <SolidColorBrush x:Key="GraphiteBrush" Color="#1A1F26"/>
-            <SolidColorBrush x:Key="GraphiteBorderBrush" Color="#2C343E"/>
-            <SolidColorBrush x:Key="GraphiteButtonBrush" Color="#232931"/>
+            <SolidColorBrush x:Key="CardBorderBrush" Color="#DDE4DB"/>
+            <SolidColorBrush x:Key="DividerBrush" Color="#DDE4DB"/>
+            <SolidColorBrush x:Key="GraphiteBrush" Color="#00462E"/>
+            <SolidColorBrush x:Key="GraphiteBorderBrush" Color="#1C6348"/>
+            <SolidColorBrush x:Key="GraphiteButtonBrush" Color="#0B5C3F"/>
             <SolidColorBrush x:Key="CartBackgroundBrush" Color="#FFFFFF"/>
             <SolidColorBrush x:Key="CartHeaderBrush" Color="#FFFFFF"/>
-            <SolidColorBrush x:Key="CartTabBarBrush" Color="#F0F3EF"/>
+            <SolidColorBrush x:Key="CartTabBarBrush" Color="#F1F4EE"/>
             <SolidColorBrush x:Key="CartItemCardBrush" Color="#FFFFFF"/>
-            <SolidColorBrush x:Key="CartItemBorderBrush" Color="#E5EAE4"/>
-            <SolidColorBrush x:Key="CartFooterBrush" Color="#F9FAF7"/>
-            <SolidColorBrush x:Key="SuccessTextBrush" Color="#047857"/>
-            <SolidColorBrush x:Key="WarningTextBrush" Color="#92400E"/>
-            <SolidColorBrush x:Key="SuccessBrush" Color="#059669"/>
-            <SolidColorBrush x:Key="SuccessHoverBrush" Color="#047857"/>
-            <SolidColorBrush x:Key="WarningBrush" Color="#D97706"/>
-            <SolidColorBrush x:Key="DangerBrush" Color="#DC2626"/>
-            <SolidColorBrush x:Key="DangerHoverBrush" Color="#B91C1C"/>
-            <SolidColorBrush x:Key="DangerBackgroundBrush" Color="#FEF2F2"/>
-            <SolidColorBrush x:Key="InstaPayBrush" Color="#7C3AED"/>
-            <SolidColorBrush x:Key="WalletBrush" Color="#C026D3"/>
-            <SolidColorBrush x:Key="MultiPayBrush" Color="#D97706"/>
-            <SolidColorBrush x:Key="TextPrimaryBrush" Color="#0F172A"/>
-            <SolidColorBrush x:Key="TextSecondaryBrush" Color="#475569"/>
-            <SolidColorBrush x:Key="TextMutedBrush" Color="#5B6576"/>
+            <SolidColorBrush x:Key="CartItemBorderBrush" Color="#DDE4DB"/>
+            <SolidColorBrush x:Key="CartFooterBrush" Color="#00462E"/>
+            <SolidColorBrush x:Key="SuccessTextBrush" Color="#067A45"/>
+            <SolidColorBrush x:Key="WarningTextBrush" Color="#8A4500"/>
+            <SolidColorBrush x:Key="SuccessBrush" Color="#0F7F55"/>
+            <SolidColorBrush x:Key="SuccessHoverBrush" Color="#067A45"/>
+            <SolidColorBrush x:Key="WarningBrush" Color="#C77700"/>
+            <SolidColorBrush x:Key="DangerBrush" Color="#C60000"/>
+            <SolidColorBrush x:Key="DangerHoverBrush" Color="#A00000"/>
+            <SolidColorBrush x:Key="DangerBackgroundBrush" Color="#FDECEA"/>
+            <SolidColorBrush x:Key="InstaPayBrush" Color="#6B2C91"/>
+            <SolidColorBrush x:Key="WalletBrush" Color="#A8327A"/>
+            <SolidColorBrush x:Key="MultiPayBrush" Color="#C77700"/>
+            <SolidColorBrush x:Key="TextPrimaryBrush" Color="#10271C"/>
+            <SolidColorBrush x:Key="TextSecondaryBrush" Color="#3C5446"/>
+            <SolidColorBrush x:Key="TextMutedBrush" Color="#55695E"/>
             <SolidColorBrush x:Key="TextOnDarkBrush" Color="#FFFFFF"/>
-            <SolidColorBrush x:Key="TextOnDarkMutedBrush" Color="#94A3B8"/>
-            <SolidColorBrush x:Key="DisabledBackgroundBrush" Color="#F1F5F9"/>
-            <SolidColorBrush x:Key="DisabledTextBrush" Color="#94A3B8"/>
-            <SolidColorBrush x:Key="OverlayBrush" Color="#66000000"/>
-            <SolidColorBrush x:Key="FocusRingBrush" Color="#3D0F52BA"/>
+            <SolidColorBrush x:Key="TextOnDarkMutedBrush" Color="#CFE0D5"/>
+            <SolidColorBrush x:Key="DisabledBackgroundBrush" Color="#E8ECE5"/>
+            <SolidColorBrush x:Key="DisabledTextBrush" Color="#8A9A90"/>
+            <SolidColorBrush x:Key="OverlayBrush" Color="#990A1F15"/>
+            <SolidColorBrush x:Key="FocusRingBrush" Color="#6600462E"/>
 
-            <!-- Management-shell palette. The nav rail is deliberately dark in BOTH themes (a
-                 calmer, always-dark rail versus a light content area, the same relationship the
-                 POS graphite header has to its own surface) - only the selected-state accent and
-                 the content-area tokens below it change between Light and Dark. #0F52BA here is
-                 not a guess: it is AppShell.tsx's own literal active-nav class,
-                 `bg-[#0F52BA] text-white shadow-md`. -->
-            <Color x:Key="ShellBackgroundColor">#F7F8FA</Color>
-            <Color x:Key="ShellNavColor">#171B21</Color>
-            <Color x:Key="ShellNavHoverColor">#232931</Color>
-            <Color x:Key="ShellNavSelectedColor">#0F52BA</Color>
-            <Color x:Key="ShellDividerColor">#E5E9EF</Color>
-            <Color x:Key="TableHeaderColor">#EEF1F5</Color>
-            <Color x:Key="TableRowAltColor">#FAFBFC</Color>
-            <Color x:Key="InfoColor">#2563EB</Color>
-            <Color x:Key="InfoBackgroundColor">#EFF6FF</Color>
-            <Color x:Key="SuccessBackgroundColor">#ECFDF5</Color>
-            <Color x:Key="WarningBackgroundColor">#FFFBEB</Color>
-            <Color x:Key="NeutralBackgroundColor">#F1F5F9</Color>
-            <Color x:Key="NeutralTextColor">#475569</Color>
+            <Color x:Key="ShellBackgroundColor">#EFF1EA</Color>
+            <Color x:Key="ShellNavColor">#00462E</Color>
+            <Color x:Key="ShellNavHoverColor">#0B5C3F</Color>
+            <Color x:Key="ShellNavSelectedColor">#0B5C3F</Color>
+            <Color x:Key="ShellDividerColor">#DDE4DB</Color>
+            <Color x:Key="TableHeaderColor">#E3EFE6</Color>
+            <Color x:Key="TableRowAltColor">#F7F9F5</Color>
+            <Color x:Key="InfoColor">#0B5C3F</Color>
+            <Color x:Key="InfoBackgroundColor">#E3EFE6</Color>
+            <Color x:Key="SuccessBackgroundColor">#D8F2E2</Color>
+            <Color x:Key="WarningBackgroundColor">#FFEFC7</Color>
+            <Color x:Key="NeutralBackgroundColor">#F1F4EE</Color>
+            <Color x:Key="NeutralTextColor">#3C5446</Color>
 
-            <SolidColorBrush x:Key="ShellBackgroundBrush" Color="#F7F8FA"/>
-            <SolidColorBrush x:Key="ShellNavBrush" Color="#171B21"/>
-            <SolidColorBrush x:Key="ShellNavHoverBrush" Color="#232931"/>
-            <SolidColorBrush x:Key="ShellNavSelectedBrush" Color="#0F52BA"/>
-            <SolidColorBrush x:Key="ShellDividerBrush" Color="#E5E9EF"/>
-            <SolidColorBrush x:Key="TableHeaderBrush" Color="#EEF1F5"/>
-            <SolidColorBrush x:Key="TableRowAltBrush" Color="#FAFBFC"/>
-            <SolidColorBrush x:Key="InfoBrush" Color="#2563EB"/>
-            <SolidColorBrush x:Key="InfoBackgroundBrush" Color="#EFF6FF"/>
-            <SolidColorBrush x:Key="SuccessBackgroundBrush" Color="#ECFDF5"/>
-            <SolidColorBrush x:Key="WarningBackgroundBrush" Color="#FFFBEB"/>
-            <SolidColorBrush x:Key="NeutralBackgroundBrush" Color="#F1F5F9"/>
-            <SolidColorBrush x:Key="NeutralTextBrush" Color="#475569"/>
+            <SolidColorBrush x:Key="ShellBackgroundBrush" Color="#EFF1EA"/>
+            <SolidColorBrush x:Key="ShellNavBrush" Color="#00462E"/>
+            <SolidColorBrush x:Key="ShellNavHoverBrush" Color="#0B5C3F"/>
+            <SolidColorBrush x:Key="ShellNavSelectedBrush" Color="#0B5C3F"/>
+            <SolidColorBrush x:Key="ShellDividerBrush" Color="#DDE4DB"/>
+            <SolidColorBrush x:Key="TableHeaderBrush" Color="#E3EFE6"/>
+            <SolidColorBrush x:Key="TableRowAltBrush" Color="#F7F9F5"/>
+            <SolidColorBrush x:Key="InfoBrush" Color="#0B5C3F"/>
+            <SolidColorBrush x:Key="InfoBackgroundBrush" Color="#E3EFE6"/>
+            <SolidColorBrush x:Key="SuccessBackgroundBrush" Color="#D8F2E2"/>
+            <SolidColorBrush x:Key="WarningBackgroundBrush" Color="#FFEFC7"/>
+            <SolidColorBrush x:Key="NeutralBackgroundBrush" Color="#F1F4EE"/>
+            <!-- A plain button: seen on a card and on the page behind it. -->
+            <SolidColorBrush x:Key="QuietButtonBrush" Color="#E1E8DD"/>
+            <SolidColorBrush x:Key="NeutralTextBrush" Color="#3C5446"/>
 
-            <SolidColorBrush x:Key="SuccessPillBrush" Color="#059669"/>
-            <SolidColorBrush x:Key="DangerPillBrush" Color="#DC2626"/>
-            <SolidColorBrush x:Key="WarningPillBrush" Color="#D97706"/>
-            <SolidColorBrush x:Key="NeutralPillBrush" Color="#475569"/>
+            <SolidColorBrush x:Key="SuccessPillBrush" Color="#0F7F55"/>
+            <SolidColorBrush x:Key="DangerPillBrush" Color="#C60000"/>
+            <SolidColorBrush x:Key="WarningPillBrush" Color="#A65A00"/>
+            <SolidColorBrush x:Key="NeutralPillBrush" Color="#55695E"/>
 
-            <Color x:Key="CategoryBadgeColor">#EAF2EC</Color>
-            <SolidColorBrush x:Key="CategoryBadgeBrush" Color="#EAF2EC"/>
+            <!-- Redesign 2026-12-26: gold only for the last step of an order; layers' sky; a delivery on the road. -->
+            <SolidColorBrush x:Key="CommitBrush" Color="#FFB800"/>
+            <SolidColorBrush x:Key="CommitTextBrush" Color="#00331F"/>
+            <SolidColorBrush x:Key="BrandDeepBrush" Color="#00462E"/>
+            <SolidColorBrush x:Key="LayerSkyBrush" Color="#FBE3B4"/>
+            <SolidColorBrush x:Key="RoadBackgroundBrush" Color="#DDEBFF"/>
+            <SolidColorBrush x:Key="RoadTextBrush" Color="#0B3F86"/>
+            <SolidColorBrush x:Key="LiveBrush" Color="#15A862"/>
+            <SolidColorBrush x:Key="SignInSkyBrush" Color="#FDE7BC"/>
+
+            <Color x:Key="CategoryBadgeColor">#E3EFE6</Color>
+            <SolidColorBrush x:Key="CategoryBadgeBrush" Color="#E3EFE6"/>
 
         </ResourceDictionary>
 
-        <!-- ============================== DARK — C#-only extension =============================
-             No Next.js reference exists to extract this from (see the note at the top of this
-             file). Built from the same semantic keys and the same brand hue as Light, lightened
-             and desaturated the way a dark surface needs for contrast, not picked independently
-             per screen. Every key name below matches Light exactly. -->
         <ResourceDictionary x:Key="Dark">
-            <SolidColorBrush x:Key="AccentTextBrush" Color="#0F172A"/>
+            <SolidColorBrush x:Key="AccentTextBrush" Color="#06281B"/>
 
-            <Color x:Key="BrandPrimaryColor">#4A90E2</Color>
-            <Color x:Key="BrandPrimaryHoverColor">#69A6EA</Color>
-            <Color x:Key="BrandPrimaryPressedColor">#3576C4</Color>
-            <Color x:Key="ActionBlueColor">#5B9BF5</Color>
-            <Color x:Key="ActionBlueHoverColor">#7CADF7</Color>
+            <Color x:Key="BrandPrimaryColor">#5FD69B</Color>
+            <Color x:Key="BrandPrimaryHoverColor">#86E3B4</Color>
+            <Color x:Key="BrandPrimaryPressedColor">#35B07C</Color>
+            <Color x:Key="ActionBlueColor">#5FD69B</Color>
+            <Color x:Key="ActionBlueHoverColor">#86E3B4</Color>
 
-            <Color x:Key="SurfaceColor">#14171C</Color>
-            <Color x:Key="PosSurfaceColor">#14171C</Color>
-            <Color x:Key="CardBackgroundColor">#1E232B</Color>
-            <Color x:Key="CardBorderColor">#2C343E</Color>
-            <Color x:Key="DividerColor">#2C343E</Color>
+            <Color x:Key="SurfaceColor">#0D1914</Color>
+            <Color x:Key="PosSurfaceColor">#0D1914</Color>
+            <Color x:Key="CardBackgroundColor">#16261E</Color>
+            <Color x:Key="CardBorderColor">#2A4035</Color>
+            <Color x:Key="DividerColor">#2A4035</Color>
 
-            <!-- The dark POS header/body are already this colour family in Light too - Dark keeps
-                 the same graphite so the header reads as "the same bar" in both themes. -->
-            <Color x:Key="GraphiteColor">#1A1F26</Color>
-            <Color x:Key="GraphiteBorderColor">#323A46</Color>
-            <Color x:Key="GraphiteButtonColor">#2A313B</Color>
+            <Color x:Key="GraphiteColor">#00402B</Color>
+            <Color x:Key="GraphiteBorderColor">#1C6348</Color>
+            <Color x:Key="GraphiteButtonColor">#0B5C3F</Color>
 
-            <Color x:Key="CartBackgroundColor">#1E232B</Color>
-            <Color x:Key="CartHeaderColor">#1E232B</Color>
-            <Color x:Key="CartTabBarColor">#262C35</Color>
-            <Color x:Key="CartItemCardColor">#242A33</Color>
-            <Color x:Key="CartItemBorderColor">#323A46</Color>
-            <Color x:Key="CartFooterColor">#1A1F26</Color>
+            <Color x:Key="CartBackgroundColor">#16261E</Color>
+            <Color x:Key="CartHeaderColor">#16261E</Color>
+            <Color x:Key="CartTabBarColor">#20342A</Color>
+            <Color x:Key="CartItemCardColor">#16261E</Color>
+            <Color x:Key="CartItemBorderColor">#2A4035</Color>
+            <Color x:Key="CartFooterColor">#00593B</Color>
 
-            <!-- Semantic colours brightened one Tailwind step (600 → 400) for legibility on a
-                 dark surface - the same substitution most Tailwind-based dark themes make. -->
-            <Color x:Key="SuccessColor">#34D399</Color>
-            <Color x:Key="SuccessHoverColor">#5FE0B5</Color>
-            <Color x:Key="WarningColor">#FBBF24</Color>
-            <Color x:Key="DangerColor">#F87171</Color>
-            <Color x:Key="DangerHoverColor">#FB9C9C</Color>
-            <Color x:Key="DangerBackgroundColor">#3A1616</Color>
-            <Color x:Key="InstaPayColor">#A78BFA</Color>
-            <Color x:Key="WalletColor">#E879F9</Color>
-            <Color x:Key="MultiPayColor">#FBBF24</Color>
+            <Color x:Key="SuccessColor">#5FD69B</Color>
+            <Color x:Key="SuccessHoverColor">#86E3B4</Color>
+            <Color x:Key="WarningColor">#FFC163</Color>
+            <Color x:Key="DangerColor">#FF8A80</Color>
+            <Color x:Key="DangerHoverColor">#FFB0A8</Color>
+            <Color x:Key="DangerBackgroundColor">#421815</Color>
+            <Color x:Key="InstaPayColor">#C9A0E8</Color>
+            <Color x:Key="WalletColor">#EE9ACB</Color>
+            <Color x:Key="MultiPayColor">#FFC163</Color>
 
-            <Color x:Key="TextPrimaryColor">#E6E9EE</Color>
-            <Color x:Key="TextSecondaryColor">#AEB6C2</Color>
-            <Color x:Key="TextMutedColor">#8B93A1</Color>
+            <Color x:Key="TextPrimaryColor">#F1F6F2</Color>
+            <Color x:Key="TextSecondaryColor">#C9D8CF</Color>
+            <Color x:Key="TextMutedColor">#A5B9AE</Color>
             <Color x:Key="TextOnDarkColor">#FFFFFF</Color>
-            <Color x:Key="TextOnDarkMutedColor">#94A3B8</Color>
+            <Color x:Key="TextOnDarkMutedColor">#CFE0D5</Color>
 
-            <Color x:Key="DisabledBackgroundColor">#20262E</Color>
-            <Color x:Key="DisabledTextColor">#5B6472</Color>
-            <Color x:Key="OverlayColor">#99000000</Color>
+            <Color x:Key="DisabledBackgroundColor">#1B2C23</Color>
+            <Color x:Key="DisabledTextColor">#6F8579</Color>
+            <Color x:Key="OverlayColor">#B3050E0A</Color>
 
-            <Color x:Key="FocusRingColor">#664A90E2</Color>
+            <Color x:Key="FocusRingColor">#995FD69B</Color>
 
-            <SolidColorBrush x:Key="BrandPrimaryBrush" Color="#4A90E2"/>
-            <SolidColorBrush x:Key="BrandPrimaryHoverBrush" Color="#69A6EA"/>
-            <SolidColorBrush x:Key="BrandPrimaryPressedBrush" Color="#3576C4"/>
-            <SolidColorBrush x:Key="ActionBlueBrush" Color="#5B9BF5"/>
-            <SolidColorBrush x:Key="ActionBlueHoverBrush" Color="#7CADF7"/>
-            <SolidColorBrush x:Key="SurfaceBrush" Color="#14171C"/>
-            <SolidColorBrush x:Key="PosSurfaceBrush" Color="#14171C"/>
-            <SolidColorBrush x:Key="CardBackgroundBrush" Color="#1E232B"/>
-            <SolidColorBrush x:Key="CardBorderBrush" Color="#2C343E"/>
-            <SolidColorBrush x:Key="DividerBrush" Color="#2C343E"/>
-            <SolidColorBrush x:Key="GraphiteBrush" Color="#1A1F26"/>
-            <SolidColorBrush x:Key="GraphiteBorderBrush" Color="#323A46"/>
-            <SolidColorBrush x:Key="GraphiteButtonBrush" Color="#2A313B"/>
-            <SolidColorBrush x:Key="CartBackgroundBrush" Color="#1E232B"/>
-            <SolidColorBrush x:Key="CartHeaderBrush" Color="#1E232B"/>
-            <SolidColorBrush x:Key="CartTabBarBrush" Color="#262C35"/>
-            <SolidColorBrush x:Key="CartItemCardBrush" Color="#242A33"/>
-            <SolidColorBrush x:Key="CartItemBorderBrush" Color="#323A46"/>
-            <SolidColorBrush x:Key="CartFooterBrush" Color="#1A1F26"/>
-            <SolidColorBrush x:Key="SuccessTextBrush" Color="#34D399"/>
-            <SolidColorBrush x:Key="WarningTextBrush" Color="#FBBF24"/>
-            <SolidColorBrush x:Key="SuccessBrush" Color="#34D399"/>
-            <SolidColorBrush x:Key="SuccessHoverBrush" Color="#5FE0B5"/>
-            <SolidColorBrush x:Key="WarningBrush" Color="#FBBF24"/>
-            <SolidColorBrush x:Key="DangerBrush" Color="#F87171"/>
-            <SolidColorBrush x:Key="DangerHoverBrush" Color="#FB9C9C"/>
-            <SolidColorBrush x:Key="DangerBackgroundBrush" Color="#3A1616"/>
-            <SolidColorBrush x:Key="InstaPayBrush" Color="#A78BFA"/>
-            <SolidColorBrush x:Key="WalletBrush" Color="#E879F9"/>
-            <SolidColorBrush x:Key="MultiPayBrush" Color="#FBBF24"/>
-            <SolidColorBrush x:Key="TextPrimaryBrush" Color="#E6E9EE"/>
-            <SolidColorBrush x:Key="TextSecondaryBrush" Color="#AEB6C2"/>
-            <SolidColorBrush x:Key="TextMutedBrush" Color="#8B93A1"/>
+            <SolidColorBrush x:Key="BrandPrimaryBrush" Color="#5FD69B"/>
+            <SolidColorBrush x:Key="BrandPrimaryHoverBrush" Color="#86E3B4"/>
+            <SolidColorBrush x:Key="BrandPrimaryPressedBrush" Color="#35B07C"/>
+            <SolidColorBrush x:Key="ActionBlueBrush" Color="#5FD69B"/>
+            <SolidColorBrush x:Key="ActionBlueHoverBrush" Color="#86E3B4"/>
+            <SolidColorBrush x:Key="SurfaceBrush" Color="#0D1914"/>
+            <SolidColorBrush x:Key="PosSurfaceBrush" Color="#0D1914"/>
+            <SolidColorBrush x:Key="CardBackgroundBrush" Color="#16261E"/>
+            <SolidColorBrush x:Key="CardBorderBrush" Color="#2A4035"/>
+            <SolidColorBrush x:Key="DividerBrush" Color="#2A4035"/>
+            <SolidColorBrush x:Key="GraphiteBrush" Color="#00402B"/>
+            <SolidColorBrush x:Key="GraphiteBorderBrush" Color="#1C6348"/>
+            <SolidColorBrush x:Key="GraphiteButtonBrush" Color="#0B5C3F"/>
+            <SolidColorBrush x:Key="CartBackgroundBrush" Color="#16261E"/>
+            <SolidColorBrush x:Key="CartHeaderBrush" Color="#16261E"/>
+            <SolidColorBrush x:Key="CartTabBarBrush" Color="#20342A"/>
+            <SolidColorBrush x:Key="CartItemCardBrush" Color="#16261E"/>
+            <SolidColorBrush x:Key="CartItemBorderBrush" Color="#2A4035"/>
+            <SolidColorBrush x:Key="CartFooterBrush" Color="#00593B"/>
+            <SolidColorBrush x:Key="SuccessTextBrush" Color="#5FD69B"/>
+            <SolidColorBrush x:Key="WarningTextBrush" Color="#FFC163"/>
+            <SolidColorBrush x:Key="SuccessBrush" Color="#5FD69B"/>
+            <SolidColorBrush x:Key="SuccessHoverBrush" Color="#86E3B4"/>
+            <SolidColorBrush x:Key="WarningBrush" Color="#FFC163"/>
+            <SolidColorBrush x:Key="DangerBrush" Color="#FF8A80"/>
+            <SolidColorBrush x:Key="DangerHoverBrush" Color="#FFB0A8"/>
+            <SolidColorBrush x:Key="DangerBackgroundBrush" Color="#421815"/>
+            <SolidColorBrush x:Key="InstaPayBrush" Color="#C9A0E8"/>
+            <SolidColorBrush x:Key="WalletBrush" Color="#EE9ACB"/>
+            <SolidColorBrush x:Key="MultiPayBrush" Color="#FFC163"/>
+            <SolidColorBrush x:Key="TextPrimaryBrush" Color="#F1F6F2"/>
+            <SolidColorBrush x:Key="TextSecondaryBrush" Color="#C9D8CF"/>
+            <SolidColorBrush x:Key="TextMutedBrush" Color="#A5B9AE"/>
             <SolidColorBrush x:Key="TextOnDarkBrush" Color="#FFFFFF"/>
-            <SolidColorBrush x:Key="TextOnDarkMutedBrush" Color="#94A3B8"/>
-            <SolidColorBrush x:Key="DisabledBackgroundBrush" Color="#20262E"/>
-            <SolidColorBrush x:Key="DisabledTextBrush" Color="#5B6472"/>
-            <SolidColorBrush x:Key="OverlayBrush" Color="#99000000"/>
-            <SolidColorBrush x:Key="FocusRingBrush" Color="#664A90E2"/>
+            <SolidColorBrush x:Key="TextOnDarkMutedBrush" Color="#CFE0D5"/>
+            <SolidColorBrush x:Key="DisabledBackgroundBrush" Color="#1B2C23"/>
+            <SolidColorBrush x:Key="DisabledTextBrush" Color="#6F8579"/>
+            <SolidColorBrush x:Key="OverlayBrush" Color="#B3050E0A"/>
+            <SolidColorBrush x:Key="FocusRingBrush" Color="#995FD69B"/>
 
-            <Color x:Key="ShellBackgroundColor">#14171C</Color>
-            <Color x:Key="ShellNavColor">#171B21</Color>
-            <Color x:Key="ShellNavHoverColor">#232931</Color>
-            <Color x:Key="ShellNavSelectedColor">#4A90E2</Color>
-            <Color x:Key="ShellDividerColor">#2C343E</Color>
-            <Color x:Key="TableHeaderColor">#1E232B</Color>
-            <Color x:Key="TableRowAltColor">#181D24</Color>
-            <Color x:Key="InfoColor">#60A5FA</Color>
-            <Color x:Key="InfoBackgroundColor">#152A47</Color>
-            <Color x:Key="SuccessBackgroundColor">#132E24</Color>
-            <Color x:Key="WarningBackgroundColor">#3A2A0E</Color>
-            <Color x:Key="NeutralBackgroundColor">#1E232B</Color>
-            <Color x:Key="NeutralTextColor">#AEB6C2</Color>
+            <Color x:Key="ShellBackgroundColor">#0D1914</Color>
+            <Color x:Key="ShellNavColor">#00402B</Color>
+            <Color x:Key="ShellNavHoverColor">#0B5C3F</Color>
+            <Color x:Key="ShellNavSelectedColor">#0B6C4A</Color>
+            <Color x:Key="ShellDividerColor">#2A4035</Color>
+            <Color x:Key="TableHeaderColor">#1D3B2D</Color>
+            <Color x:Key="TableRowAltColor">#13211A</Color>
+            <Color x:Key="InfoColor">#5FD69B</Color>
+            <Color x:Key="InfoBackgroundColor">#1D3B2D</Color>
+            <Color x:Key="SuccessBackgroundColor">#123A28</Color>
+            <Color x:Key="WarningBackgroundColor">#3D2C0C</Color>
+            <Color x:Key="NeutralBackgroundColor">#20342A</Color>
+            <Color x:Key="NeutralTextColor">#C9D8CF</Color>
 
-            <SolidColorBrush x:Key="ShellBackgroundBrush" Color="#14171C"/>
-            <SolidColorBrush x:Key="ShellNavBrush" Color="#171B21"/>
-            <SolidColorBrush x:Key="ShellNavHoverBrush" Color="#232931"/>
-            <SolidColorBrush x:Key="ShellNavSelectedBrush" Color="#4A90E2"/>
-            <SolidColorBrush x:Key="ShellDividerBrush" Color="#2C343E"/>
-            <SolidColorBrush x:Key="TableHeaderBrush" Color="#1E232B"/>
-            <SolidColorBrush x:Key="TableRowAltBrush" Color="#181D24"/>
-            <SolidColorBrush x:Key="InfoBrush" Color="#60A5FA"/>
-            <SolidColorBrush x:Key="InfoBackgroundBrush" Color="#152A47"/>
-            <SolidColorBrush x:Key="SuccessBackgroundBrush" Color="#132E24"/>
-            <SolidColorBrush x:Key="WarningBackgroundBrush" Color="#3A2A0E"/>
-            <SolidColorBrush x:Key="NeutralBackgroundBrush" Color="#1E232B"/>
-            <SolidColorBrush x:Key="NeutralTextBrush" Color="#AEB6C2"/>
+            <SolidColorBrush x:Key="ShellBackgroundBrush" Color="#0D1914"/>
+            <SolidColorBrush x:Key="ShellNavBrush" Color="#00402B"/>
+            <SolidColorBrush x:Key="ShellNavHoverBrush" Color="#0B5C3F"/>
+            <SolidColorBrush x:Key="ShellNavSelectedBrush" Color="#0B6C4A"/>
+            <SolidColorBrush x:Key="ShellDividerBrush" Color="#2A4035"/>
+            <SolidColorBrush x:Key="TableHeaderBrush" Color="#1D3B2D"/>
+            <SolidColorBrush x:Key="TableRowAltBrush" Color="#13211A"/>
+            <SolidColorBrush x:Key="InfoBrush" Color="#5FD69B"/>
+            <SolidColorBrush x:Key="InfoBackgroundBrush" Color="#1D3B2D"/>
+            <SolidColorBrush x:Key="SuccessBackgroundBrush" Color="#123A28"/>
+            <SolidColorBrush x:Key="WarningBackgroundBrush" Color="#3D2C0C"/>
+            <SolidColorBrush x:Key="NeutralBackgroundBrush" Color="#20342A"/>
+            <!-- A plain button: seen on a card and on the page behind it. -->
+            <SolidColorBrush x:Key="QuietButtonBrush" Color="#24392F"/>
+            <SolidColorBrush x:Key="NeutralTextBrush" Color="#C9D8CF"/>
 
-            <SolidColorBrush x:Key="SuccessPillBrush" Color="#34D399"/>
-            <SolidColorBrush x:Key="DangerPillBrush" Color="#F87171"/>
-            <SolidColorBrush x:Key="WarningPillBrush" Color="#FBBF24"/>
-            <SolidColorBrush x:Key="NeutralPillBrush" Color="#AEB6C2"/>
+            <SolidColorBrush x:Key="SuccessPillBrush" Color="#1B8A5E"/>
+            <SolidColorBrush x:Key="DangerPillBrush" Color="#C62F26"/>
+            <SolidColorBrush x:Key="WarningPillBrush" Color="#A65A00"/>
+            <SolidColorBrush x:Key="NeutralPillBrush" Color="#4A6456"/>
 
-            <Color x:Key="CategoryBadgeColor">#22303B</Color>
-            <SolidColorBrush x:Key="CategoryBadgeBrush" Color="#22303B"/>
+            <!-- Redesign 2026-12-26: gold only for the last step of an order; layers' sky; a delivery on the road. -->
+            <SolidColorBrush x:Key="CommitBrush" Color="#FFB800"/>
+            <SolidColorBrush x:Key="CommitTextBrush" Color="#00331F"/>
+            <SolidColorBrush x:Key="BrandDeepBrush" Color="#00593B"/>
+            <SolidColorBrush x:Key="LayerSkyBrush" Color="#3A2A14"/>
+            <SolidColorBrush x:Key="RoadBackgroundBrush" Color="#16305A"/>
+            <SolidColorBrush x:Key="RoadTextBrush" Color="#BBD5FF"/>
+            <SolidColorBrush x:Key="LiveBrush" Color="#35C983"/>
+            <SolidColorBrush x:Key="SignInSkyBrush" Color="#2A2012"/>
+
+            <Color x:Key="CategoryBadgeColor">#1D3B2D</Color>
+            <SolidColorBrush x:Key="CategoryBadgeBrush" Color="#1D3B2D"/>
 
         </ResourceDictionary>
 
     </ResourceDictionary.ThemeDictionaries>
+
+    <!-- What WinUI itself colours (the line under a focused box, check marks, the chosen day): the house green, not
+         whatever accent this Windows happens to have. -->
+    <Color x:Key="SystemAccentColor">#00603F</Color>
+    <Color x:Key="SystemAccentColorLight1">#2F8A64</Color>
+    <Color x:Key="SystemAccentColorLight2">#5FD69B</Color>
+    <Color x:Key="SystemAccentColorLight3">#9BE8C2</Color>
+    <Color x:Key="SystemAccentColorDark1">#00462E</Color>
+    <Color x:Key="SystemAccentColorDark2">#003A26</Color>
+    <Color x:Key="SystemAccentColorDark3">#002A1B</Color>
 
     <!-- ===================== Flat, non-themed utility resources ===================== -->
 
@@ -340,26 +306,5 @@
          would silently misrepresent what they render. -->
     <SolidColorBrush x:Key="TransparentBrush" Color="Transparent"/>
     <SolidColorBrush x:Key="WhiteBrush" Color="White"/>
-
-    <!--
-        Product-card "image band" gradients - added for the commercial-POS visual pass. There is no
-        real product photography in this system (no asset pipeline exists, and inventing fake photos
-        would violate "real data only"), so instead of a photo, every product card gets an honest,
-        deliberately-designed abstract gradient band carrying a large glyph - a genuine visual
-        treatment, not a placeholder pretending to be something it isn't. Grill items (SendToGrill)
-        get the warm charcoal gradient; everything else gets the cool slate one, so the grid still
-        reads with real variety instead of one flat color repeated 40 times. Kept flat (not themed):
-        a decorative image-band behind a glyph, not a text-bearing surface, so it does not need to
-        invert with the shell - a lower-priority (P8) item revisited only if it ever looks wrong
-        against a dark card in practice.
-    -->
-    <LinearGradientBrush x:Key="ProductImageGrillGradientBrush" StartPoint="0,0" EndPoint="1,1">
-        <GradientStop Color="#F59E0B" Offset="0"/>
-        <GradientStop Color="#DC2626" Offset="1"/>
-    </LinearGradientBrush>
-    <LinearGradientBrush x:Key="ProductImageDefaultGradientBrush" StartPoint="0,0" EndPoint="1,1">
-        <GradientStop Color="#1E3A5F" Offset="0"/>
-        <GradientStop Color="#0F52BA" Offset="1"/>
-    </LinearGradientBrush>
 
 </ResourceDictionary>

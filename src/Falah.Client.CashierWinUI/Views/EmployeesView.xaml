@@ -141,7 +141,7 @@
         </Border>
 
         <Border Grid.Row="1" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,40"
-                Background="{ThemeResource TextPrimaryBrush}" CornerRadius="12" Padding="18,12"
+                Background="{ThemeResource TextPrimaryBrush}" CornerRadius="16" Padding="18,12"
                 Visibility="{Binding ActionNote, Converter={StaticResource NullToCollapsedConverter}}">
             <TextBlock Text="{Binding ActionNote}" Foreground="{ThemeResource CardBackgroundBrush}" FontWeight="SemiBold" TextWrapping="Wrap" MaxWidth="440"/>
         </Border>
@@ -149,8 +149,8 @@
         <!-- ================= LEDGER ================= -->
         <Grid Grid.Row="0" Grid.RowSpan="2" Background="{ThemeResource OverlayBrush}"
               Visibility="{Binding IsLedgerOpen, Converter={StaticResource BoolToVisibleConverter}}">
-            <Border Background="{ThemeResource CardBackgroundBrush}" CornerRadius="20" Padding="24" Width="720" MaxHeight="700"
-                    HorizontalAlignment="Center" VerticalAlignment="Stretch" Margin="24">
+            <Border Background="{ThemeResource CardBackgroundBrush}" CornerRadius="26" Padding="24" Width="720" MaxHeight="700"
+                    HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
@@ -212,7 +212,7 @@
             <!-- Centred, not stretched: these dialogs size to their content, and a short one (the
                  pay dialog when nothing is due) stretched to the full window left most of the card
                  empty. MaxHeight + the ScrollViewer still cap a long one. -->
-            <Border Background="{ThemeResource CardBackgroundBrush}" CornerRadius="20" Padding="24" Width="440" MaxHeight="640"
+            <Border Background="{ThemeResource CardBackgroundBrush}" CornerRadius="26" Padding="24" Width="440" MaxHeight="640"
                     HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Spacing="14">
@@ -290,7 +290,7 @@
         <!-- ================= EMPLOYEE FINANCIAL REPORT ================= -->
         <Grid Grid.Row="0" Grid.RowSpan="2" Background="{ThemeResource OverlayBrush}"
               Visibility="{Binding IsReportOpen, Converter={StaticResource BoolToVisibleConverter}}">
-            <Border Background="{ThemeResource CardBackgroundBrush}" CornerRadius="20" Padding="24" Width="1000" MaxHeight="720"
+            <Border Background="{ThemeResource CardBackgroundBrush}" CornerRadius="26" Padding="24" Width="1000" MaxHeight="720"
                     HorizontalAlignment="Center" VerticalAlignment="Stretch" Margin="24">
                 <Grid>
                     <Grid.RowDefinitions>
@@ -381,7 +381,7 @@
             <!-- Centred, not stretched: these dialogs size to their content, and a short one (the
                  pay dialog when nothing is due) stretched to the full window left most of the card
                  empty. MaxHeight + the ScrollViewer still cap a long one. -->
-            <Border Background="{ThemeResource CardBackgroundBrush}" CornerRadius="20" Padding="24" Width="440" MaxHeight="640"
+            <Border Background="{ThemeResource CardBackgroundBrush}" CornerRadius="26" Padding="24" Width="440" MaxHeight="640"
                     HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Spacing="14">
@@ -397,7 +397,7 @@
                         <!-- Nothing payable: the server rejects any amount against a balance of zero
                              or less, so say it here rather than let the operator type a number that
                              can only fail. -->
-                        <Border Background="{ThemeResource WarningBackgroundBrush}" CornerRadius="12" Padding="14"
+                        <Border Background="{ThemeResource WarningBackgroundBrush}" CornerRadius="16" Padding="14"
                                 Visibility="{Binding PayHasNothingDue, Converter={StaticResource BoolToVisibleConverter}}">
                             <TextBlock Text="لا توجد مستحقات للدفع حاليًا - الموظف استلم بالفعل كل ما استحقه. ستظهر مستحقات جديدة مع تسجيل الأجور القادمة."
                                        Style="{StaticResource CaptionText}" TextWrapping="Wrap"/>

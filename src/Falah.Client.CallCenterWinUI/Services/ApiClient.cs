@@ -111,6 +111,12 @@ public sealed partial class ApiClient
         SendAsync<Falah.Application.Settings.SettingsDto>(() => _http.GetAsync("/api/settings", ct), ct);
     public Task<ApiResult<Falah.Application.Customers.CustomerDto>> LookupCustomerAsync(string phone, CancellationToken ct = default) =>
         SendAsync<Falah.Application.Customers.CustomerDto>(() => _http.GetAsync($"/api/customers/lookup?phone={Uri.EscapeDataString(phone)}", ct), ct);
+    /// <summary>Owner, 2026-12-25 (the customer bar): phone digits, a name or a street; one row per saved address.</summary>
+    public Task<ApiResult<IReadOnlyList<Falah.Application.Customers.CustomerSearchRowDto>>> SearchCustomersAsync(string q, CancellationToken ct = default) =>
+        SendAsync<IReadOnlyList<Falah.Application.Customers.CustomerSearchRowDto>>(() => _http.GetAsync($"/api/customers/search?q={Uri.EscapeDataString(q)}", ct), ct);
+    /// <summary>Owner, 2026-12-25: any order taker merges a customer's look-alike addresses into the one kept (audited).</summary>
+    public Task<ApiResult<Falah.Application.Customers.CustomerDto>> MergeCustomerAddressesAsync(string customerId, Falah.Application.Customers.MergeCustomerAddressesRequest request, CancellationToken ct = default) =>
+        SendAsync<Falah.Application.Customers.CustomerDto>(() => _http.PostAsJsonAsync($"/api/customers/{Uri.EscapeDataString(customerId)}/addresses/merge", request, ct), ct);
     public Task<ApiResult<Falah.Application.Customers.CustomerDto>> SaveCustomerAsync(Falah.Application.Customers.UpsertCustomerRequest request, CancellationToken ct = default) =>
         SendAsync<Falah.Application.Customers.CustomerDto>(() => _http.PostAsJsonAsync("/api/customers/upsert", request, ct), ct);
     /// <summary>Owner, 2026-12-21: correct or remove one saved address. Both are safe to repeat after a lost answer.</summary>

@@ -99,15 +99,15 @@
                                         <!-- The kitchen status alone said "مكتمل" for an order whose transfer nobody had confirmed,
                                              and nothing marked a partly refunded order (native review 2026-11-07). -->
                                         <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" HorizontalAlignment="Right">
-                                            <Border CornerRadius="8" Padding="8,3"
+                                            <Border CornerRadius="10" Padding="8,3"
                                                     Background="{Binding Status, Converter={StaticResource StatusToPillBrushConverter}}">
                                                 <TextBlock Text="{Binding Status, Converter={StaticResource OrderStatusLabelConverter}}" Style="{StaticResource StatusPillText}"/>
                                             </Border>
-                                            <Border CornerRadius="8" Padding="8,3" Background="{ThemeResource WarningPillBrush}"
+                                            <Border CornerRadius="10" Padding="8,3" Background="{ThemeResource WarningPillBrush}"
                                                     Visibility="{Binding ElectronicPaymentStatus, Converter={StaticResource StringEqualsToVisibleConverter}, ConverterParameter=pending}">
                                                 <TextBlock Text="تحويل لم يُؤكَّد" Style="{StaticResource StatusPillText}"/>
                                             </Border>
-                                            <Border CornerRadius="8" Padding="8,3" Background="{ThemeResource NeutralPillBrush}"
+                                            <Border CornerRadius="10" Padding="8,3" Background="{ThemeResource NeutralPillBrush}"
                                                     Visibility="{Binding RefundAmountPiastres, Converter={StaticResource PositiveAmountToVisibleConverter}}">
                                                 <TextBlock Text="به استرجاع" Style="{StaticResource StatusPillText}"/>
                                             </Border>
@@ -145,8 +145,8 @@
         <!-- ================= ORDER DETAIL ================= -->
         <Grid Grid.Row="0" Grid.RowSpan="3" Background="{ThemeResource OverlayBrush}"
               Visibility="{Binding IsDetailOpen, Converter={StaticResource BoolToVisibleConverter}}">
-            <Border Background="{ThemeResource CardBackgroundBrush}" CornerRadius="20" Padding="24" Width="620" MaxHeight="700"
-                    HorizontalAlignment="Center" VerticalAlignment="Stretch" Margin="24">
+            <Border Background="{ThemeResource CardBackgroundBrush}" CornerRadius="26" Padding="24" Width="620" MaxHeight="700"
+                    HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
@@ -195,9 +195,20 @@
                         </ItemsControl>
                     </ScrollViewer>
 
-                    <Border Grid.Row="2" Background="{ThemeResource CartFooterBrush}" BorderBrush="{ThemeResource CardBorderBrush}"
+                    <Border Grid.Row="2" Background="{ThemeResource TableHeaderBrush}" BorderBrush="{ThemeResource CardBorderBrush}"
                             BorderThickness="0,1,0,0" Padding="16,12" CornerRadius="0,0,12,12">
                         <StackPanel Spacing="6">
+                            <!-- The items add up to less than the total on a delivery: its fee (and any discount) is shown above it. -->
+                            <Grid ColumnSpacing="8" Visibility="{Binding SelectedOrder.DeliveryFeePiastres, Converter={StaticResource PositiveAmountToVisibleConverter}}">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <TextBlock Text="التوصيل" Style="{StaticResource CaptionText}"/>
+                                <TextBlock Grid.Column="1" Style="{StaticResource CaptionText}" Text="{Binding SelectedOrder.DeliveryFeePiastres, Converter={StaticResource PiastresToDisplayConverter}}"/>
+                            </Grid>
+                            <Grid ColumnSpacing="8" Visibility="{Binding SelectedOrder.DiscountPiastres, Converter={StaticResource PositiveAmountToVisibleConverter}}">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <TextBlock Text="الخصم" Style="{StaticResource CaptionText}"/>
+                                <TextBlock Grid.Column="1" Style="{StaticResource CaptionText}" Text="{Binding SelectedOrder.DiscountPiastres, Converter={StaticResource PiastresToDisplayConverter}}"/>
+                            </Grid>
                             <Grid ColumnSpacing="8">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                 <TextBlock Text="الإجمالي" FontWeight="Bold"/>

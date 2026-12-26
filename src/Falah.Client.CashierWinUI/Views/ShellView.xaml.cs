@@ -16,13 +16,20 @@ public sealed partial class ShellView : UserControl
     private ShellViewModel? _viewModel;
     private readonly List<(string GroupKey, Button Button, IReadOnlyList<string> Screens)> _navButtons = new();
     private Border? _queueBadge;
+    private Border? _stockBadge;
+    private int _ticks;
     private readonly DispatcherTimer _queueRefreshTimer = new() { Interval = TimeSpan.FromSeconds(30) };
 
     public ShellView()
     {
         InitializeComponent();
         DataContextChanged += (_, _) => AttachViewModel();
-        _queueRefreshTimer.Tick += async (_, _) => { if (_viewModel is { } vm) await vm.RefreshQueueBadgeAsync(); };
+        _queueRefreshTimer.Tick += async (_, _) =>
+        {
+            if (_viewModel is not { } vm) return;
+            await vm.RefreshQueueBadgeAsync();
+            if (++_ticks % 10 == 0) await vm.RefreshStockBadgeAsync();   // the storeroom moves slower than the queue
+        };
         Loaded += async (_, _) => { _queueRefreshTimer.Start(); if (_viewModel is { } vm) await vm.RefreshQueueBadgeAsync(); };
         Unloaded += (_, _) => _queueRefreshTimer.Stop();
     }
@@ -40,6 +47,7 @@ public sealed partial class ShellView : UserControl
         ApplyCurrentPage();
         ApplySelectedItem();
         _ = _viewModel.RefreshQueueBadgeAsync();
+        _ = _viewModel.RefreshStockBadgeAsync();
     }
 
     /// <summary>Builds the bar directly in C#, one button per permitted group. Permissions are fixed
@@ -71,14 +79,15 @@ public sealed partial class ShellView : UserControl
         content.Children.Add(new TextBlock { Text = group.Label, FontSize = 13, VerticalAlignment = VerticalAlignment.Center });
         if (group.Items.Any(i => i.Key == "delivery"))
         {
-            _queueBadge = new Border
-            {
-                Background = (Brush)global::Microsoft.UI.Xaml.Application.Current.Resources["BrandPrimaryBrush"],
-                CornerRadius = new CornerRadius(9), Padding = new Thickness(6, 1, 6, 1),
-                VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Collapsed,
-                Child = new TextBlock { FontSize = 11, FontWeight = Microsoft.UI.Text.FontWeights.Bold },
-            };
+            _queueBadge = CreateBadge();
             content.Children.Add(_queueBadge);
+        }
+        if (group.Items.Any(i => i.Key == "inventory"))
+        {
+            _stockBadge = CreateBadge();
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetAutomationId(_stockBadge.Child, "StockBadge");
+            content.Children.Add(_stockBadge);
+            ApplyStockBadge();
         }
 
         // A group holding several screens opens a menu; one holding a single screen goes straight
@@ -122,11 +131,31 @@ public sealed partial class ShellView : UserControl
             case nameof(ShellViewModel.SelectedItem):
                 ApplySelectedItem();
                 break;
+            case nameof(ShellViewModel.StockBadgeText):
+                ApplyStockBadge();
+                break;
             case nameof(ShellViewModel.QueueBadgeText):
             case nameof(ShellViewModel.QueueHasOverdue):
                 ApplyQueueBadge();
                 break;
         }
+    }
+
+    private static Border CreateBadge() => new()
+    {
+        Background = (Brush)global::Microsoft.UI.Xaml.Application.Current.Resources["CommitBrush"],
+        CornerRadius = new CornerRadius(9), Padding = new Thickness(6, 1, 6, 1),
+        VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Collapsed,
+        Child = new TextBlock { FontSize = 11, FontWeight = Microsoft.UI.Text.FontWeights.Bold, Foreground = (Brush)global::Microsoft.UI.Xaml.Application.Current.Resources["CommitTextBrush"] },
+    };
+
+    private void ApplyStockBadge()
+    {
+        if (_stockBadge?.Child is not TextBlock text || _viewModel is null) return;
+        text.Text = _viewModel.StockBadgeText;
+        _stockBadge.Visibility = text.Text == "" ? Visibility.Collapsed : Visibility.Visible;
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(text, $"{text.Text} صنف تحت الحد الأدنى");
+        ToolTipService.SetToolTip(_stockBadge, $"{text.Text} صنف تحت الحد الأدنى في المخزون");
     }
 
     private void ApplyQueueBadge()
@@ -135,7 +164,9 @@ public sealed partial class ShellView : UserControl
         text.Text = _viewModel.QueueBadgeText;
         _queueBadge.Visibility = string.IsNullOrEmpty(text.Text) ? Visibility.Collapsed : Visibility.Visible;
         _queueBadge.Background = (Brush)global::Microsoft.UI.Xaml.Application.Current.Resources[
-            _viewModel.QueueHasOverdue ? "DangerBrush" : "BrandPrimaryBrush"];
+            _viewModel.QueueHasOverdue ? "DangerPillBrush" : "CommitBrush"];
+        text.Foreground = (Brush)global::Microsoft.UI.Xaml.Application.Current.Resources[
+            _viewModel.QueueHasOverdue ? "TextOnDarkBrush" : "CommitTextBrush"];
     }
 
     /// <summary>Same manual content-swap pattern as MainWindow.xaml.cs's ApplyCurrentView - WinUI's
@@ -182,9 +213,12 @@ public sealed partial class ShellView : UserControl
         foreach (var (_, button, screens) in _navButtons)
         {
             var isCurrent = key is not null && screens.Contains(key);
-            button.Background = isCurrent
-                ? (Brush)global::Microsoft.UI.Xaml.Application.Current.Resources["BrandPrimaryBrush"]
+            // The open screen stands on a gold line, as in the approved drawing.
+            button.BorderThickness = new Thickness(0, 0, 0, 4);
+            button.BorderBrush = isCurrent
+                ? (Brush)global::Microsoft.UI.Xaml.Application.Current.Resources["CommitBrush"]
                 : new SolidColorBrush(Colors.Transparent);
+            button.FontWeight = isCurrent ? Microsoft.UI.Text.FontWeights.Bold : Microsoft.UI.Text.FontWeights.Medium;
             button.Foreground = isCurrent
                 ? (Brush)global::Microsoft.UI.Xaml.Application.Current.Resources["TextOnDarkBrush"]
                 : (Brush)global::Microsoft.UI.Xaml.Application.Current.Resources["TextOnDarkMutedBrush"];

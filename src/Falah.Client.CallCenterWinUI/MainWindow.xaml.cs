@@ -40,6 +40,8 @@ public partial class MainWindow : Window
         var fullScreen = new KeyboardAccelerator { Key = Windows.System.VirtualKey.F11 };
         fullScreen.Invoked += (_, args) => { args.Handled = true; StationWindow.ToggleFullScreen(AppWindow); };
         RootGrid.KeyboardAccelerators.Add(fullScreen);
+        // No «F11» key tip floating over the screen: the whole window owns this shortcut.
+        RootGrid.KeyboardAcceleratorPlacementMode = KeyboardAcceleratorPlacementMode.Hidden;
 
         ApplyIsLoggedIn();
         ApplyIsOnline();
@@ -119,9 +121,10 @@ public partial class MainWindow : Window
         DeliverySection.Text = string.IsNullOrEmpty(_viewModel.QueueBadgeText)
             ? "قائمة الانتظار"
             : $"قائمة الانتظار {_viewModel.QueueBadgeText}";
-        var key = _viewModel.QueueHasOverdue ? "DangerBrush" : "TextPrimaryBrush";
-        if (Microsoft.UI.Xaml.Application.Current.Resources.TryGetValue(key, out var brush) && brush is Brush found)
-            DeliverySection.Foreground = found;
+        // Gold on the green bar when an order is late (red would not read there); otherwise the bar's own colours.
+        if (_viewModel.QueueHasOverdue && Microsoft.UI.Xaml.Application.Current.Resources.TryGetValue("CommitBrush", out var brush) && brush is Brush late)
+            DeliverySection.Foreground = late;
+        else DeliverySection.ClearValue(Microsoft.UI.Xaml.Controls.Control.ForegroundProperty);
     }
 
     /// <summary>The bar follows the view model (a lock returns to the order desk); a click on the bar asks the

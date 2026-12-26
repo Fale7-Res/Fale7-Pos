@@ -125,7 +125,9 @@ public partial class CashierViewModel
         DeliveryNotes = held.DeliveryNotes; SelectedDeliveryService = held.DeliveryService;
         PickupDate = held.PickupDate; PickupTime = held.PickupTime;
         // Changing the type opens its details editor; a restored basket already has its details.
-        IsDeliveryEditorOpen = false; IsPickupEditorOpen = false;
+        IsPickupEditorOpen = false; IsCustomerWindowOpen = false;
+        // Owner, 2026-12-25: the customer bar shows a put-back delivery's customer with its saved addresses again.
+        if (IsDelivery) PrepareDeliveryBar();
         foreach (var line in held.Lines) Cart.Add(line);
         RecomputeCartTotals();
         OnPropertyChanged(nameof(DeliverySummary));
@@ -147,7 +149,7 @@ public partial class CashierViewModel
         IsDiscountEnabled = false; IsCompEnabled = false; IsSplitPaymentEnabled = false;
         OrderType = "takeaway";
         ResetDelivery();
-        IsDeliveryEditorOpen = false; IsPickupEditorOpen = false;
+        IsPickupEditorOpen = false;
         RecomputeCartTotals();
         CurrentCheckoutRequestId = null;
     }

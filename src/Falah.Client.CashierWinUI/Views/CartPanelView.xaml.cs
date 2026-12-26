@@ -41,7 +41,10 @@ public sealed partial class CartPanelView : UserControl
         foreach (var child in FooterGrid.Children.OfType<TextBlock>())
             if (Grid.GetRow(child) < 5) child.MinHeight = compact ? 20 : 22;
         FooterTotalLabel.MinHeight = FooterTotalAmount.MinHeight = compact ? 38 : 44;   // owner 2026-11-23: more room for items
-        FooterTotalAmount.FontSize = compact ? 22 : 24;
+        FooterTotalAmount.FontSize = compact ? 26 : 30;
+        // Two items' worth of room on a tall screen, less than one on a short till: the list comes first.
+        OrderStrata.Height = availableHeight < 800 ? 56 : compact ? 64 : 84;
+        OrderStrata.Thickness = availableHeight < 800 ? 8 : compact ? 8.5 : 11;
         FooterCheckoutButton.MinHeight = compact ? 46 : 52;
         FooterCheckoutButton.Content = compact ? "الدفع ←" : "متابعة إلى الدفع  ←";
         // The hold / cancel pair keeps its own row under checkout in both densities (owner 2026-11-17
@@ -74,6 +77,7 @@ public sealed partial class CartPanelView : UserControl
         var isEmpty = vm is null || vm.Cart.Count == 0;
         EmptyCartHint.Visibility = isEmpty ? Visibility.Visible : Visibility.Collapsed;
         CartScrollViewer.Visibility = isEmpty ? Visibility.Collapsed : Visibility.Visible;
+        OrderStrata.Visibility = CartScrollViewer.Visibility;
     }
 
     /// <summary>Quick modifier chips ("+ بدون بصل" etc.) - the button's DataContext is the CartLine

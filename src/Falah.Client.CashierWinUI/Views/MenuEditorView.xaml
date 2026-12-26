@@ -11,7 +11,7 @@
          values instead of the values that were actually submitted. -->
     <Grid Background="{ThemeResource OverlayBrush}"
           Visibility="{Binding IsOpen, Converter={StaticResource BoolToVisibleConverter}}">
-        <Border Background="{ThemeResource CardBackgroundBrush}" CornerRadius="20" Padding="24" MaxWidth="1220" MaxHeight="900"
+        <Border Background="{ThemeResource CardBackgroundBrush}" CornerRadius="26" Padding="24" MaxWidth="1220" MaxHeight="900"
                 HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Margin="24">
             <Grid RowSpacing="14">
                 <Grid.RowDefinitions>
@@ -32,20 +32,20 @@
                     </Grid.ColumnDefinitions>
                     <Button Grid.Column="0" Content="الأصناف والأحجام" Style="{StaticResource SegmentButtonStyle}"
                             HorizontalAlignment="Stretch" Command="{Binding SetKindCommand}" CommandParameter="products"
-                            Background="{Binding Kind, Converter={StaticResource StringEqualsToBrushConverter}, ConverterParameter=products|CardBackgroundBrush|NeutralBackgroundBrush}"
-                            Foreground="{Binding Kind, Converter={StaticResource StringEqualsToBrushConverter}, ConverterParameter=products|BrandPrimaryBrush|TextMutedBrush}"/>
+                            Background="{Binding Kind, Converter={StaticResource StringEqualsToBrushConverter}, ConverterParameter=products|BrandDeepBrush|QuietButtonBrush}"
+                            Foreground="{Binding Kind, Converter={StaticResource StringEqualsToBrushConverter}, ConverterParameter=products|TextOnDarkBrush|TextPrimaryBrush}"/>
                     <Button Grid.Column="1" Content="الأقسام" Style="{StaticResource SegmentButtonStyle}"
                             HorizontalAlignment="Stretch" Command="{Binding SetKindCommand}" CommandParameter="categories"
-                            Background="{Binding Kind, Converter={StaticResource StringEqualsToBrushConverter}, ConverterParameter=categories|CardBackgroundBrush|NeutralBackgroundBrush}"
-                            Foreground="{Binding Kind, Converter={StaticResource StringEqualsToBrushConverter}, ConverterParameter=categories|BrandPrimaryBrush|TextMutedBrush}"/>
+                            Background="{Binding Kind, Converter={StaticResource StringEqualsToBrushConverter}, ConverterParameter=categories|BrandDeepBrush|QuietButtonBrush}"
+                            Foreground="{Binding Kind, Converter={StaticResource StringEqualsToBrushConverter}, ConverterParameter=categories|TextOnDarkBrush|TextPrimaryBrush}"/>
                     <Button Grid.Column="2" Content="قواعد الضريبة" Style="{StaticResource SegmentButtonStyle}"
                             HorizontalAlignment="Stretch" Command="{Binding SetKindCommand}" CommandParameter="tax"
-                            Background="{Binding Kind, Converter={StaticResource StringEqualsToBrushConverter}, ConverterParameter=tax|CardBackgroundBrush|NeutralBackgroundBrush}"
-                            Foreground="{Binding Kind, Converter={StaticResource StringEqualsToBrushConverter}, ConverterParameter=tax|BrandPrimaryBrush|TextMutedBrush}"/>
+                            Background="{Binding Kind, Converter={StaticResource StringEqualsToBrushConverter}, ConverterParameter=tax|BrandDeepBrush|QuietButtonBrush}"
+                            Foreground="{Binding Kind, Converter={StaticResource StringEqualsToBrushConverter}, ConverterParameter=tax|TextOnDarkBrush|TextPrimaryBrush}"/>
                     <Button Grid.Column="3" Content="عروض الأسعار" Style="{StaticResource SegmentButtonStyle}"
                             HorizontalAlignment="Stretch" Command="{Binding SetKindCommand}" CommandParameter="prices"
-                            Background="{Binding Kind, Converter={StaticResource StringEqualsToBrushConverter}, ConverterParameter=prices|CardBackgroundBrush|NeutralBackgroundBrush}"
-                            Foreground="{Binding Kind, Converter={StaticResource StringEqualsToBrushConverter}, ConverterParameter=prices|BrandPrimaryBrush|TextMutedBrush}"/>
+                            Background="{Binding Kind, Converter={StaticResource StringEqualsToBrushConverter}, ConverterParameter=prices|BrandDeepBrush|QuietButtonBrush}"
+                            Foreground="{Binding Kind, Converter={StaticResource StringEqualsToBrushConverter}, ConverterParameter=prices|TextOnDarkBrush|TextPrimaryBrush}"/>
                 </Grid>
 
                 <Grid Grid.Row="2" ColumnSpacing="16">
@@ -92,9 +92,9 @@
                                                     CommandParameter="{Binding}">
                                                 <StackPanel Spacing="2">
                                                     <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap"
-                                                               HorizontalAlignment="Right"/>
+                                                               HorizontalAlignment="Left"/>
                                                     <TextBlock Text="{Binding Detail}" Style="{StaticResource CaptionText}"
-                                                               TextWrapping="Wrap" HorizontalAlignment="Right"/>
+                                                               TextWrapping="Wrap" HorizontalAlignment="Left"/>
                                                 </StackPanel>
                                             </Button>
                                         </DataTemplate>
@@ -135,7 +135,7 @@
                             Visibility="{Binding HasEditor, Converter={StaticResource InverseBoolToVisibleConverter}}">
                         <StackPanel Spacing="12" HorizontalAlignment="Center" VerticalAlignment="Center"
                                     MaxWidth="420" Padding="24">
-                            <Border Width="64" Height="64" CornerRadius="22" HorizontalAlignment="Center"
+                            <Border Width="64" Height="64" CornerRadius="28" HorizontalAlignment="Center"
                                     Background="{ThemeResource NeutralBackgroundBrush}">
                                 <FontIcon Glyph="&#xE70F;" FontSize="26" Foreground="{ThemeResource BrandPrimaryBrush}"/>
                             </Border>
@@ -280,7 +280,7 @@
                                     <ItemsControl ItemsSource="{Binding GiftTiers}">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
-                                                <Border Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="12" Padding="12" Margin="0,0,0,8">
+                                                <Border Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="16" Padding="12" Margin="0,0,0,8">
                                                     <Grid ColumnSpacing="10">
                                                         <Grid.ColumnDefinitions>
                                                             <ColumnDefinition Width="110"/><ColumnDefinition Width="*"/><ColumnDefinition Width="150"/><ColumnDefinition Width="70"/><ColumnDefinition Width="Auto"/>
@@ -332,7 +332,7 @@
                                             <ColumnDefinition Width="Auto"/>
                                             <ColumnDefinition Width="*"/>
                                         </Grid.ColumnDefinitions>
-                                        <Border Width="132" Height="96" CornerRadius="12" Background="{ThemeResource NeutralBackgroundBrush}"
+                                        <Border Width="132" Height="96" CornerRadius="16" Background="{ThemeResource NeutralBackgroundBrush}"
                                                 BorderBrush="{ThemeResource CardBorderBrush}" BorderThickness="1">
                                             <Grid>
                                                 <TextBlock Text="بدون صورة" FontSize="12" Foreground="{ThemeResource TextMutedBrush}"
@@ -375,7 +375,7 @@
                                     <ItemsControl ItemsSource="{Binding Variants}">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
-                                                <Border Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="12"
+                                                <Border Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="16"
                                                         Padding="12" Margin="0,0,0,8">
                                                     <Grid ColumnSpacing="10">
                                                         <Grid.ColumnDefinitions>
@@ -429,7 +429,7 @@
 
                                     <TextBlock Text="الأقسام المشمولة" Style="{StaticResource SectionTitleText}"
                                                Visibility="{Binding IsOfferOnCategories, Converter={StaticResource BoolToVisibleConverter}}"/>
-                                    <Border BorderBrush="{ThemeResource CardBorderBrush}" BorderThickness="1" CornerRadius="12" MaxHeight="260"
+                                    <Border BorderBrush="{ThemeResource CardBorderBrush}" BorderThickness="1" CornerRadius="16" MaxHeight="260"
                                             Visibility="{Binding IsOfferOnCategories, Converter={StaticResource BoolToVisibleConverter}}">
                                         <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="12">
                                             <ItemsControl ItemsSource="{Binding PriceCategories}">
@@ -446,7 +446,7 @@
 
                                     <TextBlock Text="الأصناف المشمولة" Style="{StaticResource SectionTitleText}"
                                                Visibility="{Binding IsOfferOnItems, Converter={StaticResource BoolToVisibleConverter}}"/>
-                                    <Border BorderBrush="{ThemeResource CardBorderBrush}" BorderThickness="1" CornerRadius="12"
+                                    <Border BorderBrush="{ThemeResource CardBorderBrush}" BorderThickness="1" CornerRadius="16"
                                             MaxHeight="260" Visibility="{Binding IsOfferOnItems, Converter={StaticResource BoolToVisibleConverter}}">
                                         <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="12">
                                             <ItemsControl ItemsSource="{Binding PriceProducts}">
@@ -472,12 +472,12 @@
                 </Grid>
 
                 <StackPanel Grid.Row="3" Spacing="10">
-                    <Border Background="{ThemeResource DangerBackgroundBrush}" CornerRadius="12" Padding="14,10"
+                    <Border Background="{ThemeResource DangerBackgroundBrush}" CornerRadius="16" Padding="14,10"
                             Visibility="{Binding ActionError, Converter={StaticResource NullToCollapsedConverter}}">
                         <TextBlock Text="{Binding ActionError}" Foreground="{ThemeResource DangerBrush}"
                                    FontWeight="SemiBold" TextWrapping="Wrap"/>
                     </Border>
-                    <Border Background="{ThemeResource SuccessBackgroundBrush}" CornerRadius="12" Padding="14,10"
+                    <Border Background="{ThemeResource SuccessBackgroundBrush}" CornerRadius="16" Padding="14,10"
                             Visibility="{Binding ActionNote, Converter={StaticResource NullToCollapsedConverter}}">
                         <TextBlock Text="{Binding ActionNote}" Foreground="{ThemeResource SuccessTextBrush}"
                                    FontWeight="SemiBold" TextWrapping="Wrap"/>

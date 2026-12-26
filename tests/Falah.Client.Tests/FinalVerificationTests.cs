@@ -33,6 +33,7 @@ public class FinalVerificationTests
         "/api/reports/expenses" => """{"totalPiastres":12345,"expenses":[]}""",
         "/api/reports/delivery-outcomes" => "{}",
         "/api/reports/tax" => "{}",
+        "/api/reports/slow-items" => """{"items":[],"unsoldCount":0,"menuItemCount":0}""",
         "/api/reports/food-cost" => "{}",
         "/api/treasury/position" => """{"accounts":[],"totalInAccountsPiastres":0,"pendingElectronicPiastres":0,"pendingElectronicOrderCount":0,"unsettledDriverCustodyPiastres":0,"unsettledDriverCount":0}""",
         "/api/inventory/overview" => """{"items":[],"knownStockValuePiastres":0,"itemCount":0,"lowStockCount":0,"itemsWithoutCostCount":0,"itemsWithoutCostHoldingStockCount":0}""",
@@ -179,8 +180,8 @@ public class FinalVerificationTests
         await loading;
         Assert.Null(vm.LoadError);
         Assert.True(vm.HasData);
-        // Ten calls per load since the product-by-hour report joined the screen, two loads deep.
-        const int callsPerLoad = 10;
+        // Eleven calls per load since the least-sold report joined the screen, two loads deep.
+        const int callsPerLoad = 11;
         Assert.Equal(callsPerLoad * 2, requests.Count);
         Assert.All(requests.Take(callsPerLoad), r => Assert.Contains(original.ToString("yyyy-MM-dd"), r.Query));
         Assert.All(requests.Skip(callsPerLoad), r => Assert.Contains(original.AddDays(1).ToString("yyyy-MM-dd"), r.Query));

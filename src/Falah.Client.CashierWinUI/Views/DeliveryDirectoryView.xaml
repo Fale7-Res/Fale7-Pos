@@ -8,7 +8,7 @@
          that was already sold keeps the service name and fee it was actually charged. -->
     <Grid Background="{ThemeResource OverlayBrush}"
           Visibility="{Binding IsOpen, Converter={StaticResource BoolToVisibleConverter}}">
-        <Border Background="{ThemeResource CardBackgroundBrush}" CornerRadius="20" Padding="24" MaxWidth="980" MaxHeight="860"
+        <Border Background="{ThemeResource CardBackgroundBrush}" CornerRadius="26" Padding="24" MaxWidth="980" MaxHeight="860"
                 HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Margin="24">
             <Grid RowSpacing="14">
                 <Grid.RowDefinitions>
@@ -27,12 +27,12 @@
                     </Grid.ColumnDefinitions>
                     <Button Content="السائقون" Style="{StaticResource SegmentButtonStyle}" HorizontalAlignment="Stretch"
                             Command="{Binding SetTabCommand}" CommandParameter="drivers"
-                            Background="{Binding Tab, Converter={StaticResource StringEqualsToBrushConverter}, ConverterParameter=drivers|CardBackgroundBrush|NeutralBackgroundBrush}"
-                            Foreground="{Binding Tab, Converter={StaticResource StringEqualsToBrushConverter}, ConverterParameter=drivers|BrandPrimaryBrush|TextMutedBrush}"/>
+                            Background="{Binding Tab, Converter={StaticResource StringEqualsToBrushConverter}, ConverterParameter=drivers|BrandDeepBrush|QuietButtonBrush}"
+                            Foreground="{Binding Tab, Converter={StaticResource StringEqualsToBrushConverter}, ConverterParameter=drivers|TextOnDarkBrush|TextPrimaryBrush}"/>
                     <Button Grid.Column="1" Content="خدمات التوصيل" Style="{StaticResource SegmentButtonStyle}" HorizontalAlignment="Stretch"
                             Command="{Binding SetTabCommand}" CommandParameter="services"
-                            Background="{Binding Tab, Converter={StaticResource StringEqualsToBrushConverter}, ConverterParameter=services|CardBackgroundBrush|NeutralBackgroundBrush}"
-                            Foreground="{Binding Tab, Converter={StaticResource StringEqualsToBrushConverter}, ConverterParameter=services|BrandPrimaryBrush|TextMutedBrush}"/>
+                            Background="{Binding Tab, Converter={StaticResource StringEqualsToBrushConverter}, ConverterParameter=services|BrandDeepBrush|QuietButtonBrush}"
+                            Foreground="{Binding Tab, Converter={StaticResource StringEqualsToBrushConverter}, ConverterParameter=services|TextOnDarkBrush|TextPrimaryBrush}"/>
                 </Grid>
 
                 <!-- Drivers -->
@@ -60,7 +60,7 @@
                                 Style="{StaticResource PrimaryButtonStyle}"
                                 IsEnabled="{Binding CanAct}" Command="{Binding AddDriverCommand}"/>
                     </Grid>
-                    <Border Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="12" Padding="12"
+                    <Border Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="16" Padding="12"
                             Visibility="{Binding IsEditingDriverPhone, Converter={StaticResource BoolToVisibleConverter}}">
                         <Grid ColumnSpacing="10">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
@@ -98,7 +98,7 @@
                                                         IsEnabled="{Binding ElementName=Root, Path=DataContext.CanAct}"
                                                         Command="{Binding ElementName=Root, Path=DataContext.EditDriverPhoneCommand}"
                                                         CommandParameter="{Binding}"/>
-                                                <Border Grid.Column="1" CornerRadius="8" Padding="9,3" VerticalAlignment="Center"
+                                                <Border Grid.Column="1" CornerRadius="10" Padding="9,3" VerticalAlignment="Center"
                                                         Background="{Binding Active, Converter={StaticResource BoolToBrushConverter}, ConverterParameter=SuccessPillBrush|NeutralPillBrush}">
                                                     <TextBlock Style="{StaticResource StatusPillText}"
                                                                Text="{Binding Active, Converter={StaticResource BoolToLabelConverter}, ConverterParameter=نشط|متوقف}"/>
@@ -154,7 +154,7 @@
                                                         <TextBlock Style="{StaticResource CaptionText}" HorizontalAlignment="Right"
                                                                    Text="{Binding FeePiastres, Converter={StaticResource NullablePiastresToDisplayConverter}}"/>
                                                     </StackPanel>
-                                                    <Border Grid.Column="1" CornerRadius="8" Padding="9,3" VerticalAlignment="Center"
+                                                    <Border Grid.Column="1" CornerRadius="10" Padding="9,3" VerticalAlignment="Center"
                                                             Background="{Binding Active, Converter={StaticResource BoolToBrushConverter}, ConverterParameter=SuccessPillBrush|NeutralPillBrush}">
                                                         <TextBlock Style="{StaticResource StatusPillText}"
                                                                    Text="{Binding Active, Converter={StaticResource BoolToLabelConverter}, ConverterParameter=مفعّلة|متوقفة}"/>
@@ -212,12 +212,12 @@
                                  IsEnabled="{Binding CanAct}"
                                  Visibility="{Binding NeedsApproval, Converter={StaticResource BoolToVisibleConverter}}"
                                  Password="{Binding ManagerPin, Mode=TwoWay}"/>
-                    <Border Background="{ThemeResource DangerBackgroundBrush}" CornerRadius="12" Padding="14,10"
+                    <Border Background="{ThemeResource DangerBackgroundBrush}" CornerRadius="16" Padding="14,10"
                             Visibility="{Binding ActionError, Converter={StaticResource NullToCollapsedConverter}}">
                         <TextBlock Text="{Binding ActionError}" Foreground="{ThemeResource DangerBrush}"
                                    FontWeight="SemiBold" TextWrapping="Wrap"/>
                     </Border>
-                    <Border Background="{ThemeResource SuccessBackgroundBrush}" CornerRadius="12" Padding="14,10"
+                    <Border Background="{ThemeResource SuccessBackgroundBrush}" CornerRadius="16" Padding="14,10"
                             Visibility="{Binding ActionNote, Converter={StaticResource NullToCollapsedConverter}}">
                         <TextBlock Text="{Binding ActionNote}" Foreground="{ThemeResource SuccessTextBrush}"
                                    FontWeight="SemiBold" TextWrapping="Wrap"/>

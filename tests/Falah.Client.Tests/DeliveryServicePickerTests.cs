@@ -128,6 +128,27 @@ public sealed class DeliveryServicePickerTests
         Assert.Equal(("s1", "مدينة نصر"), (desk.SelectedDeliveryService?.Id, desk.DeliveryServiceQuery));
     }
 
+    /// <summary>Owner, 2026-12-25 («الخدمة القديمة بتفضل»): the box sets its own Text when the person types or picks, which
+    /// removes a OneWay binding - the next caller's empty service never reached it, and focusing it re-chose the old one.
+    /// A TwoWay binding survives the box's own writes.</summary>
+    [Fact]
+    public void No_service_search_box_binds_its_text_one_way()
+    {
+        var offenders = new List<string>();
+        var checkedBoxes = 0;
+        foreach (var app in new[] { "Falah.Client.CashierWinUI", "Falah.Client.CallCenterWinUI" })
+        foreach (var file in Directory.GetFiles(Source(app, "Views"), "*.xaml"))
+        foreach (var box in XDocument.Load(file).Descendants().Where(e => e.Name.LocalName == "AutoSuggestBox"))
+        {
+            var text = (string?)box.Attribute("Text") ?? "";
+            if (!text.Contains("ServiceQuery")) continue;
+            checkedBoxes++;
+            if (text.Contains("Mode=OneWay") || !text.Contains("Mode=TwoWay")) offenders.Add($"{app}/{Path.GetFileName(file)}: {text}");
+        }
+        Assert.True(checkedBoxes >= 4, $"expected the four service boxes, found {checkedBoxes}");
+        Assert.Empty(offenders);
+    }
+
     private static string Source(params string[] parts)
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
@@ -137,13 +158,15 @@ public sealed class DeliveryServicePickerTests
     }
 
     [Theory]
-    [InlineData("Falah.Client.CashierWinUI", "DeliveryDetailsView.xaml")]
+    [InlineData("Falah.Client.CashierWinUI", "CustomerBarView.xaml")]
+    [InlineData("Falah.Client.CallCenterWinUI", "CallCenterCustomerBarView.xaml")]
     [InlineData("Falah.Client.CallCenterWinUI", "CallCenterDeliveryEditorView.xaml")]
     public void Both_apps_pick_the_service_from_a_search_box(string app, string view)
     {
         var elements = XDocument.Load(Source(app, "Views", view)).Descendants().ToList();
-        Assert.DoesNotContain(elements, e => e.Name.LocalName == "ComboBox" && (string?)e.Attribute("Header") == "خدمة التوصيل");
-        var box = Assert.Single(elements, e => e.Name.LocalName == "AutoSuggestBox" && (string?)e.Attribute("Header") == "خدمة التوصيل");
+        static string? Label(XElement e) => (string?)e.Attribute("Header") ?? (string?)e.Attribute("AutomationProperties.Name");
+        Assert.DoesNotContain(elements, e => e.Name.LocalName == "ComboBox" && Label(e) == "خدمة التوصيل");
+        var box = Assert.Single(elements, e => e.Name.LocalName == "AutoSuggestBox" && Label(e) == "خدمة التوصيل");
         Assert.Equal("PickerLabel", (string?)box.Attribute("DisplayMemberPath"));
     }
 }

@@ -41,11 +41,19 @@
     <Compile Include="../Falah.Client.Shared/ClientLog.cs" Link="Diagnostics/ClientLog.cs" />
     <Compile Include="../Falah.Client.Shared/CorrelationLoggingHandler.cs" Link="Diagnostics/CorrelationLoggingHandler.cs" />
     <Compile Include="../Falah.Client.Shared/StationWindow.cs" Link="Windowing/StationWindow.cs" />
+    <Compile Include="../Falah.Client.Shared/SingleInstance.cs" Link="Windowing/SingleInstance.cs" />
     <Compile Include="../Falah.Client.Shared/OrderEditDraft.cs" Link="Ordering/OrderEditDraft.cs" />
     <Compile Include="../Falah.Client.Shared/QueueSearch.cs" Link="Ordering/QueueSearch.cs" />
     <Compile Include="../Falah.Client.Shared/SavedAddressBook.cs" Link="Ordering/SavedAddressBook.cs" />
     <Compile Include="../Falah.Client.Shared/AddressSuggestions.cs" Link="Ordering/AddressSuggestions.cs" />
     <Compile Include="../Falah.Client.Shared/CustomerRecordText.cs" Link="Ordering/CustomerRecordText.cs" />
+    <Compile Include="../Falah.Client.Shared/CustomerBar.cs" Link="Ordering/CustomerBar.cs" />
+    <Compile Include="../Falah.Client.Shared/Design/IngredientPalette.cs" Link="Design/IngredientPalette.cs" />
+    <Compile Include="../Falah.Client.Shared/Design/LayerPainter.cs" Link="Design/LayerPainter.cs" />
+    <Compile Include="../Falah.Client.Shared/Design/LayersView.cs" Link="Design/LayersView.cs" />
+    <Content Include="../Falah.Client.Shared/Brand/falah-logo.png" Link="Assets/falah-logo.png" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../Falah.Client.Shared/Brand/Fonts/FalahAlexandria.ttc" Link="Assets/Fonts/FalahAlexandria.ttc" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../Falah.Client.Shared/Brand/Fonts/OFL.txt" Link="Assets/Fonts/OFL.txt" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../Falah.Client.Shared/Brand/falah.ico" Link="Assets/falah.ico" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="..\Falah.Application\Falah.Application.csproj" />
   </ItemGroup>

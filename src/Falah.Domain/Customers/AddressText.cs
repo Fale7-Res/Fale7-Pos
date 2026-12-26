@@ -9,6 +9,9 @@ public enum AddressPart { Area, Street, Building, Floor, Apartment, Landmark }
 /// <summary>A street split into the parts that were typed into it («ورقة عمارة 13 دور 1 شقة 4»).</summary>
 public sealed record AddressSplit(string Street, string? Building, string? Floor, string? Apartment);
 
+/// <summary>The parts that tell two addresses apart (<see cref="AddressText.SamePlace(AddressParts, AddressParts)"/>).</summary>
+public sealed record AddressParts(string? Area, string? Street, string? Building, string? Floor, string? Apartment);
+
 /// <summary>
 /// Owner, 2026-12-22 («ميكانيزم يظبط العناوين ويصححها»). What is fixed without asking - only what cannot change where the
 /// order goes: spacing, tatweel, Arabic-Indic digits, and a part's own label word («شارع ورقة» -> «ورقة», «عمارة 13» -> «13»;
@@ -83,7 +86,12 @@ public static class AddressText
 
     /// <summary>The street box holding the building, the floor or the flat as well: the street and each part found, or null
     /// when there is nothing to take out or no street would be left.</summary>
-    public static AddressSplit? SplitStreet(string? street)
+    public static AddressSplit? SplitStreet(string? street) =>
+        SplitParts(street) is { Street.Length: > 0 } split ? split : null;
+
+    /// <summary>Each part found with its label and what is left of the text (empty when only parts were typed), or null when
+    /// the text carries no part.</summary>
+    internal static AddressSplit? SplitParts(string? street)
     {
         var text = Clean(street);
         if (text is null) return null;
@@ -103,8 +111,11 @@ public static class AddressText
         if (building is null && floor is null && apartment is null) return null;
         var rest = Carried.Replace(text, " ");
         rest = Spaces.Replace(Regex.Replace(rest, @"[،,\-]+", " "), " ").Trim();
-        return rest.Length == 0 ? null : new AddressSplit(rest, building, floor, apartment);
+        return new AddressSplit(rest, building, floor, apartment);
     }
+
+    /// <summary>Whether the text opens with a building, floor or flat and its label.</summary>
+    internal static bool StartsWithPart(string? text) => Clean(text) is { } t && Carried.Match(t) is { Success: true, Index: 0 };
 
     // ---------------- close spellings ----------------
 
@@ -125,6 +136,11 @@ public static class AddressText
     /// a close street spelling, and no building, floor or flat that tells them apart (one may leave a part out). Only offered
     /// to the owner to merge; never merged on its own.</summary>
     public static bool SamePlace(CustomerAddress a, CustomerAddress b) =>
+        SamePlace(new AddressParts(a.Area, a.Street, a.Building, a.Floor, a.Apartment),
+            new AddressParts(b.Area, b.Street, b.Building, b.Floor, b.Apartment));
+
+    /// <summary><see cref="SamePlace(CustomerAddress, CustomerAddress)"/> for addresses held as their parts (the stations).</summary>
+    public static bool SamePlace(AddressParts a, AddressParts b) =>
         Key(a.Area, AddressPart.Area) == Key(b.Area, AddressPart.Area)
         && LooksLikeSameStreet(a.Street, b.Street)
         && Compatible(a.Building, b.Building, AddressPart.Building)

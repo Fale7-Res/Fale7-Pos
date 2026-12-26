@@ -60,6 +60,14 @@ public sealed record DailySummaryDto(
 
 public sealed record TopSellingItemDto(string ProductName, int Quantity, long TotalPiastres);
 
+/// <summary>The other end of TopSellingItemDto: what is on the menu and hardly sells. An item with no sale at all in the
+/// period is the answer this exists for, so it is listed with zero rather than left out.</summary>
+public sealed record SlowSellingItemDto(string ProductName, string CategoryName, int Quantity, long TotalPiastres);
+
+/// <summary>The slowest items, slowest first, and how many items on the menu sold nothing at all - the list is short and
+/// that count is not.</summary>
+public sealed record SlowSellingReportDto(IReadOnlyList<SlowSellingItemDto> Items, int UnsoldCount, int MenuItemCount);
+
 /// <summary>One product's sales inside one hour of the Cairo clock. The two questions the reports
 /// screen could already answer separately - what sold, and when the day was busy - only cross here:
 /// TopSellingItemDto has no time in it and the dashboard's hourly trend has no product in it, so

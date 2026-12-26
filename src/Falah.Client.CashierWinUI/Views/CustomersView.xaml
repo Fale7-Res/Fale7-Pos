@@ -48,7 +48,7 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
                         <!-- Owner, 2026-12-22: orders that never reached this customer before (failed or returned). -->
-                        <Border Background="{ThemeResource DangerBackgroundBrush}" CornerRadius="8" Padding="10,6"
+                        <Border Background="{ThemeResource DangerBackgroundBrush}" CornerRadius="10" Padding="10,6"
                                 Visibility="{Binding CustomerWarning, Converter={StaticResource NullToCollapsedConverter}}">
                             <TextBlock Text="{Binding CustomerWarning}" TextWrapping="Wrap" FontWeight="SemiBold" Foreground="{ThemeResource DangerBrush}"
                                        AutomationProperties.AutomationId="Customer_Warning"/>
@@ -133,14 +133,14 @@
                             <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="12"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Border BorderBrush="{ThemeResource CardBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="12">
+                                    <Border BorderBrush="{ThemeResource CardBorderBrush}" BorderThickness="1" CornerRadius="16" Padding="12">
                                         <StackPanel Spacing="8">
                                             <TextBlock Text="{Binding Title}" FontWeight="Bold" Foreground="{ThemeResource TextPrimaryBrush}"/>
                                             <ItemsControl ItemsSource="{Binding Rows}">
                                                 <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="6"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                                 <ItemsControl.ItemTemplate>
                                                     <DataTemplate>
-                                                        <Border Background="{ThemeResource InfoBackgroundBrush}" CornerRadius="10" Padding="12,8">
+                                                        <Border Background="{ThemeResource InfoBackgroundBrush}" CornerRadius="14" Padding="12,8">
                                                             <Grid ColumnSpacing="8">
                                                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                                                 <StackPanel Spacing="2" VerticalAlignment="Center">
@@ -189,7 +189,7 @@
                      page next to a search box and leaving the operator to guess. -->
                 <StackPanel Spacing="10" HorizontalAlignment="Center" Margin="0,40,0,0" MaxWidth="420"
                             Visibility="{Binding AwaitingFirstSearch, Converter={StaticResource BoolToVisibleConverter}}">
-                    <Border Width="64" Height="64" CornerRadius="22" Background="{ThemeResource InfoBackgroundBrush}" HorizontalAlignment="Center">
+                    <Border Width="64" Height="64" CornerRadius="28" Background="{ThemeResource InfoBackgroundBrush}" HorizontalAlignment="Center">
                         <FontIcon Glyph="&#xE721;" FontSize="26" Foreground="{ThemeResource BrandPrimaryBrush}"/>
                     </Border>
                     <TextBlock Text="ابحث برقم الهاتف" Style="{StaticResource SectionTitleText}" HorizontalAlignment="Center"/>
@@ -200,7 +200,7 @@
 
                 <StackPanel Spacing="10" HorizontalAlignment="Center" Margin="0,40,0,0" MaxWidth="420"
                             Visibility="{Binding NotFound, Converter={StaticResource BoolToVisibleConverter}}">
-                    <Border Width="64" Height="64" CornerRadius="22" Background="{ThemeResource InfoBackgroundBrush}" HorizontalAlignment="Center">
+                    <Border Width="64" Height="64" CornerRadius="28" Background="{ThemeResource InfoBackgroundBrush}" HorizontalAlignment="Center">
                         <FontIcon Glyph="&#xE77B;" FontSize="26" Foreground="{ThemeResource BrandPrimaryBrush}"/>
                     </Border>
                     <TextBlock Text="لا يوجد عميل بهذا الرقم" Style="{StaticResource SectionTitleText}" HorizontalAlignment="Center"/>

@@ -23,7 +23,7 @@
         <Setter Property="Padding" Value="16,12"/>
         <Setter Property="MinHeight" Value="48"/>
         <Setter Property="BorderThickness" Value="0"/>
-        <Setter Property="CornerRadius" Value="12"/>
+        <Setter Property="CornerRadius" Value="14"/>
         <Setter Property="HorizontalContentAlignment" Value="Center"/>
         <Setter Property="VerticalContentAlignment" Value="Center"/>
         <Setter Property="Template">
@@ -63,20 +63,56 @@
         </Setter>
     </Style>
 
-    <!-- Brand-blue primary action. -->
+    <!-- House green: the main action of a screen. -->
     <Style x:Key="PrimaryButtonStyle" TargetType="Button" BasedOn="{StaticResource BaseButtonStyle}">
         <Setter Property="Background" Value="{ThemeResource BrandPrimaryBrush}"/>
         <Setter Property="Foreground" Value="{ThemeResource AccentTextBrush}"/>
     </Style>
 
-    <!-- The one big checkout CTA - brighter blue. Measured 357x52 (the width is a container-fill
-         concern, not this style's) at font-size 16/900. -->
+    <!-- Gold: the last step of an order, and nothing else on screen. -->
     <Style x:Key="CtaButtonStyle" TargetType="Button" BasedOn="{StaticResource BaseButtonStyle}">
-        <Setter Property="Background" Value="{ThemeResource ActionBlueBrush}"/>
-        <Setter Property="Foreground" Value="{ThemeResource AccentTextBrush}"/>
+        <Setter Property="Background" Value="{ThemeResource CommitBrush}"/>
+        <Setter Property="Foreground" Value="{ThemeResource CommitTextBrush}"/>
         <Setter Property="FontSize" Value="16"/>
-        <Setter Property="FontWeight" Value="Black"/>
+        <Setter Property="FontWeight" Value="ExtraBold"/>
         <Setter Property="Height" Value="52"/>
+        <Setter Property="CornerRadius" Value="18"/>
+        <!-- Not ready yet: a quiet grey that reads on white and on the green total, not a washed-out gold. -->
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Bg" Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}">
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="CommonStates">
+                                <VisualState x:Name="Normal"/>
+                                <VisualState x:Name="PointerOver">
+                                    <VisualState.Setters>
+                                        <Setter Target="Bg.Opacity" Value="0.92"/>
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Pressed">
+                                    <VisualState.Setters>
+                                        <Setter Target="Bg.Opacity" Value="0.8"/>
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Disabled">
+                                    <VisualState.Setters>
+                                        <Setter Target="Bg.Background" Value="{ThemeResource NeutralBackgroundBrush}"/>
+                                        <Setter Target="Label.Foreground" Value="{ThemeResource TextMutedBrush}"/>
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+                        <ContentPresenter x:Name="Label" Content="{TemplateBinding Content}"
+                                          ContentTemplate="{TemplateBinding ContentTemplate}"
+                                          Foreground="{TemplateBinding Foreground}"
+                                          HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                          Margin="{TemplateBinding Padding}"/>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
     </Style>
 
     <Style x:Key="SuccessButtonStyle" TargetType="Button" BasedOn="{StaticResource BaseButtonStyle}">
@@ -90,7 +126,7 @@
     </Style>
 
     <Style x:Key="SecondaryButtonStyle" TargetType="Button" BasedOn="{StaticResource BaseButtonStyle}">
-        <Setter Property="Background" Value="{ThemeResource NeutralBackgroundBrush}"/>
+        <Setter Property="Background" Value="{ThemeResource QuietButtonBrush}"/>
         <Setter Property="Foreground" Value="{ThemeResource TextPrimaryBrush}"/>
     </Style>
 
@@ -132,10 +168,10 @@
         <Setter Property="Background" Value="Transparent"/>
         <Setter Property="Foreground" Value="{ThemeResource TextOnDarkMutedBrush}"/>
         <Setter Property="BorderThickness" Value="0"/>
-        <Setter Property="Padding" Value="13,0"/>
-        <Setter Property="MinHeight" Value="38"/>
-        <Setter Property="CornerRadius" Value="9"/>
-        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="Padding" Value="16,0"/>
+        <Setter Property="MinHeight" Value="52"/>
+        <Setter Property="CornerRadius" Value="0"/>
+        <Setter Property="FontSize" Value="14"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
     </Style>
 
@@ -148,23 +184,23 @@
         <Setter Property="FontSize" Value="14"/>
         <Setter Property="Height" Value="48"/>
         <Setter Property="Padding" Value="4"/>
-        <Setter Property="CornerRadius" Value="8"/>
+        <Setter Property="CornerRadius" Value="12"/>
         <Setter Property="HorizontalAlignment" Value="Stretch"/>
     </Style>
 
     <Style x:Key="SegmentButtonSelectedStyle" TargetType="Button" BasedOn="{StaticResource SegmentButtonStyle}">
-        <Setter Property="Background" Value="{ThemeResource DangerBrush}"/>
+        <Setter Property="Background" Value="{ThemeResource BrandDeepBrush}"/>
         <Setter Property="Foreground" Value="White"/>
     </Style>
 
     <!-- Payment-method tile in the checkout modal (cash/card/instapay/wallet) - unselected base; the
          view swaps in a colored BorderBrush/Background per method when selected. -->
     <Style x:Key="PaymentMethodButtonStyle" TargetType="Button" BasedOn="{StaticResource BaseButtonStyle}">
-        <Setter Property="Background" Value="{ThemeResource CardBackgroundBrush}"/>
+        <Setter Property="Background" Value="{ThemeResource NeutralBackgroundBrush}"/>
         <Setter Property="Foreground" Value="{ThemeResource TextPrimaryBrush}"/>
         <Setter Property="BorderBrush" Value="{ThemeResource CardBorderBrush}"/>
         <Setter Property="BorderThickness" Value="2"/>
-        <Setter Property="CornerRadius" Value="16"/>
+        <Setter Property="CornerRadius" Value="18"/>
         <Setter Property="FontSize" Value="12"/>
         <Setter Property="Height" Value="72"/>
         <!-- Stretched for the same reason KeypadButtonStyle is: these sit in a 2x2 grid of equal
@@ -184,7 +220,7 @@
         <Setter Property="MinHeight" Value="60"/>
         <Setter Property="MinWidth" Value="52"/>
         <Setter Property="HorizontalAlignment" Value="Stretch"/>
-        <Setter Property="CornerRadius" Value="10"/>
+        <Setter Property="CornerRadius" Value="16"/>
     </Style>
 
     <!-- Modal dismiss ("✕"). A real 44x44 target: these were previously declared inline with
@@ -198,7 +234,7 @@
         <Setter Property="MinHeight" Value="44"/>
         <Setter Property="MinWidth" Value="44"/>
         <Setter Property="Padding" Value="0"/>
-        <Setter Property="CornerRadius" Value="10"/>
+        <Setter Property="CornerRadius" Value="14"/>
         <Setter Property="HorizontalAlignment" Value="Left"/>
     </Style>
 
@@ -207,7 +243,7 @@
         <Setter Property="Background" Value="{ThemeResource CardBackgroundBrush}"/>
         <Setter Property="BorderBrush" Value="{ThemeResource CardBorderBrush}"/>
         <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="CornerRadius" Value="12"/>
+        <Setter Property="CornerRadius" Value="22"/>
         <Setter Property="Padding" Value="16"/>
     </Style>
 
@@ -223,10 +259,11 @@
         <Setter Property="Height" Value="80"/>
         <Setter Property="Padding" Value="8"/>
         <Setter Property="Margin" Value="0,0,8,0"/>
+        <Setter Property="CornerRadius" Value="22"/>
     </Style>
 
     <Style x:Key="CategoryButtonSelectedStyle" TargetType="Button" BasedOn="{StaticResource CategoryButtonStyle}">
-        <Setter Property="Background" Value="{ThemeResource ActionBlueBrush}"/>
+        <Setter Property="Background" Value="{ThemeResource BrandDeepBrush}"/>
         <Setter Property="Foreground" Value="White"/>
         <Setter Property="BorderThickness" Value="0"/>
     </Style>
@@ -242,6 +279,7 @@
         <Setter Property="Width" Value="150"/>
         <Setter Property="Height" Value="190"/>
         <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+        <Setter Property="CornerRadius" Value="22"/>
     </Style>
 
     <!-- Stand-in for real product photography (no image asset pipeline in this phase): a tinted
@@ -258,7 +296,7 @@
         <Setter Property="Background" Value="{ThemeResource CartItemCardBrush}"/>
         <Setter Property="BorderBrush" Value="{ThemeResource CartItemBorderBrush}"/>
         <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="CornerRadius" Value="12"/>
+        <Setter Property="CornerRadius" Value="16"/>
         <Setter Property="Padding" Value="12"/>
     </Style>
 
@@ -268,7 +306,7 @@
         <Setter Property="Height" Value="44"/>
         <Setter Property="Padding" Value="0"/>
         <Setter Property="FontSize" Value="15"/>
-        <Setter Property="CornerRadius" Value="8"/>
+        <Setter Property="CornerRadius" Value="12"/>
     </Style>
 
     <!-- Quick-note chip inside a cart line ("بدون بصل" etc.) - a tiny pill, not a full button. -->
@@ -279,19 +317,19 @@
         <Setter Property="FontWeight" Value="Normal"/>
         <Setter Property="Padding" Value="6,3"/>
         <Setter Property="MinHeight" Value="44"/>
-        <Setter Property="CornerRadius" Value="4"/>
+        <Setter Property="CornerRadius" Value="10"/>
     </Style>
 
     <!-- Small colored badge under a product/cart-line name (variant tag, offer tag). -->
     <Style x:Key="VariantBadgeStyle" TargetType="Border">
         <Setter Property="Background" Value="{ThemeResource DangerBackgroundBrush}"/>
-        <Setter Property="CornerRadius" Value="6"/>
+        <Setter Property="CornerRadius" Value="10"/>
         <Setter Property="Padding" Value="6,2"/>
     </Style>
 
     <Style x:Key="OfferBadgeStyle" TargetType="Border">
         <Setter Property="Background" Value="{ThemeResource SuccessBackgroundBrush}"/>
-        <Setter Property="CornerRadius" Value="8"/>
+        <Setter Property="CornerRadius" Value="10"/>
         <Setter Property="Padding" Value="8,5"/>
     </Style>
 
@@ -303,11 +341,11 @@
     <Style TargetType="TextBox">
         <Setter Property="FontFamily" Value="{StaticResource AppFontFamily}"/>
         <Setter Property="FlowDirection" Value="RightToLeft"/>
-        <Setter Property="Padding" Value="10,8"/>
+        <Setter Property="Padding" Value="12,12,12,8"/>
         <Setter Property="FontSize" Value="14"/>
         <Setter Property="BorderBrush" Value="{ThemeResource CardBorderBrush}"/>
         <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="CornerRadius" Value="8"/>
+        <Setter Property="CornerRadius" Value="14"/>
         <Setter Property="MinHeight" Value="48"/>
     </Style>
 
@@ -318,7 +356,18 @@
         <Setter Property="FontSize" Value="14"/>
         <Setter Property="BorderBrush" Value="{ThemeResource CardBorderBrush}"/>
         <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="CornerRadius" Value="8"/>
+        <Setter Property="CornerRadius" Value="14"/>
+        <Setter Property="MinHeight" Value="48"/>
+    </Style>
+
+    <!-- Tall (touch-size) check boxes keep their label level with the box, not at the top. -->
+    <Style TargetType="CheckBox" BasedOn="{StaticResource DefaultCheckBoxStyle}">
+        <Setter Property="VerticalContentAlignment" Value="Center"/>
+    </Style>
+
+    <Style TargetType="AutoSuggestBox" BasedOn="{StaticResource DefaultAutoSuggestBoxStyle}">
+        <Setter Property="FontFamily" Value="{StaticResource AppFontFamily}"/>
+        <Setter Property="CornerRadius" Value="14"/>
         <Setter Property="MinHeight" Value="48"/>
     </Style>
 
@@ -329,7 +378,7 @@
         <Setter Property="FontSize" Value="14"/>
         <Setter Property="BorderBrush" Value="{ThemeResource CardBorderBrush}"/>
         <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="CornerRadius" Value="8"/>
+        <Setter Property="CornerRadius" Value="14"/>
         <Setter Property="MinHeight" Value="48"/>
     </Style>
 
@@ -337,7 +386,7 @@
         <Setter Property="FontFamily" Value="{StaticResource AppFontFamily}"/>
         <Setter Property="FlowDirection" Value="RightToLeft"/>
         <Setter Property="FontSize" Value="14"/>
-        <Setter Property="CornerRadius" Value="8"/>
+        <Setter Property="CornerRadius" Value="14"/>
         <Setter Property="MinHeight" Value="48"/>
     </Style>
 
@@ -358,12 +407,12 @@
     <Style x:Key="SearchBoxStyle" TargetType="TextBox">
         <Setter Property="FontFamily" Value="{StaticResource AppFontFamily}"/>
         <Setter Property="FlowDirection" Value="RightToLeft"/>
-        <Setter Property="Padding" Value="16,10"/>
+        <Setter Property="Padding" Value="16,14,16,8"/>
         <Setter Property="FontSize" Value="14"/>
         <Setter Property="Background" Value="{ThemeResource CardBackgroundBrush}"/>
         <Setter Property="BorderBrush" Value="{ThemeResource ShellDividerBrush}"/>
         <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="CornerRadius" Value="20"/>
+        <Setter Property="CornerRadius" Value="18"/>
         <Setter Property="MinHeight" Value="42"/>
     </Style>
 
@@ -386,7 +435,7 @@
         <Setter Property="Height" Value="40"/>
         <Setter Property="Padding" Value="0"/>
         <Setter Property="MinHeight" Value="0"/>
-        <Setter Property="CornerRadius" Value="10"/>
+        <Setter Property="CornerRadius" Value="14"/>
         <Setter Property="FontSize" Value="16"/>
     </Style>
 
@@ -410,14 +459,14 @@
         <Setter Property="MinHeight" Value="38"/>
         <Setter Property="Padding" Value="16,8"/>
         <Setter Property="FontSize" Value="13"/>
-        <Setter Property="CornerRadius" Value="8"/>
+        <Setter Property="CornerRadius" Value="14"/>
     </Style>
 
     <Style x:Key="ToolbarSecondaryButtonStyle" TargetType="Button" BasedOn="{StaticResource SecondaryButtonStyle}">
         <Setter Property="MinHeight" Value="38"/>
         <Setter Property="Padding" Value="16,8"/>
         <Setter Property="FontSize" Value="13"/>
-        <Setter Property="CornerRadius" Value="8"/>
+        <Setter Property="CornerRadius" Value="14"/>
     </Style>
 
     <!-- Flat white page card - the base container for every management screen's content block
@@ -429,7 +478,7 @@
         <Setter Property="Background" Value="{ThemeResource CardBackgroundBrush}"/>
         <Setter Property="BorderBrush" Value="{ThemeResource ShellDividerBrush}"/>
         <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="CornerRadius" Value="14"/>
+        <Setter Property="CornerRadius" Value="22"/>
         <Setter Property="Padding" Value="20"/>
     </Style>
 
@@ -468,7 +517,7 @@
          denied notices, offline warnings, destructive-action confirmations. Background/BorderBrush
          are set per-instance from the four *BackgroundBrush / *Brush semantic pairs. -->
     <Style x:Key="AlertBannerStyle" TargetType="Border">
-        <Setter Property="CornerRadius" Value="10"/>
+        <Setter Property="CornerRadius" Value="16"/>
         <Setter Property="BorderThickness" Value="1"/>
         <Setter Property="Padding" Value="14,12"/>
     </Style>
@@ -509,7 +558,7 @@
         <Setter Property="Background" Value="{ThemeResource NeutralBackgroundBrush}"/>
         <Setter Property="BorderBrush" Value="{ThemeResource CardBorderBrush}"/>
         <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="CornerRadius" Value="5"/>
+        <Setter Property="CornerRadius" Value="8"/>
         <Setter Property="Padding" Value="7,2"/>
         <Setter Property="MinWidth" Value="30"/>
         <Setter Property="VerticalAlignment" Value="Center"/>

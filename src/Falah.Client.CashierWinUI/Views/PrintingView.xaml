@@ -57,7 +57,7 @@
                                         </Grid.ColumnDefinitions>
                                         <TextBlock Text="{Binding Label}" FontSize="13" FontWeight="SemiBold"
                                                    VerticalAlignment="Center" TextWrapping="Wrap"/>
-                                        <Border Grid.Column="1" CornerRadius="8" Padding="8,3" VerticalAlignment="Center"
+                                        <Border Grid.Column="1" CornerRadius="10" Padding="8,3" VerticalAlignment="Center"
                                                 Background="{Binding NeedsAttention, Converter={StaticResource BoolToBrushConverter}, ConverterParameter=DangerBackgroundBrush|NeutralBackgroundBrush}">
                                             <TextBlock Text="{Binding PendingCount}" FontSize="13" FontWeight="Bold"
                                                        Foreground="{Binding NeedsAttention, Converter={StaticResource BoolToBrushConverter}, ConverterParameter=DangerBrush|BrandPrimaryBrush}"/>
@@ -123,7 +123,7 @@
                                             </Grid.ColumnDefinitions>
                                             <TextBlock Text="{Binding OrderNumber}" Style="{StaticResource TableCellText}"
                                                        FontWeight="SemiBold" VerticalAlignment="Center"/>
-                                            <Border Grid.Column="1" CornerRadius="8" Padding="8,3" VerticalAlignment="Center"
+                                            <Border Grid.Column="1" CornerRadius="10" Padding="8,3" VerticalAlignment="Center"
                                                     HorizontalAlignment="Right"
                                                     Background="{Binding IsFailed, Converter={StaticResource BoolToBrushConverter}, ConverterParameter=DangerBackgroundBrush|NeutralBackgroundBrush}">
                                                 <TextBlock Text="{Binding StatusLabel}" Style="{StaticResource StatusPillText}"

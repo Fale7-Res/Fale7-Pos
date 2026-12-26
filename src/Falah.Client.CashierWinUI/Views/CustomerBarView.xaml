@@ -1,0 +1,250 @@
+<UserControl x:Class="Falah.Client.CashierWinUI.Views.CustomerBarView"
+             x:Name="Root"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             FlowDirection="RightToLeft">
+    <!-- Owner, 2026-12-25 (the customer bar, the till's copy of the call center's CallCenterCustomerBarView, shown for a delivery;
+         the till has no «كرّر آخر أوردر»): a delivery's customer across the top of the order screen, above the menu.
+         One search box (digits = the phone, letters = a name or a street), the name, the address in one line as the caller
+         says it with what the program understood under it, and the service. A saved address is fixed in place or kept as a
+         new one; two saved addresses of one place become one. Nothing of the previous number stays (the view model). -->
+    <!-- Owner, 2026-12-26 («خليه زي ما كان»): shown in the customer window, opened from the order panel; not above the menu. -->
+    <Border IsHitTestVisible="{Binding CanEditOperation}">
+        <StackPanel Spacing="8">
+            <!-- ============ open ============ -->
+            <StackPanel Spacing="8">
+                <!-- ============ who ============ -->
+                <Grid ColumnSpacing="10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="300"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <AutoSuggestBox x:Name="SearchBox" PlaceholderText="رقم التليفون أو الاسم أو الشارع" MinHeight="44" QueryIcon="Find"
+                                    AutomationProperties.Name="بحث عن العميل" AutomationProperties.AutomationId="Bar_Search"
+                                    Text="{Binding CustomerSearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" UpdateTextOnSelect="False"
+                                    ItemsSource="{Binding CustomerSearchResults}" IsSuggestionListOpen="{Binding IsCustomerSearchOpen, Mode=TwoWay}"
+                                    QuerySubmitted="OnSearchSubmitted">
+                        <AutoSuggestBox.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Padding="0,4" Spacing="2">
+                                    <TextBlock FontWeight="SemiBold" Foreground="{ThemeResource TextPrimaryBrush}">
+                                        <Run Text="{Binding Name}"/><Run Text=" • "/><Run Text="{Binding Phone}"/>
+                                    </TextBlock>
+                                    <TextBlock FontSize="12" TextWrapping="Wrap" Foreground="{ThemeResource TextMutedBrush}">
+                                        <Run Text="{Binding AddressLine}"/><Run Text="  —  "/><Run Text="{Binding ServiceName}"/>
+                                    </TextBlock>
+                                </StackPanel>
+                            </DataTemplate>
+                        </AutoSuggestBox.ItemTemplate>
+                    </AutoSuggestBox>
+
+                    <Grid Grid.Column="1" ColumnSpacing="8">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="220"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <TextBox x:Name="NameBox" MaxLength="200" PlaceholderText="اسم العميل" MinHeight="44" KeyDown="OnNameKeyDown"
+                                 AutomationProperties.Name="اسم العميل" AutomationProperties.AutomationId="Bar_NameBox"
+                                 Text="{Binding CustomerName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                            <ProgressBar IsIndeterminate="True" Visibility="{Binding IsLookingUpCustomer, Converter={StaticResource BoolToVisibleConverter}}"/>
+                            <!-- What is known of the customer: orders and saved addresses, or «عميل جديد». -->
+                            <TextBlock Text="{Binding CustomerLookupMessage}" TextWrapping="Wrap" MaxLines="2" FontSize="12" Foreground="{ThemeResource TextMutedBrush}"
+                                       AutomationProperties.AutomationId="Bar_Name"
+                                       Visibility="{Binding CustomerLookupFailed, Converter={StaticResource InverseBoolToVisibleConverter}}"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <Button Grid.Column="2" MinHeight="44" Style="{StaticResource SecondaryButtonStyle}"
+                            AutomationProperties.Name="العناوين المحفوظة" AutomationProperties.AutomationId="Bar_Address"
+                            Visibility="{Binding SavedAddressCards.Count, Converter={StaticResource CountToVisibleConverter}}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <FontIcon Glyph="&#xE707;" FontSize="14" Foreground="{ThemeResource BrandPrimaryBrush}"/>
+                            <TextBlock><Run Text="العناوين المحفوظة ("/><Run Text="{Binding SavedAddressCards.Count}"/><Run Text=") ▾"/></TextBlock>
+                        </StackPanel>
+                        <Button.Flyout>
+                            <Flyout x:Name="AddressFlyout" Placement="Bottom">
+                                <!-- A flyout is 456 wide at most by default; the cards with «صلّح» and «مسح» need 480 (seen on screen 2026-12-25). -->
+                                <Flyout.FlyoutPresenterStyle>
+                                    <Style TargetType="FlyoutPresenter">
+                                        <Setter Property="MaxWidth" Value="560"/>
+                                    </Style>
+                                </Flyout.FlyoutPresenterStyle>
+                                <StackPanel Width="480" Spacing="8" FlowDirection="RightToLeft">
+                                    <TextBlock Text="دوس على العنوان يتملى لوحده، أو «صلّح» لو فيه غلط" TextWrapping="Wrap" FontWeight="SemiBold" Foreground="{ThemeResource TextPrimaryBrush}"/>
+                                    <ItemsControl ItemsSource="{Binding SavedAddressCards}" IsTabStop="False">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border CornerRadius="10" BorderThickness="2" Padding="8" Margin="0,0,0,6"
+                                                        BorderBrush="{Binding IsSelected, Converter={StaticResource BoolToBrushConverter}, ConverterParameter=BrandPrimaryBrush|CardBorderBrush}"
+                                                        Background="{Binding IsSelected, Converter={StaticResource BoolToBrushConverter}, ConverterParameter=InfoBackgroundBrush|CardBackgroundBrush}">
+                                                    <Grid ColumnSpacing="6" RowSpacing="6">
+                                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                                                        <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" MinHeight="44" Padding="8,4" Style="{StaticResource GhostButtonStyle}"
+                                                                Click="OnPickAddress"
+                                                                AutomationProperties.Name="{Binding PickName}">
+                                                            <StackPanel Spacing="2">
+                                                                <TextBlock Text="{Binding Title}" TextWrapping="Wrap" FontWeight="SemiBold" Foreground="{ThemeResource TextPrimaryBrush}"/>
+                                                                <TextBlock Text="{Binding ServiceLine}" TextWrapping="Wrap" FontSize="12"
+                                                                           Foreground="{Binding NeedsService, Converter={StaticResource BoolToBrushConverter}, ConverterParameter=WarningTextBrush|TextMutedBrush}"/>
+                                                            </StackPanel>
+                                                        </Button>
+                                                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center"
+                                                                    Visibility="{Binding ShowsActions, Converter={StaticResource BoolToVisibleConverter}}">
+                                                            <Button Content="صلّح" MinHeight="44" MinWidth="64" Style="{StaticResource SecondaryButtonStyle}"
+                                                                    Click="OnEditAddress"
+                                                                    AutomationProperties.Name="{Binding EditName}"/>
+                                                            <Button Content="مسح" MinHeight="44" MinWidth="56" Style="{StaticResource DangerOutlineButtonStyle}"
+                                                                    Click="OnAskDeleteAddress"
+                                                                    AutomationProperties.Name="{Binding DeleteName}"/>
+                                                        </StackPanel>
+                                                        <Border Grid.Row="1" Grid.ColumnSpan="2" Background="{ThemeResource DangerBackgroundBrush}" CornerRadius="8" Padding="8,6"
+                                                                Visibility="{Binding IsConfirmingDelete, Converter={StaticResource BoolToVisibleConverter}}">
+                                                            <Grid ColumnSpacing="6">
+                                                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                                                <TextBlock Text="تمسح العنوان ده؟ الأوردرات القديمة مش هتتغير." TextWrapping="Wrap" VerticalAlignment="Center"
+                                                                           FontWeight="SemiBold" Foreground="{ThemeResource DangerBrush}"/>
+                                                                <Button Grid.Column="1" Content="أيوه، امسح" MinHeight="44" Style="{StaticResource DangerButtonStyle}"
+                                                                        Click="OnConfirmDeleteAddress"
+                                                                        AutomationProperties.Name="{Binding DeleteName}"/>
+                                                                <Button Grid.Column="2" Content="لأ" MinHeight="44" MinWidth="48" Style="{StaticResource GhostButtonStyle}"
+                                                                        Click="OnCancelDeleteAddress" AutomationProperties.Name="متمسحش العنوان"/>
+                                                            </Grid>
+                                                        </Border>
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <!-- Two saved addresses that look like one place written twice. -->
+                                    <ItemsControl ItemsSource="{Binding LookAlikeAddresses}" IsTabStop="False">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Background="{ThemeResource WarningBackgroundBrush}" CornerRadius="10" Padding="10,8" Margin="0,0,0,6">
+                                                    <Grid ColumnSpacing="8">
+                                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                                        <TextBlock TextWrapping="Wrap" VerticalAlignment="Center" FontSize="13" Foreground="{ThemeResource WarningTextBrush}">
+                                                            <Run Text="شكلهم عنوان واحد: «"/><Run Text="{Binding Merge.FullText}"/><Run Text="» و«"/><Run Text="{Binding Keep.FullText}"/><Run Text="»"/>
+                                                        </TextBlock>
+                                                        <Button Grid.Column="1" Content="خليهم عنوان واحد" MinHeight="44" Style="{StaticResource SecondaryButtonStyle}"
+                                                                Click="OnMergeLookAlike"
+                                                                AutomationProperties.Name="خليهم عنوان واحد"/>
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <Button Content="+ عنوان جديد" HorizontalAlignment="Stretch" MinHeight="44" Style="{StaticResource GhostButtonStyle}"
+                                            Command="{Binding NewAddressCommand}" Click="CloseAddressFlyout" AutomationProperties.AutomationId="Bar_NewAddress"/>
+                                </StackPanel>
+                            </Flyout>
+                        </Button.Flyout>
+                    </Button>
+                </Grid>
+
+                <!-- Nobody found for the number typed: register them with it. -->
+                <StackPanel Orientation="Horizontal" Spacing="10" Visibility="{Binding IsCustomerSearchOpen, Converter={StaticResource BoolToVisibleConverter}}">
+                    <Button Content="+ زبون جديد بالرقم ده" MinHeight="40" Style="{StaticResource GhostButtonStyle}"
+                            Command="{Binding StartNewCustomerFromSearchCommand}" AutomationProperties.AutomationId="Bar_NewCustomer"/>
+                    <TextBlock Text="{Binding CustomerSearchError}" TextWrapping="Wrap" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{ThemeResource DangerBrush}"
+                               Visibility="{Binding CustomerSearchError, Converter={StaticResource NullToCollapsedConverter}}"/>
+                </StackPanel>
+
+                <!-- ============ where ============ -->
+                <Grid ColumnSpacing="10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="240"/>
+                        <ColumnDefinition Width="150"/>
+                        <ColumnDefinition Width="200"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBox x:Name="AddressLineBox" MinHeight="44" KeyDown="OnAddressLineKeyDown"
+                             PlaceholderText="العنوان: الشارع، عمارة، دور، شقة، علامة"
+                             AutomationProperties.Name="العنوان في سطر واحد" AutomationProperties.AutomationId="Bar_AddressLine"
+                             Text="{Binding DeliveryAddressLine, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                    <AutoSuggestBox x:Name="ServiceBox" Grid.Column="1" HorizontalAlignment="Stretch" MinHeight="44"
+                                    PlaceholderText="خدمة التوصيل" AutomationProperties.Name="خدمة التوصيل" AutomationProperties.AutomationId="Bar_Service"
+                                    Text="{Binding DeliveryServiceQuery, Mode=TwoWay}" ItemsSource="{Binding DeliveryServiceSuggestions}"
+                                    DisplayMemberPath="PickerLabel" TextMemberPath="Name"
+                                    TextChanged="OnServiceTextChanged" SuggestionChosen="OnServiceChosen"
+                                    QuerySubmitted="OnServiceSubmitted" GotFocus="OnServiceFocused"/>
+                    <TextBox Grid.Column="2" MinHeight="44" PlaceholderText="المنطقة" AutomationProperties.Name="المنطقة" AutomationProperties.AutomationId="Bar_Area"
+                             Text="{Binding DeliveryArea, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                    <TextBox Grid.Column="3" MinHeight="44" MaxLength="500" PlaceholderText="ملاحظات للطيار" AutomationProperties.Name="ملاحظات التوصيل"
+                             AutomationProperties.AutomationId="Bar_Notes" Text="{Binding DeliveryNotes, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                </Grid>
+
+                <!-- What the program understood from the line. -->
+                <ItemsRepeater ItemsSource="{Binding AddressLineChips}" AutomationProperties.AutomationId="Bar_Chips" AutomationProperties.Name="العنوان مفهوم كده">
+                    <ItemsRepeater.Layout><StackLayout Orientation="Horizontal" Spacing="6"/></ItemsRepeater.Layout>
+                    <ItemsRepeater.ItemTemplate>
+                        <DataTemplate>
+                            <Border Background="{ThemeResource InfoBackgroundBrush}" CornerRadius="10" Padding="10,3">
+                                <TextBlock FontSize="13" Foreground="{ThemeResource TextPrimaryBrush}">
+                                    <Run Text="{Binding Label}" Foreground="{ThemeResource TextMutedBrush}"/><Run Text=": "/><Run Text="{Binding Value}" FontWeight="SemiBold"/>
+                                </TextBlock>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsRepeater.ItemTemplate>
+                </ItemsRepeater>
+
+                <!-- A saved address being fixed: put the fix on it, keep it and save this as another one, or go back. -->
+                <Border Background="{ThemeResource InfoBackgroundBrush}" BorderBrush="{ThemeResource BrandPrimaryBrush}" BorderThickness="1" CornerRadius="10" Padding="10,8"
+                        Visibility="{Binding IsEditingAddress, Converter={StaticResource BoolToVisibleConverter}}">
+                    <Grid ColumnSpacing="8">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                        <TextBlock Text="بتصلّح عنوان محفوظ: عدّل السطر اللي فوق، وبعدين اختار." TextWrapping="Wrap" VerticalAlignment="Center" FontWeight="SemiBold"
+                                   Foreground="{ThemeResource TextPrimaryBrush}"/>
+                        <Button Grid.Column="1" Content="صلّح العنوان ده" MinHeight="44" Style="{StaticResource SuccessButtonStyle}"
+                                Command="{Binding SaveAddressEditCommand}" AutomationProperties.AutomationId="Bar_SaveFix"/>
+                        <Button Grid.Column="2" Content="احفظه عنوان جديد" MinHeight="44" Style="{StaticResource SecondaryButtonStyle}"
+                                Command="{Binding SaveAddressAsNewCommand}" AutomationProperties.AutomationId="Bar_SaveAsNew"/>
+                        <Button Grid.Column="3" Content="رجوع" MinHeight="44" Style="{StaticResource GhostButtonStyle}"
+                                Command="{Binding CancelEditAddressCommand}" AutomationProperties.AutomationId="Bar_CancelFix"
+                                AutomationProperties.Name="رجوع من تصليح العنوان"/>
+                    </Grid>
+                </Border>
+
+                <TextBlock Text="⚠ فيه عنوانين محفوظين شكلهم واحد - افتح «العناوين المحفوظة» وخليهم عنوان واحد." TextWrapping="Wrap" FontSize="13"
+                           Foreground="{ThemeResource WarningTextBrush}" AutomationProperties.AutomationId="Bar_LookAlikeHint"
+                           Visibility="{Binding LookAlikeAddresses.Count, Converter={StaticResource CountToVisibleConverter}}"/>
+                <!-- Owner, 2026-12-22 («الاقتراحات بدوسة»): applied only when pressed. -->
+                <ItemsControl ItemsSource="{Binding AddressSuggestions}" AutomationProperties.AutomationId="Bar_AddressSuggestions" IsTabStop="False"
+                              Visibility="{Binding AddressSuggestions.Count, Converter={StaticResource CountToVisibleConverter}}">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="6"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Background="{ThemeResource InfoBackgroundBrush}" BorderBrush="{ThemeResource BrandPrimaryBrush}" BorderThickness="1" CornerRadius="10" Padding="10,4">
+                                <Grid ColumnSpacing="8">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <TextBlock Text="{Binding Text}" TextWrapping="Wrap" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{ThemeResource TextPrimaryBrush}"/>
+                                    <Button Grid.Column="1" Content="{Binding ActionLabel}" MinHeight="40" MinWidth="72" Style="{StaticResource SecondaryButtonStyle}"
+                                            Command="{Binding DataContext.ApplyAddressSuggestionCommand, ElementName=Root}" CommandParameter="{Binding}"
+                                            AutomationProperties.Name="{Binding ActionName}"/>
+                                    <Button Grid.Column="2" Content="✕" MinHeight="40" MinWidth="44" Style="{StaticResource GhostButtonStyle}"
+                                            Command="{Binding DataContext.DismissAddressSuggestionCommand, ElementName=Root}" CommandParameter="{Binding}"
+                                            AutomationProperties.Name="{Binding DismissName}"/>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+
+            <!-- ============ warnings: shown folded or open ============ -->
+            <Border Background="{ThemeResource DangerBackgroundBrush}" CornerRadius="8" Padding="10,6"
+                    Visibility="{Binding CustomerLookupFailed, Converter={StaticResource BoolToVisibleConverter}}">
+                <TextBlock Text="{Binding CustomerLookupMessage}" TextWrapping="Wrap" FontWeight="SemiBold" Foreground="{ThemeResource DangerBrush}"
+                           AutomationProperties.AutomationId="Bar_LookupFailed"/>
+            </Border>
+            <Border Background="{ThemeResource DangerBackgroundBrush}" CornerRadius="8" Padding="10,6"
+                    Visibility="{Binding CustomerWarning, Converter={StaticResource NullToCollapsedConverter}}">
+                <TextBlock Text="{Binding CustomerWarning}" TextWrapping="Wrap" FontWeight="SemiBold" Foreground="{ThemeResource DangerBrush}"
+                           AutomationProperties.AutomationId="Bar_CustomerWarning"/>
+            </Border>
+            <TextBlock Text="{Binding SavedAddressError}" TextWrapping="Wrap" FontWeight="SemiBold" Foreground="{ThemeResource DangerBrush}"
+                       Visibility="{Binding SavedAddressError, Converter={StaticResource NullToCollapsedConverter}}"/>
+            <TextBlock Text="{Binding DeliveryError}" Foreground="{ThemeResource DangerBrush}" TextWrapping="Wrap"
+                       Visibility="{Binding DeliveryError, Converter={StaticResource NullToCollapsedConverter}}"/>
+        </StackPanel>
+    </Border>
+</UserControl>

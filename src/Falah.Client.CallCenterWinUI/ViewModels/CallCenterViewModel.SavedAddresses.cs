@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using Falah.Application.Customers;
 using Falah.Application.Delivery;
 using Falah.Client.Ordering;
+using Falah.Domain.Customers;
 
 namespace Falah.Client.CallCenterWinUI.ViewModels;
 
@@ -111,8 +112,127 @@ public partial class CallCenterViewModel
     private void AddressFieldChanged()
     {
         if (_fillingForm) return;
+        if (!_typingAddressLine) ShowAddressLine();
+        RefreshAddressLineChips();
         RefreshAddressCards();
         RefreshAddressSuggestions();
+        NotifyDeliverySummary();
+    }
+
+    // ---------------- owner, 2026-12-25: the address in one line, and «جاهز» before «تسجيل» ----------------
+
+    /// <summary>The address as the caller says it («عباس العقاد عمارة 12 الدور التالت شقة 4»), split by the program into the
+    /// saved parts; a saved address picked or a part changed elsewhere is shown back in it.</summary>
+    [ObservableProperty] private string _deliveryAddressLine = "";
+    /// <summary>What the program understood from the line, piece by piece.</summary>
+    public ObservableCollection<AddressLineChip> AddressLineChips { get; } = new();
+    private bool _typingAddressLine;
+
+    partial void OnDeliveryAddressLineChanged(string value)
+    {
+        if (_fillingForm) return;
+        var parts = AddressLine.Parse(value);
+        _fillingForm = true;
+        try
+        {
+            // A line the program cannot split is kept whole as the street, never lost.
+            DeliveryStreet = parts?.Street ?? (value ?? "").Trim();
+            DeliveryBuilding = parts?.Building ?? "";
+            DeliveryFloor = parts?.Floor ?? "";
+            DeliveryApartment = parts?.Apartment ?? "";
+            DeliveryLandmark = parts?.Landmark ?? "";
+        }
+        finally { _fillingForm = false; }
+        // What is being typed is not rewritten under the cursor.
+        _typingAddressLine = true;
+        try { AddressFieldChanged(); }
+        finally { _typingAddressLine = false; }
+    }
+
+    private void ShowAddressLine()
+    {
+        var was = _fillingForm;
+        _fillingForm = true;
+        try { DeliveryAddressLine = AddressLine.Compose(DeliveryStreet, DeliveryBuilding, DeliveryFloor, DeliveryApartment, DeliveryLandmark); }
+        finally { _fillingForm = was; }
+    }
+
+    private void RefreshAddressLineChips()
+    {
+        var chips = string.IsNullOrWhiteSpace(DeliveryStreet) ? Array.Empty<AddressLineChip>()
+            : CustomerBarRules.Chips(new AddressLineParts(DeliveryStreet.Trim(), PartOrNull(DeliveryBuilding), PartOrNull(DeliveryFloor),
+                PartOrNull(DeliveryApartment), PartOrNull(DeliveryLandmark)));
+        if (chips.SequenceEqual(AddressLineChips)) return;
+        AddressLineChips.Clear();
+        foreach (var chip in chips) AddressLineChips.Add(chip);
+    }
+
+    private static string? PartOrNull(string? part) => string.IsNullOrWhiteSpace(part) ? null : part.Trim();
+
+    /// <summary>Ready with the delivery fee, or the first thing missing - an address fix not saved yet counts as missing.</summary>
+    public DeliveryReadiness Readiness => CustomerBarRules.Readiness(
+        CustomerBarRules.FirstMissing(CustomerPhone, CustomerName, SelectedDeliveryService, DeliveryArea, DeliveryStreet),
+        IsEditingAddress, SelectedDeliveryService);
+    public bool IsDeliveryReady => Readiness.IsReady;
+
+    private void NotifyReadiness()
+    {
+        OnPropertyChanged(nameof(Readiness));
+        OnPropertyChanged(nameof(IsDeliveryReady));
+        OnPropertyChanged(nameof(CustomerSideLine));
+        var ready = IsDeliveryReady;
+        var delivery = IsDelivery;
+        if (!delivery) IsCustomerWindowOpen = false;
+        else if (!ready && (_wasDeliveryReady || !_wasDelivery) && CustomerWindowMayOpen) IsCustomerWindowOpen = true;
+        // Not noted while nothing can be changed (no shift, an operation in flight): the window opens once it can.
+        if (!delivery || CustomerWindowMayOpen) { _wasDeliveryReady = delivery && ready; _wasDelivery = delivery; }
+    }
+
+    // ---------------- owner, 2026-12-26 («خليه زي ما كان»): the customer's details in a window ----------------
+
+    /// <summary>The bar opens in a window from <see cref="CustomerSideLine"/> in the order panel, as the delivery details did
+    /// before 2026-12-25. It opens by itself when a delivery is started (the order type chosen, a new order, the first one
+    /// once the shift is open) or when something goes missing after it was ready, and when the order is sent with something
+    /// missing; it closes on «تم» once ready, on Esc or ×, and when a known customer is chosen and nothing is missing.</summary>
+    [ObservableProperty] private bool _isCustomerWindowOpen;
+    private bool _wasDeliveryReady;
+    private bool _wasDelivery;
+
+    public string CustomerSideLine => CustomerBarRules.SideLine(CustomerName, CustomerPhone, DeliveryAddressLine, DeliveryArea,
+        SelectedDeliveryService, DeliveryNotes);
+
+    [RelayCommand]
+    private void OpenCustomerWindow() { if (IsDelivery && CustomerWindowMayOpen) IsCustomerWindowOpen = true; }
+
+    /// <summary>«تم»: closes once nothing is missing; otherwise the window stays and its readiness line says what.</summary>
+    [RelayCommand]
+    private void FinishCustomerWindow() { if (IsDeliveryReady) IsCustomerWindowOpen = false; }
+
+    [RelayCommand]
+    private void CloseCustomerWindow() => IsCustomerWindowOpen = false;
+
+    /// <summary>A customer picked from the search: the window has done its job when nothing is missing.</summary>
+    private void OnCustomerChosen()
+    {
+        if (IsDeliveryReady) IsCustomerWindowOpen = false;
+        CustomerChosen?.Invoke(this, EventArgs.Empty);
+    }
+
+    partial void OnDeliveryNotesChanged(string value) => OnPropertyChanged(nameof(CustomerSideLine));
+
+    partial void OnEditingAddressIdChanged(string? value) => NotifyDeliverySummary();
+
+    /// <summary>«احفظه عنوان جديد»: the fix is not put on the saved address; the order goes to what was typed and saves it as
+    /// another address of this customer after «تسجيل».</summary>
+    [RelayCommand]
+    private void SaveAddressAsNew()
+    {
+        if (!IsEditingAddress) return;
+        SavedAddressError = null;
+        EndAddressEdit();
+        _pickedAddress = null;
+        SelectedSavedAddress = null;
+        RefreshAddressCards();
         NotifyDeliverySummary();
     }
 
@@ -149,6 +269,7 @@ public partial class CallCenterViewModel
         _confirmingDeleteId = null;
         SavedAddressError = null;
         RefreshAddressCards();
+        RefreshLookAlikes();
     }
 
     private void ShowSavedAddresses(CustomerDto customer)
@@ -156,6 +277,7 @@ public partial class CallCenterViewModel
         SavedAddresses.Clear();
         foreach (var address in customer.Addresses.OrderByDescending(a => a.LastUsedAtUtc)) SavedAddresses.Add(address);
         RefreshAddressCards();
+        RefreshLookAlikes();
     }
 
     /// <summary>A known caller usually wants the same place: the last used address is filled in, only into an empty form.</summary>
@@ -205,12 +327,14 @@ public partial class CallCenterViewModel
             DeliveryFloor = form.Floor;
             DeliveryApartment = form.Apartment;
             DeliveryLandmark = form.Landmark;
+            DeliveryAddressLine = AddressLine.Compose(form.Street, form.Building, form.Floor, form.Apartment, form.Landmark);
             DeliveryNotes = form.Notes;
             SelectedDeliveryService = form.Service;
             DeliveryServiceQuery = form.Service?.Name ?? "";
             _areaFromService = form.Service?.Name;
         }
         finally { _fillingForm = false; }
+        RefreshAddressLineChips();
         RefreshAddressCards();
         RefreshAddressSuggestions();
         NotifyDeliverySummary();
@@ -296,6 +420,58 @@ public partial class CallCenterViewModel
             if (SavedAddresses.FirstOrDefault(a => a.Id == addressId) is { } saved) UseSavedAddress(saved);
             SavedAddressesChanged();
             return true;
+        }
+        finally { IsSavingAddress = false; }
+    }
+
+    /// <summary>«+ عنوان جديد»: the customer stays, the address line and the service start empty.</summary>
+    [RelayCommand]
+    private void NewAddress()
+    {
+        if (!CanEditOperation || IsSavingAddress) return;
+        CancelEditAddress();
+        _confirmingDeleteId = null;
+        ClearAddressForm();
+    }
+
+    // ---------------- owner, 2026-12-25: «خليهم عنوان واحد» (any order taker; the server audits who) ----------------
+
+    /// <summary>Saved addresses of this customer that look like one place written twice, each with the one it goes into.</summary>
+    public ObservableCollection<LookAlikePair> LookAlikeAddresses { get; } = new();
+
+    private void RefreshLookAlikes()
+    {
+        var pairs = CustomerBarRules.LookAlikes(SavedAddresses.ToList());
+        if (pairs.SequenceEqual(LookAlikeAddresses)) return;
+        LookAlikeAddresses.Clear();
+        foreach (var pair in pairs) LookAlikeAddresses.Add(pair);
+    }
+
+    /// <summary>The older address goes into the one used last; an order that was going to it goes to the one kept.</summary>
+    [RelayCommand]
+    private async Task MergeLookAlikeAsync(LookAlikePair? pair)
+    {
+        if (pair is null || CustomerId is not { } customerId || !CanEditOperation || IsSavingAddress) return;
+        SavedAddressError = null;
+        IsSavingAddress = true;
+        try
+        {
+            var result = await _session.Api.MergeCustomerAddressesAsync(customerId, new MergeCustomerAddressesRequest(pair.Keep.Id, new[] { pair.Merge.Id }));
+            if (CustomerId != customerId) return;   // another caller meanwhile
+            if (!result.Success || result.Value is null)
+            {
+                SavedAddressError = result.Error ?? "تعذر دمج العنوانين. حاول تاني.";
+                return;
+            }
+            if (EditingAddressId == pair.Merge.Id) CancelEditAddress();
+            var wentToMerged = _pickedAddress?.Id == pair.Merge.Id;
+            // The kept address may come back with parts taken from the merged one (seen on screen 2026-12-25: «عمارة 7»), so
+            // the form shows it again when it still shows either address untouched.
+            var showsPicked = wentToMerged ? CurrentForm.Shows(pair.Merge) : _pickedAddress?.Id == pair.Keep.Id && CurrentForm.Shows(pair.Keep);
+            ShowSavedAddresses(result.Value);
+            if (showsPicked && SavedAddresses.FirstOrDefault(a => a.Id == pair.Keep.Id) is { } kept) UseSavedAddress(kept);
+            else if (wentToMerged) { _pickedAddress = null; SelectedSavedAddress = null; RefreshAddressCards(); }   // typed over: kept as typed
+            SavedAddressesChanged();
         }
         finally { IsSavingAddress = false; }
     }

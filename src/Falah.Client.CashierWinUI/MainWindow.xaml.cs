@@ -36,6 +36,8 @@ public partial class MainWindow : Window
         var fullScreen = new KeyboardAccelerator { Key = Windows.System.VirtualKey.F11 };
         fullScreen.Invoked += (_, args) => { args.Handled = true; StationWindow.ToggleFullScreen(AppWindow); };
         RootGrid.KeyboardAccelerators.Add(fullScreen);
+        // No «F11» key tip floating over the screen: the whole window owns this shortcut.
+        RootGrid.KeyboardAcceleratorPlacementMode = KeyboardAcceleratorPlacementMode.Hidden;
 
         // Applied before the rest of the tree is populated: RootGrid.RequestedTheme is inherited
         // by every descendant, so whatever is realised next (login screen or the full shell) is

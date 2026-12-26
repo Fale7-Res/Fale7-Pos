@@ -3,6 +3,7 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:controls="using:Falah.Client.CashierWinUI.Controls"
+             xmlns:design="using:Falah.Client.Design"
              FlowDirection="RightToLeft">
     <!--
         Reading order is the order the questions get asked: what still needs a person, what we took,
@@ -43,6 +44,41 @@
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="28,0,28,24"
                       Visibility="{Binding HasData, Converter={StaticResource BoolToVisibleConverter}}">
             <StackPanel Spacing="14">
+
+                <!-- One touch to where the day is worked, with the bar's own counts. -->
+                <ItemsControl ItemsSource="{Binding Shortcuts}" Visibility="{Binding HasShortcuts, Converter={StaticResource BoolToVisibleConverter}}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <ItemsWrapGrid Orientation="Horizontal" ItemWidth="252" ItemHeight="82"/>
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Button AutomationProperties.Name="{Binding AccessibleName}" AutomationProperties.AutomationId="{Binding AutomationId}"
+                                    Style="{StaticResource SecondaryButtonStyle}" CornerRadius="21" Margin="0,0,12,0" Padding="12,8"
+                                    MinHeight="72" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                    Command="{Binding ElementName=Root, Path=DataContext.OpenShortcutCommand}" CommandParameter="{Binding}">
+                                <Grid ColumnSpacing="12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Border Width="44" Height="44" CornerRadius="22">
+                                        <design:LayersView Recipe="{Binding Layers}" Seed="{Binding Key}" Sky="{ThemeResource LayerSkyBrush}" From="0.24" To="0.78" Wave="0.07"/>
+                                    </Border>
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Label}" FontSize="15" FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Text="{Binding Caption}" Style="{StaticResource CaptionText}" TextTrimming="CharacterEllipsis"/>
+                                    </StackPanel>
+                                    <Border Grid.Column="2" CornerRadius="13" MinWidth="26" Padding="8,2" VerticalAlignment="Center"
+                                            Background="{Binding IsUrgent, Converter={StaticResource BoolToBrushConverter}, ConverterParameter='DangerPillBrush|WarningPillBrush'}"
+                                            Visibility="{Binding HasBadge, Converter={StaticResource BoolToVisibleConverter}}">
+                                        <TextBlock Text="{Binding Badge}" FontWeight="Bold" HorizontalAlignment="Center" Foreground="{ThemeResource TextOnDarkBrush}"/>
+                                    </Border>
+                                </Grid>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
 
                 <!-- Work that needs a person. First, and gone entirely when there is none. -->
                 <Border Style="{StaticResource PageCardStyle}"
@@ -86,7 +122,7 @@
                                                            Foreground="{ThemeResource TextOnDarkBrush}"/>
                                             </Border>
                                             <TextBlock Grid.Column="2" Text="{Binding Text}" TextWrapping="Wrap"
-                                                       VerticalAlignment="Center" HorizontalAlignment="Right"
+                                                       VerticalAlignment="Center" HorizontalAlignment="Left"
                                                        Style="{StaticResource TableCellText}" FontWeight="SemiBold"/>
                                             <TextBlock Grid.Column="3" Text="{Binding OpenLabel}" VerticalAlignment="Center"
                                                        FontSize="12" Foreground="{ThemeResource BrandPrimaryBrush}"/>
@@ -108,13 +144,30 @@
                 <ItemsControl ItemsSource="{Binding Metrics}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
-                            <ItemsWrapGrid Orientation="Horizontal" ItemWidth="252" ItemHeight="132"/>
+                            <ItemsWrapGrid Orientation="Horizontal" ItemWidth="252" ItemHeight="148"/>
                         </ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
+                            <Grid Margin="0,0,12,12">
+                            <!-- Net sales, the first figure read, stands on the restaurant's layers (redesign 2026-12-26). -->
+                            <Border Background="{ThemeResource BrandDeepBrush}" CornerRadius="22"
+                                    Visibility="{Binding IsHeadline, Converter={StaticResource BoolToVisibleConverter}}">
+                                <Grid>
+                                    <design:LayersView Scene="house" Seed="dashboard" Height="38" VerticalAlignment="Top"
+                                                       Sky="{ThemeResource LayerSkyBrush}" Base="{ThemeResource BrandDeepBrush}" From="0.08" To="0.82" Wave="0.06"/>
+                                    <StackPanel VerticalAlignment="Bottom" Margin="16,0,16,10" Spacing="1">
+                                        <TextBlock Text="{Binding Label}" Style="{StaticResource CaptionText}" Foreground="{ThemeResource TextOnDarkMutedBrush}"/>
+                                        <TextBlock Text="{Binding ValueDisplay}" FontSize="24" FontWeight="ExtraBold" Foreground="{ThemeResource TextOnDarkBrush}"/>
+                                        <TextBlock Style="{StaticResource CaptionText}" Foreground="{ThemeResource TextOnDarkMutedBrush}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis">
+                                            <Run Text="{Binding DeltaDisplay}" FontWeight="Bold"/><Run Text="، "/><Run Text="{Binding Caption}"/>
+                                        </TextBlock>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
                             <Border Background="{ThemeResource CardBackgroundBrush}" BorderBrush="{ThemeResource CardBorderBrush}" BorderThickness="1"
-                                    CornerRadius="14" Padding="14,12" Margin="0,0,12,12">
+                                    CornerRadius="22" Padding="16,12"
+                                    Visibility="{Binding IsHeadline, Converter={StaticResource InverseBoolToVisibleConverter}}">
                                 <Grid RowSpacing="4">
                                     <Grid.RowDefinitions>
                                         <RowDefinition Height="Auto"/>
@@ -143,6 +196,7 @@
                                                TextWrapping="Wrap" MaxLines="2"/>
                                 </Grid>
                             </Border>
+                            </Grid>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>

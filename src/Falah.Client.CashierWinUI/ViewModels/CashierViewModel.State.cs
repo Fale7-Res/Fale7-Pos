@@ -26,9 +26,9 @@ public partial class CashierViewModel
         _pendingOpenShift is null && _pendingCloseShift is null && _pendingExpenseEdit is null && _pendingExpenseDelete is null && !_pendingElectronicConfirm.HasPending && !_pendingElectronicCancel.HasPending &&
         _pendingCollect is null;
     // Read afresh by keyboard accelerators; no shortcut may reach the cart behind a dialog.
-    public bool IsAnyModalOpen => IsCheckoutOpen || IsVariantPickerOpen || IsDeliveryEditorOpen || IsAddExpenseOpen || IsExpenseListOpen || IsEditExpenseOpen || IsDeleteExpenseOpen
+    public bool IsAnyModalOpen => IsCheckoutOpen || IsVariantPickerOpen || IsAddExpenseOpen || IsExpenseListOpen || IsEditExpenseOpen || IsDeleteExpenseOpen
         || IsSafeDropOpen || IsCashMovementOpen || IsCashDrawerOpen || IsCashCountOpen || IsOrderLookupOpen
-        || IsPickupEditorOpen || IsRefundOpen || IsCloseShiftOpen || IsClearCartOpen;
+        || IsPickupEditorOpen || IsRefundOpen || IsCloseShiftOpen || IsClearCartOpen || IsCustomerWindowOpen;
     public bool CanUseWorkspaceShortcuts => CanEditOperation && !HasCheckoutResult && !IsAnyModalOpen;
     public bool CanDiscount => _session.HasPermission("orders_discount");
     public bool CanViewDrawerBalance => _session.HasPermission("treasury_manage") || _session.HasPermission("reports_view");
@@ -98,6 +98,7 @@ public partial class CashierViewModel
         OnPropertyChanged(nameof(CanConfirmPendingPayment)); OnPropertyChanged(nameof(CanCancelPendingPayment));
         NotifyCheckoutAvailability();
         _header.Refresh();
+        NotifyReadiness();   // owner, 2026-12-26: the next delivery's customer window opens once the payment is done
     }
     private void NotifyTotals()
     {

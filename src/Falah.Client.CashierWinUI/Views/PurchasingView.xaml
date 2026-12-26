@@ -104,7 +104,7 @@
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
                                 <Border Background="{ThemeResource NeutralBackgroundBrush}" BorderBrush="{ThemeResource CardBorderBrush}"
-                                        BorderThickness="1" CornerRadius="12" Padding="12,8" Margin="0,0,8,0">
+                                        BorderThickness="1" CornerRadius="16" Padding="12,8" Margin="0,0,8,0">
                                     <StackPanel Spacing="2">
                                         <TextBlock Text="{Binding Label}" FontSize="11" Foreground="{ThemeResource TextMutedBrush}"/>
                                         <TextBlock FontWeight="Bold" FontSize="15" Foreground="{ThemeResource TextPrimaryBrush}"
@@ -136,7 +136,7 @@
                                     </TextBlock>
                                     <TextBlock Grid.Column="1" VerticalAlignment="Center" FontWeight="SemiBold"
                                                Text="{Binding RemainingPiastres, Converter={StaticResource PiastresToDisplayConverter}}"/>
-                                    <Border Grid.Column="2" Background="{ThemeResource DangerBackgroundBrush}" CornerRadius="8" Padding="8,3"
+                                    <Border Grid.Column="2" Background="{ThemeResource DangerBackgroundBrush}" CornerRadius="10" Padding="8,3"
                                             VerticalAlignment="Center">
                                         <TextBlock FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource DangerBrush}">
                                             <Run Text="متأخرة "/><Run Text="{Binding DaysOverdue}"/><Run Text=" يوم"/>
@@ -238,7 +238,7 @@
         </Grid>
 
         <Border Grid.Row="1" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,40"
-                Background="{ThemeResource TextPrimaryBrush}" CornerRadius="12" Padding="18,12"
+                Background="{ThemeResource TextPrimaryBrush}" CornerRadius="16" Padding="18,12"
                 Visibility="{Binding ActionNote, Converter={StaticResource NullToCollapsedConverter}}">
             <TextBlock Text="{Binding ActionNote}" Foreground="{ThemeResource CardBackgroundBrush}" FontWeight="SemiBold" TextWrapping="Wrap" MaxWidth="440"/>
         </Border>

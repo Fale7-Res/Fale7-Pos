@@ -87,15 +87,16 @@ public partial class CashierViewModel : ObservableObject
         // A search spans categories, so the icon a product falls back to is looked up from the
         // category it actually belongs to, not from whichever one happens to be selected.
         var iconByProduct = Categories
-            .SelectMany(c => c.Products.Select(p => (p.Id, c.Icon)))
-            .GroupBy(x => x.Id).ToDictionary(g => g.Key, g => g.First().Icon);
+            .SelectMany(c => c.Products.Select(p => (p.Id, c.Icon, c.Name)))
+            .GroupBy(x => x.Id).ToDictionary(g => g.Key, g => (g.First().Icon, g.First().Name));
         foreach (var p in source)
             VisibleProducts.Add(new ProductTile(
                 p,
                 OffersFor(p).Select(o => new OfferChoice(p, o)).ToList(),
                 _session.Api.ProductImageUri(p.Id, p.ImageVersion),
-                iconByProduct.TryGetValue(p.Id, out var icon) ? icon : null,
-                _bestSellerIds.Contains(p.Id)));
+                iconByProduct.TryGetValue(p.Id, out var section) ? section.Icon : null,
+                _bestSellerIds.Contains(p.Id), section.Name));
+        RefreshInOrder();
         OnPropertyChanged(nameof(HasNoResults));
         OnPropertyChanged(nameof(CatalogueTitle));
     }
@@ -265,6 +266,18 @@ public partial class CashierViewModel : ObservableObject
         OnPropertyChanged(nameof(CartItemCount));
         NotifyTotals();
         RefreshBasketTabs();
+        RefreshInOrder();
+        OnPropertyChanged(nameof(OrderLayers));
+    }
+
+    /// <summary>The order drawn as one sandwich, a layer per line (redesign 2026-12-26).</summary>
+    public Falah.Client.Design.LayerRecipe OrderLayers => Falah.Client.Design.IngredientPalette.ForOrder(Cart.Select(l => l.ProductName));
+
+    /// <summary>The number each product card carries.</summary>
+    private void RefreshInOrder()
+    {
+        var counts = Cart.GroupBy(l => l.ProductId).ToDictionary(g => g.Key, g => g.Sum(l => l.Quantity));
+        foreach (var tile in VisibleProducts) tile.InOrder.Count = counts.GetValueOrDefault(tile.Product.Id);
     }
 
     public int CartItemCount => Cart.Sum(l => l.Quantity);

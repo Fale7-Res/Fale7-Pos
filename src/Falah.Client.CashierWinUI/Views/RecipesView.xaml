@@ -64,7 +64,7 @@
                 </StackPanel>
             </Border>
 
-            <TextBox Grid.Column="1" Width="240" MinHeight="44" VerticalAlignment="Stretch"
+            <TextBox Grid.Column="1" Width="240" MinHeight="44" VerticalAlignment="Center"
                      Style="{StaticResource SearchBoxStyle}" PlaceholderText="ابحث باسم الصنف أو القسم"
                      Text="{Binding SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
 
@@ -129,7 +129,7 @@
 
                     <StackPanel Spacing="10" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="300" Padding="16"
                                 Visibility="{Binding HasNoRecipes, Converter={StaticResource BoolToVisibleConverter}}">
-                        <Border Width="60" Height="60" CornerRadius="20" Background="{ThemeResource NeutralBackgroundBrush}"
+                        <Border Width="60" Height="60" CornerRadius="26" Background="{ThemeResource NeutralBackgroundBrush}"
                                 HorizontalAlignment="Center">
                             <FontIcon Glyph="&#xE7C1;" FontSize="24" Foreground="{ThemeResource BrandPrimaryBrush}"/>
                         </Border>
@@ -154,7 +154,7 @@
                     <!-- Nothing selected: say what this side is for rather than leave it blank -->
                     <StackPanel Spacing="10" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="420" Padding="24"
                                 Visibility="{Binding HasSelection, Converter={StaticResource InverseBoolToVisibleConverter}}">
-                        <Border Width="64" Height="64" CornerRadius="22" Background="{ThemeResource NeutralBackgroundBrush}"
+                        <Border Width="64" Height="64" CornerRadius="28" Background="{ThemeResource NeutralBackgroundBrush}"
                                 HorizontalAlignment="Center">
                             <FontIcon Glyph="&#xE7BF;" FontSize="26" Foreground="{ThemeResource BrandPrimaryBrush}"/>
                         </Border>

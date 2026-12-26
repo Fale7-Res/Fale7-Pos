@@ -28,7 +28,7 @@
             <ScrollViewer HorizontalScrollMode="Auto" HorizontalScrollBarVisibility="Auto"
                           VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled">
                 <!-- Entries are appended here in code-behind, one per permitted group. -->
-                <StackPanel x:Name="NavBar" Orientation="Horizontal" Spacing="2" MinHeight="46"
+                <StackPanel x:Name="NavBar" Orientation="Horizontal" Spacing="2" MinHeight="54"
                             AutomationProperties.Name="أقسام النظام"/>
             </ScrollViewer>
         </Border>

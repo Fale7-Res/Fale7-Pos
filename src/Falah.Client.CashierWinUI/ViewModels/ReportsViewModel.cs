@@ -118,6 +118,10 @@ public partial class ReportsViewModel : ObservableObject
     [ObservableProperty] private FoodCostReportDto? _foodCost;
 
     public ObservableCollection<TopSellingItemDto> TopItems { get; } = new();
+    public ObservableCollection<SlowSellingItemDto> SlowItems { get; } = new();
+
+    /// <summary>«9 من 61 صنف في القائمة لم تُبَع في هذه الفترة» - the list shows ten; this says how many there are.</summary>
+    [ObservableProperty] private string _unsoldSummary = "";
 
     /// <summary>One product's row in the product x hour table: a quantity per column of
     /// <see cref="ActiveHours"/>, in the same order, plus the hour it sells hardest.</summary>
@@ -273,6 +277,14 @@ public partial class ReportsViewModel : ObservableObject
             TopItems.Clear();
             if (top.Success && top.Value is not null)
                 foreach (var t in top.Value) TopItems.Add(t);
+
+            var slow = await _session.Api.GetSlowItemsAsync(actor, from, to);
+            SlowItems.Clear();
+            // A server without this report yet leaves the panel saying so; the rest of the page is still true.
+            UnsoldSummary = slow.Value is not { } menu ? slow.Error ?? "تعذر تحميل الأصناف الأقل مبيعًا."
+                : menu.UnsoldCount == 0 ? "كل أصناف القائمة اتباع منها في هذه الفترة"
+                : $"{menu.UnsoldCount} من {menu.MenuItemCount} صنف في القائمة لم يُبَع في هذه الفترة";
+            foreach (var s in slow.Value?.Items ?? []) SlowItems.Add(s);
 
             var hourly = await _session.Api.GetProductHourlySalesAsync(actor, from, to);
             if (!hourly.Success || hourly.Value is null) { LoadError = hourly.Error ?? "تعذر تحميل مبيعات الأصناف بالساعة."; return; }

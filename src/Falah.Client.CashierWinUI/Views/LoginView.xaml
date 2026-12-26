@@ -1,23 +1,20 @@
 ﻿<UserControl x:Class="Falah.Client.CashierWinUI.Views.LoginView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:design="using:Falah.Client.Design"
              FlowDirection="RightToLeft">
-    <!-- Mirrors the reference app's LockScreenModal: dark background, red lock accent, PIN display,
-         a 3x3 + clear/0/backspace touch keypad, no username field anywhere - the server determines
-         who this PIN belongs to. -->
-    <Grid Background="{ThemeResource SurfaceBrush}">
-        <Border Background="{ThemeResource CardBackgroundBrush}" CornerRadius="24" Padding="40" Width="440"
+    <!-- PIN display and a 3x3 + clear/0/backspace touch keypad, no username field anywhere - the server determines who this
+         PIN belongs to. Redesign 2026-12-26: the restaurant's layers fill the screen behind the card. -->
+    <Grid Background="{ThemeResource SignInSkyBrush}">
+        <design:LayersView Scene="signin" Seed="فالح أبو العنبه" Base="{ThemeResource BrandDeepBrush}" From="0.27" To="0.86" Wave="0.045"/>
+        <Border Background="{ThemeResource CardBackgroundBrush}" CornerRadius="36" Padding="40,24" Width="440"
                 BorderBrush="{ThemeResource CardBorderBrush}" BorderThickness="1"
                 HorizontalAlignment="Center" VerticalAlignment="Center">
-            <StackPanel Spacing="4">
-                <Border Background="{ThemeResource InfoBackgroundBrush}" CornerRadius="16" Width="64" Height="64"
-                        HorizontalAlignment="Center" Margin="0,0,0,12">
-                    <TextBlock Text="🔒" FontSize="28" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                </Border>
+            <StackPanel Spacing="3">
+                <Image Source="ms-appx:///Assets/falah-logo.png" Height="118" HorizontalAlignment="Center" Margin="0,0,0,4"
+                       AutomationProperties.AccessibilityView="Raw"/>
                 <TextBlock Text="فالح أبو العنبه" Style="{StaticResource TitleText}" Foreground="{ThemeResource TextPrimaryBrush}" HorizontalAlignment="Center"/>
                 <TextBlock Text="نقطة البيع" Style="{StaticResource MutedText}" HorizontalAlignment="Center"/>
-                <TextBlock Text="شاشة النظام مقفلة لحماية العمليات المالية" Style="{StaticResource MutedText}"
-                           Foreground="{ThemeResource TextMutedBrush}" HorizontalAlignment="Center" Margin="0,4,0,20" TextAlignment="Center"/>
 
                 <!-- A real, visible PIN field. Previously this was a bare TextBlock whose bound value is
                      an empty string until the first digit lands, so the screen showed nothing at all
@@ -27,7 +24,7 @@
                            Foreground="{ThemeResource WarningTextBrush}" AutomationProperties.AutomationId="Login_PinChangePrompt"
                            Visibility="{Binding PinChangePrompt, Converter={StaticResource NullToCollapsedConverter}}"/>
                 <Border Background="{ThemeResource SurfaceBrush}" BorderBrush="{ThemeResource CardBorderBrush}" BorderThickness="1"
-                        CornerRadius="14" Height="56" Margin="0,0,0,8">
+                        CornerRadius="16" Height="56" Margin="0,10,0,8">
                     <Grid>
                         <TextBlock Text="{Binding PinDisplay}" FontSize="26" FontWeight="Black" Foreground="{ThemeResource BrandPrimaryBrush}"
                                    HorizontalAlignment="Center" VerticalAlignment="Center"/>
@@ -76,7 +73,7 @@
                      painted it red, which both read as an error state and broke the brand palette. -->
                 <Button AutomationProperties.AutomationId="Login_Submit" Content="{Binding SubmitLabel}"
                         Style="{StaticResource CtaButtonStyle}" Command="{Binding SubmitCommand}"
-                        Margin="0,16,0,0" MinHeight="52" FontSize="16" HorizontalAlignment="Stretch"/>
+                        Margin="0,16,0,0" MinHeight="56" FontSize="18" HorizontalAlignment="Stretch"/>
 
                 <TextBlock Text="أدخل رمزك الشخصي؛ سيحدد النظام المستخدم وصلاحياته تلقائيًا."
                            Style="{StaticResource MutedText}" Foreground="{ThemeResource TextMutedBrush}" TextAlignment="Center"

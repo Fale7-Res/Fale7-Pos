@@ -1,5 +1,6 @@
 <UserControl x:Class="Falah.Client.CallCenterWinUI.Views.CallCenterOrderPanelView" x:Name="Root"
  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:design="using:Falah.Client.Design"
  FlowDirection="RightToLeft">
 <!-- Owner 2026-11-24: the Call Center's order panel has the till's shape - CashierWinUI/Views/CartPanelView.xaml:
      same header, order-type segments, details button, two-row items, footer rows and buttons - so one look serves
@@ -7,13 +8,50 @@
      phone typed first, no payment choice (a delivery is paid in cash to the driver, a pickup at the counter), and
      the order is registered from here instead of going on to a payment screen. Kept in its own file for the
      WinUI XamlCompiler crash documented in CashierView.xaml.cs. -->
-<Border Background="{ThemeResource CardBackgroundBrush}" BorderBrush="{ThemeResource CardBorderBrush}" BorderThickness="1" CornerRadius="18" Margin="12,14,0,14">
+<Border Background="{ThemeResource CardBackgroundBrush}" BorderBrush="{ThemeResource CardBorderBrush}" BorderThickness="1" CornerRadius="24" Margin="12,14,0,14">
  <Border.Shadow><ThemeShadow/></Border.Shadow>
  <Grid>
-  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-  <StackPanel Padding="10,6" Spacing="4" IsHitTestVisible="{Binding CanEditOperation}">
+  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+  <StackPanel Padding="12,8" Spacing="4" IsHitTestVisible="{Binding CanEditOperation}">
+   <!-- Owner, 2026-12-26: the till's baskets here too - one per call. Tap a basket to work on it; + takes a new call;
+        × closes an empty basket (an order is dropped with «إلغاء»). -->
+   <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" HorizontalScrollMode="Enabled" VerticalScrollMode="Disabled">
+    <StackPanel Orientation="Horizontal" Spacing="6">
+     <ItemsControl ItemsSource="{Binding Baskets}">
+      <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="6"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+      <ItemsControl.ItemTemplate><DataTemplate>
+       <Border CornerRadius="16" BorderThickness="1" Padding="2"
+        BorderBrush="{Binding IsActive, Converter={StaticResource BoolToBrushConverter}, ConverterParameter=BrandDeepBrush|CardBorderBrush}"
+        Background="{Binding IsActive, Converter={StaticResource BoolToBrushConverter}, ConverterParameter=BrandDeepBrush|NeutralBackgroundBrush}">
+        <StackPanel Orientation="Horizontal" Spacing="2">
+         <Button Style="{StaticResource GhostButtonStyle}" MinHeight="40" Padding="10,4"
+          AutomationProperties.Name="{Binding AccessibleName}"
+          Command="{Binding ElementName=Root, Path=DataContext.SwitchBasketCommand}" CommandParameter="{Binding}">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+           <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold"
+            Foreground="{Binding IsActive, Converter={StaticResource BoolToBrushConverter}, ConverterParameter=TextOnDarkBrush|TextPrimaryBrush}" VerticalAlignment="Center"/>
+           <TextBlock Text="{Binding Caller}" FontSize="12" MaxWidth="90" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+            Foreground="{Binding IsActive, Converter={StaticResource BoolToBrushConverter}, ConverterParameter=TextOnDarkMutedBrush|TextMutedBrush}"
+            Visibility="{Binding Caller, Converter={StaticResource NullToCollapsedConverter}}"/>
+           <Border CornerRadius="9" MinWidth="20" Padding="6,0" Background="{ThemeResource CommitBrush}" VerticalAlignment="Center"
+            Visibility="{Binding HasItems, Converter={StaticResource BoolToVisibleConverter}}">
+            <TextBlock Text="{Binding Badge}" FontSize="12" FontWeight="Bold" Foreground="{ThemeResource CommitTextBrush}" HorizontalAlignment="Center"/>
+           </Border>
+          </StackPanel>
+         </Button>
+         <Button Content="×" AutomationProperties.Name="إغلاق السلة" Style="{StaticResource GhostButtonStyle}" MinHeight="40" MinWidth="32" Padding="0" FontSize="18"
+          Visibility="{Binding CanClose, Converter={StaticResource BoolToVisibleConverter}}"
+          Command="{Binding ElementName=Root, Path=DataContext.CloseBasketCommand}" CommandParameter="{Binding}"/>
+        </StackPanel>
+       </Border>
+      </DataTemplate></ItemsControl.ItemTemplate>
+     </ItemsControl>
+     <Button Content="+" AutomationProperties.Name="سلة جديدة" AutomationProperties.AutomationId="AddBasketButton" Style="{StaticResource SecondaryButtonStyle}"
+      MinHeight="44" MinWidth="44" Padding="0" FontSize="20" FontWeight="Bold" Command="{Binding AddBasketCommand}"/>
+    </StackPanel>
+   </ScrollViewer>
    <Grid ColumnSpacing="6"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-    <TextBlock Text="{Binding OrderTitle}" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{ThemeResource TextPrimaryBrush}"
+    <TextBlock Text="{Binding OrderTitle}" FontSize="17" FontWeight="Bold" VerticalAlignment="Center" Foreground="{ThemeResource TextPrimaryBrush}"
                AutomationProperties.AutomationId="CallCenter_OrderTitle"/>
     <Button Grid.Column="1" Content="نوع الطلب" MinHeight="38" Style="{StaticResource SecondaryButtonStyle}" Padding="8,4">
      <Button.Flyout><MenuFlyout>
@@ -22,6 +60,29 @@
      </MenuFlyout></Button.Flyout>
     </Button>
     <Border Grid.Column="2" VerticalAlignment="Center" Background="{ThemeResource InfoBackgroundBrush}" CornerRadius="10" Padding="8,3"><TextBlock Foreground="{ThemeResource BrandPrimaryBrush}" FontSize="12"><Run Text="{Binding CartItemCount}"/><Run Text=" صنف"/></TextBlock></Border></Grid>
+   <!-- Owner, 2026-12-26 («خليه زي ما كان»): a delivery's customer in one line, where the delivery details button was;
+        pressing it opens the customer window. -->
+   <Button Command="{Binding OpenCustomerWindowCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" MinHeight="44" Padding="10,6"
+           Style="{StaticResource SecondaryButtonStyle}" ToolTipService.ToolTip="{Binding CustomerSideLine}"
+           AutomationProperties.Name="{Binding CustomerSideLine}" AutomationProperties.AutomationId="Order_CustomerLine"
+           Visibility="{Binding IsDelivery, Converter={StaticResource BoolToVisibleConverter}}">
+    <Grid ColumnSpacing="8">
+     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+     <TextBlock Text="{Binding CustomerSideLine}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" FontSize="13"
+                VerticalAlignment="Center" Foreground="{ThemeResource TextPrimaryBrush}"/>
+     <Border Grid.Column="1" Background="{ThemeResource InfoBackgroundBrush}" CornerRadius="8" Padding="10,3" VerticalAlignment="Center">
+      <TextBlock Text="✎ تعديل" FontWeight="SemiBold" Foreground="{ThemeResource BrandPrimaryBrush}"/>
+     </Border>
+    </Grid>
+   </Button>
+   <!-- Owner, 2026-12-22: orders that never reached this customer before (failed or returned) - a delivery's or a pickup's. -->
+   <Border Background="{ThemeResource DangerBackgroundBrush}" CornerRadius="8" Padding="10,6"
+           Visibility="{Binding CustomerWarning, Converter={StaticResource NullToCollapsedConverter}}">
+       <TextBlock Text="{Binding CustomerWarning}" TextWrapping="Wrap" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource DangerBrush}"
+                  AutomationProperties.AutomationId="CallCenter_CustomerWarning"/>
+   </Border>
+   <!-- Owner, 2026-12-25: a delivery's customer is taken in the customer window (2026-12-26); a pickup's here, as before. -->
+   <StackPanel Spacing="4" Visibility="{Binding IsPickup, Converter={StaticResource BoolToVisibleConverter}}">
    <Grid ColumnSpacing="8">
     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
     <!-- Name and phone stay visible together while the operator takes the call. -->
@@ -48,12 +109,6 @@
     <TextBlock Text="{Binding CustomerLookupNote}" TextWrapping="Wrap" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource DangerBrush}"
                AutomationProperties.AutomationId="CallCenter_CustomerLookupFailed"/>
    </Border>
-   <!-- Owner, 2026-12-22: orders that never reached this customer before (failed or returned). -->
-   <Border Background="{ThemeResource DangerBackgroundBrush}" CornerRadius="8" Padding="10,6"
-           Visibility="{Binding CustomerWarning, Converter={StaticResource NullToCollapsedConverter}}">
-       <TextBlock Text="{Binding CustomerWarning}" TextWrapping="Wrap" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource DangerBrush}"
-                  AutomationProperties.AutomationId="CallCenter_CustomerWarning"/>
-   </Border>
    <!-- Owner, 2026-12-21: where the order goes and the delivery fee, in sight before the order is sent. -->
    <TextBlock Text="{Binding DeliveryTargetLine}" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis" FontSize="12"
               Foreground="{ThemeResource TextPrimaryBrush}" AutomationProperties.AutomationId="CallCenter_DeliveryTarget"
@@ -65,6 +120,7 @@
    <TextBlock Text="{Binding RepeatOrderNote}" TextWrapping="Wrap" FontSize="12" Foreground="{ThemeResource WarningTextBrush}"
               AutomationProperties.AutomationId="CallCenter_RepeatOrderNote"
               Visibility="{Binding RepeatOrderNote, Converter={StaticResource NullToCollapsedConverter}}"/>
+   </StackPanel>
   </StackPanel>
   <Grid Grid.Row="1" IsHitTestVisible="{Binding CanEditOperation}">
    <StackPanel x:Name="EmptyCartHint" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="8" Margin="12">
@@ -80,7 +136,11 @@
       <Grid ColumnSpacing="6" RowSpacing="0">
        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="44"/></Grid.ColumnDefinitions>
        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-       <StackPanel Spacing="1" VerticalAlignment="Center">
+       <!-- The item's colour: the layer it adds to the drawing under the order. -->
+       <Border Grid.RowSpan="2" Width="6" Margin="0,5" CornerRadius="3" HorizontalAlignment="Left" VerticalAlignment="Stretch">
+        <design:LayersView Recipe="{Binding Mark}" From="-1"/>
+       </Border>
+       <StackPanel Spacing="1" VerticalAlignment="Center" Margin="13,0,0,0">
         <TextBlock Text="{Binding ProductName}" Style="{StaticResource CartItemNameText}" TextWrapping="NoWrap" MaxLines="1" TextTrimming="CharacterEllipsis"/>
         <TextBlock Text="{Binding VariantName}" FontSize="12" Foreground="{ThemeResource TextMutedBrush}" Visibility="{Binding VariantName, Converter={StaticResource NullToCollapsedConverter}}"/>
         <TextBlock Text="{Binding AppliedOfferName}" FontSize="12" Foreground="{ThemeResource BrandPrimaryBrush}" Visibility="{Binding AppliedOfferName, Converter={StaticResource NullToCollapsedConverter}}"/>
@@ -88,7 +148,7 @@
        <TextBlock Grid.Column="1" Text="{Binding LineTotalDisplay}" FontSize="16" FontWeight="Bold" VerticalAlignment="Center" Foreground="{ThemeResource TextPrimaryBrush}"/>
        <Button Grid.Column="2" Content="×" AutomationProperties.Name="حذف الصنف" Style="{StaticResource GhostButtonStyle}" MinHeight="34" MinWidth="36" Padding="0" FontSize="22" VerticalAlignment="Center"
         Command="{Binding ElementName=Root, Path=DataContext.RemoveLineCommand}" CommandParameter="{Binding}"/>
-       <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+       <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center" Margin="13,0,0,0">
         <Button Content="+" AutomationProperties.Name="زيادة الكمية" Style="{StaticResource QuantityButtonStyle}" MinHeight="34" MinWidth="34" Command="{Binding ElementName=Root, Path=DataContext.IncreaseQuantityCommand}" CommandParameter="{Binding}"/>
         <Button Content="{Binding Quantity}" MinWidth="36" MinHeight="34" Padding="4,0" FontSize="17" FontWeight="SemiBold" Style="{StaticResource GhostButtonStyle}" ToolTipService.ToolTip="اضغط لكتابة العدد" AutomationProperties.Name="كتابة العدد" Command="{Binding ElementName=Root, Path=DataContext.OpenQuantityPadCommand}" CommandParameter="{Binding}"/>
         <Button Content="−" AutomationProperties.Name="تقليل الكمية" Style="{StaticResource QuantityButtonStyle}" MinHeight="34" MinWidth="34" Command="{Binding ElementName=Root, Path=DataContext.DecreaseQuantityCommand}" CommandParameter="{Binding}"/>
@@ -101,32 +161,41 @@
         </Button>
        </StackPanel>
        <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding UnitPriceDisplay}" FontSize="11" VerticalAlignment="Center" Foreground="{ThemeResource TextMutedBrush}"/>
-       <TextBlock Grid.Row="2" Grid.ColumnSpan="3" Text="{Binding Notes}" TextWrapping="Wrap" FontSize="12" Foreground="{ThemeResource TextMutedBrush}" Visibility="{Binding Notes, Converter={StaticResource NullToCollapsedConverter}}"/>
+       <TextBlock Grid.Row="2" Grid.ColumnSpan="3" Margin="13,0,0,2" Text="{Binding Notes}" TextWrapping="Wrap" FontSize="12" Foreground="{ThemeResource WarningTextBrush}" Visibility="{Binding Notes, Converter={StaticResource NullToCollapsedConverter}}"/>
       </Grid>
      </Border>
     </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
    </ScrollViewer>
   </Grid>
-  <Border Grid.Row="2" Background="{ThemeResource CartFooterBrush}" CornerRadius="0,0,18,18" BorderBrush="{ThemeResource CardBorderBrush}" BorderThickness="0,1,0,0" Padding="14,8">
+  <!-- The order as one sandwich: every line lays its own layer on the total. Nothing here until there is an item. -->
+  <design:LayersView x:Name="OrderStrata" Grid.Row="2" Height="84" Margin="0,0,0,-1" Visibility="Collapsed" Settles="True"
+   Recipe="{Binding OrderLayers}" Seed="order" Base="{ThemeResource CartFooterBrush}" To="0.86" Thickness="11" Wave="0.045"/>
+  <Border Grid.Row="3" Background="{ThemeResource CartFooterBrush}" CornerRadius="0,0,23,23" Padding="16,2,16,14">
    <Grid ColumnSpacing="12">
     <Grid.ColumnDefinitions><ColumnDefinition Width="2*"/><ColumnDefinition Width="3*"/></Grid.ColumnDefinitions>
     <Grid.RowDefinitions>
      <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="8"/><RowDefinition Height="1"/>
      <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
     </Grid.RowDefinitions>
-    <TextBlock Grid.Row="0" Grid.Column="0" Text="الأصناف" MinHeight="26" FontSize="13" VerticalAlignment="Center" Foreground="{ThemeResource TextMutedBrush}"/>
-    <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding CartSubtotalDisplay}" MinHeight="26" FontSize="14" TextAlignment="Left" VerticalAlignment="Center" Foreground="{ThemeResource TextPrimaryBrush}"/>
-    <TextBlock Grid.Row="1" Grid.Column="0" Text="التوصيل" MinHeight="26" FontSize="13" VerticalAlignment="Center" Foreground="{ThemeResource TextMutedBrush}" Visibility="{Binding IsDelivery, Converter={StaticResource BoolToVisibleConverter}}"/>
-    <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding DeliveryFeeDisplay}" MinHeight="26" FontSize="14" TextAlignment="Left" VerticalAlignment="Center" Foreground="{ThemeResource TextPrimaryBrush}" Visibility="{Binding IsDelivery, Converter={StaticResource BoolToVisibleConverter}}"/>
-    <Border Grid.Row="3" Grid.ColumnSpan="2" Height="1" Background="{ThemeResource CardBorderBrush}"/>
-    <TextBlock Grid.Row="4" Grid.Column="0" Text="الإجمالي" MinHeight="44" VerticalAlignment="Center" FontSize="14" FontWeight="SemiBold" Foreground="{ThemeResource TextPrimaryBrush}"/>
-    <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding GrandTotalDisplay}" MinHeight="44" VerticalAlignment="Center" TextAlignment="Left" FontSize="24" FontWeight="Bold" Foreground="{ThemeResource TextPrimaryBrush}"/>
+    <TextBlock Grid.Row="0" Grid.Column="0" Text="الأصناف" MinHeight="26" FontSize="13" VerticalAlignment="Center" Foreground="{ThemeResource TextOnDarkMutedBrush}"/>
+    <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding CartSubtotalDisplay}" MinHeight="26" FontSize="14" TextAlignment="Right" VerticalAlignment="Center" Foreground="{ThemeResource TextOnDarkBrush}"/>
+    <TextBlock Grid.Row="1" Grid.Column="0" Text="التوصيل" MinHeight="26" FontSize="13" VerticalAlignment="Center" Foreground="{ThemeResource TextOnDarkMutedBrush}" Visibility="{Binding IsDelivery, Converter={StaticResource BoolToVisibleConverter}}"/>
+    <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding DeliveryFeeDisplay}" MinHeight="26" FontSize="14" TextAlignment="Right" VerticalAlignment="Center" Foreground="{ThemeResource TextOnDarkBrush}" Visibility="{Binding IsDelivery, Converter={StaticResource BoolToVisibleConverter}}"/>
+    <Border Grid.Row="3" Grid.ColumnSpan="2" Height="1" Background="{ThemeResource GraphiteBorderBrush}"/>
+    <TextBlock Grid.Row="4" Grid.Column="0" Text="الإجمالي" MinHeight="44" VerticalAlignment="Center" FontSize="14" FontWeight="SemiBold" Foreground="{ThemeResource TextOnDarkBrush}"/>
+    <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding GrandTotalDisplay}" MinHeight="44" VerticalAlignment="Center" TextAlignment="Right" FontSize="30" FontWeight="Bold" Foreground="{ThemeResource TextOnDarkBrush}"/>
     <!-- How this order is paid - one line instead of a choice (owner 2026-11-24: the buttons were clutter). -->
-    <TextBlock Grid.Row="5" Grid.ColumnSpan="2" Text="{Binding PaymentHint}" FontSize="12" TextWrapping="Wrap" Foreground="{ThemeResource TextMutedBrush}"
+    <TextBlock Grid.Row="5" Grid.ColumnSpan="2" Text="{Binding PaymentHint}" FontSize="12" TextWrapping="Wrap" Foreground="{ThemeResource TextOnDarkMutedBrush}"
                AutomationProperties.AutomationId="CallCenter_PaymentHint"/>
     <StackPanel Grid.Row="6" Grid.ColumnSpan="2" Spacing="6" Margin="0,4,0,0">
-     <TextBlock Text="{Binding CheckoutError}" TextWrapping="Wrap" FontSize="13" Foreground="{ThemeResource DangerBrush}"
-                Visibility="{Binding CheckoutError, Converter={StaticResource NullToCollapsedConverter}}"/>
+     <!-- Owner, 2026-12-25: «جاهز» with the delivery fee, or exactly what is still missing. -->
+     <TextBlock Text="{Binding Readiness.Text}" TextWrapping="Wrap" FontSize="14" FontWeight="SemiBold"
+                Foreground="{Binding IsDeliveryReady, Converter={StaticResource BoolToBrushConverter}, ConverterParameter=TextOnDarkBrush|CommitBrush}"
+                AutomationProperties.AutomationId="CallCenter_Readiness"
+                Visibility="{Binding IsDelivery, Converter={StaticResource BoolToVisibleConverter}}"/>
+     <Border Background="{ThemeResource DangerBackgroundBrush}" CornerRadius="10" Padding="10,6" Visibility="{Binding CheckoutError, Converter={StaticResource NullToCollapsedConverter}}">
+      <TextBlock Text="{Binding CheckoutError}" TextWrapping="Wrap" FontSize="13" Foreground="{ThemeResource DangerBrush}"/>
+     </Border>
      <!-- Owner, 2026-11-25: the order reached a gift offer's amount and the offer says the operator adds the gift. -->
      <InfoBar IsOpen="True" IsClosable="False" Severity="Success" Message="{Binding GiftSuggestion}"
               AutomationProperties.AutomationId="Cart_GiftSuggestion" AutomationProperties.Name="هدية العرض"
@@ -142,11 +211,11 @@
             AutomationProperties.Name="تجاهل الطلب السابق المرفوض" AutomationProperties.AutomationId="DiscardRefusedCheckoutButton"/>
    <Grid Grid.Row="8" Grid.ColumnSpan="2" ColumnSpacing="8" Margin="0,6,0,0">
     <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-    <Button Content="إلغاء" Style="{StaticResource GhostButtonStyle}" Foreground="{ThemeResource TextMutedBrush}" FontSize="12" MinHeight="44"
+    <Button Content="إلغاء" Style="{StaticResource GhostButtonStyle}" BorderBrush="{ThemeResource TextOnDarkMutedBrush}" BorderThickness="1" Foreground="{ThemeResource TextOnDarkBrush}" FontSize="12" MinHeight="44"
             HorizontalAlignment="Stretch" IsEnabled="{Binding CanEditOperation}" Command="{Binding RequestClearOrderCommand}"/>
     <Button Grid.Column="1" AutomationProperties.Name="{Binding SubmitLabel}" AutomationProperties.AutomationId="SubmitCallCenterOrderButton"
             Content="{Binding SubmitLabel}" MinHeight="48" FontSize="16" Style="{StaticResource CtaButtonStyle}" HorizontalAlignment="Stretch"
-            Command="{Binding SubmitOrderCommand}" IsEnabled="{Binding IsShiftOpen}"/>
+            Command="{Binding SubmitOrderCommand}" IsEnabled="{Binding CanRegisterOrder}"/>
    </Grid>
    </Grid>
   </Border>

@@ -41,7 +41,7 @@
                             <Run Text="{Binding Settings.SubName}"/><Run Text=" — خدمة 24 ساعة"/>
                         </TextBlock>
                         <TextBlock Text="{Binding Settings.Address}" Style="{StaticResource CaptionText}" HorizontalAlignment="Center"/>
-                        <Border Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="999" Padding="12,5" Margin="0,6,0,0" HorizontalAlignment="Center">
+                        <Border Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="13" Padding="12,5" Margin="0,6,0,0" HorizontalAlignment="Center">
                             <TextBlock FontWeight="Bold" FontSize="12">
                                 <Run Text="تقرير العمليات لليوم: "/><Run Text="{Binding BusinessDateDisplay}"/>
                             </TextBlock>
@@ -56,7 +56,7 @@
                                 <ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
-                            <Border Background="{ThemeResource SuccessBackgroundBrush}" CornerRadius="14" Padding="12">
+                            <Border Background="{ThemeResource SuccessBackgroundBrush}" CornerRadius="18" Padding="12">
                                 <StackPanel Spacing="2">
                                     <!-- Net of the day's refunds, VAT included (METRIC_DEFINITIONS: NetSales). It was
                                          labelled "إجمالي" (gross), which is a different figure. -->
@@ -67,31 +67,31 @@
                                     </TextBlock>
                                 </StackPanel>
                             </Border>
-                            <Border Grid.Column="1" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="14" Padding="12">
+                            <Border Grid.Column="1" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="18" Padding="12">
                                 <StackPanel Spacing="2">
                                     <TextBlock Text="مبيعات نقدية (كاش)" Style="{StaticResource CaptionText}"/>
                                     <TextBlock Text="{Binding Summary.Sales.CashPiastres, Converter={StaticResource PiastresToDisplayConverter}}" FontWeight="Bold"/>
                                 </StackPanel>
                             </Border>
-                            <Border Grid.Column="2" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="14" Padding="12">
+                            <Border Grid.Column="2" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="18" Padding="12">
                                 <StackPanel Spacing="2">
                                     <TextBlock Text="مبيعات بطاقات (فيزا)" Style="{StaticResource CaptionText}"/>
                                     <TextBlock Text="{Binding Summary.Sales.CardPiastres, Converter={StaticResource PiastresToDisplayConverter}}" FontWeight="Bold" Foreground="{ThemeResource InfoBrush}"/>
                                 </StackPanel>
                             </Border>
-                            <Border Grid.Column="3" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="14" Padding="12">
+                            <Border Grid.Column="3" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="18" Padding="12">
                                 <StackPanel Spacing="2">
                                     <TextBlock Text="مبيعات InstaPay" Style="{StaticResource CaptionText}"/>
                                     <TextBlock Text="{Binding Summary.Sales.InstaPayPiastres, Converter={StaticResource PiastresToDisplayConverter}}" FontWeight="Bold" Foreground="{ThemeResource InstaPayBrush}"/>
                                 </StackPanel>
                             </Border>
-                            <Border Grid.Column="4" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="14" Padding="12">
+                            <Border Grid.Column="4" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="18" Padding="12">
                                 <StackPanel Spacing="2">
                                     <TextBlock Text="مبيعات محافظ إلكترونية" Style="{StaticResource CaptionText}"/>
                                     <TextBlock Text="{Binding Summary.Sales.WalletPiastres, Converter={StaticResource PiastresToDisplayConverter}}" FontWeight="Bold"/>
                                 </StackPanel>
                             </Border>
-                            <Border Grid.Column="5" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="14" Padding="12">
+                            <Border Grid.Column="5" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="18" Padding="12">
                                 <StackPanel Spacing="2">
                                     <TextBlock Text="عدد الطلبات المنفذة" Style="{StaticResource CaptionText}"/>
                                     <TextBlock Text="{Binding Summary.Sales.OrderCount}" FontWeight="Bold"/>
@@ -101,7 +101,7 @@
 
                         <!-- Order-type breakdown: Pickup/Takeaway/Delivery - the approved C# order model
                              has no dine-in, so صالة is never shown here. -->
-                        <Grid Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="12" Padding="10" ColumnSpacing="10">
+                        <Grid Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="16" Padding="10" ColumnSpacing="10">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                             <TextBlock FontSize="12" HorizontalAlignment="Center">
                                 <Run Text="استلام: "/><Run Text="{Binding Summary.Sales.PickupPiastres, Converter={StaticResource PiastresToDisplayConverter}}" FontWeight="Bold"/>
@@ -120,19 +120,19 @@
                         <TextBlock Text="2. حركة الخزنة والورديات" Style="{StaticResource SectionTitleText}"/>
                         <Grid ColumnSpacing="10">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                            <Border Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="14" Padding="12">
+                            <Border Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="18" Padding="12">
                                 <StackPanel Spacing="2">
                                     <TextBlock Text="المصروفات النثرية" Style="{StaticResource CaptionText}"/>
                                     <TextBlock Text="{Binding Summary.ExpensesTotalPiastres, Converter={StaticResource PiastresToDisplayConverter}}" FontWeight="Bold" Foreground="{ThemeResource DangerBrush}"/>
                                 </StackPanel>
                             </Border>
-                            <Border Grid.Column="1" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="14" Padding="12">
+                            <Border Grid.Column="1" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="18" Padding="12">
                                 <StackPanel Spacing="2">
                                     <TextBlock Text="السلف والسحوبات النقدية" Style="{StaticResource CaptionText}"/>
                                     <TextBlock Text="{Binding AdvancesAndWithdrawalsPiastres, Converter={StaticResource PiastresToDisplayConverter}}" FontWeight="Bold" Foreground="{ThemeResource WarningTextBrush}"/>
                                 </StackPanel>
                             </Border>
-                            <Border Grid.Column="2" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="14" Padding="12">
+                            <Border Grid.Column="2" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="18" Padding="12">
                                 <StackPanel Spacing="2">
                                     <TextBlock Text="صافي الفروق النقدية بالورديات" Style="{StaticResource CaptionText}"/>
                                     <TextBlock Text="{Binding NetShiftDifferencePiastres, Converter={StaticResource PiastresToDisplayConverter}}" FontWeight="Bold"/>
@@ -146,32 +146,32 @@
                         <TextBlock Text="3. يوميات وسلف العمال المسجلة" Style="{StaticResource SectionTitleText}"/>
                         <Grid ColumnSpacing="10">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                            <Border Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="14" Padding="12">
+                            <Border Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="18" Padding="12">
                                 <StackPanel Spacing="2">
                                     <TextBlock Text="إجمالي اليوميات المستحقة" Style="{StaticResource CaptionText}"/>
                                     <TextBlock Text="{Binding Summary.EmployeeLedger.DailyWagePiastres, Converter={StaticResource PiastresToDisplayConverter}}" FontWeight="Bold"/>
                                 </StackPanel>
                             </Border>
                             <!-- The monthly salaries' share for this day, by the day it was earned for. -->
-                            <Border Grid.Column="4" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="14" Padding="12">
+                            <Border Grid.Column="4" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="18" Padding="12">
                                 <StackPanel Spacing="2">
                                     <TextBlock Text="حصة الرواتب الشهرية لليوم" Style="{StaticResource CaptionText}"/>
                                     <TextBlock Text="{Binding Summary.EmployeeLedger.SalaryAccruedPiastres, Converter={StaticResource PiastresToDisplayConverter}}" FontWeight="Bold"/>
                                 </StackPanel>
                             </Border>
-                            <Border Grid.Column="1" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="14" Padding="12">
+                            <Border Grid.Column="1" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="18" Padding="12">
                                 <StackPanel Spacing="2">
                                     <TextBlock Text="ساعات العمل الإضافية" Style="{StaticResource CaptionText}"/>
                                     <TextBlock Text="{Binding Summary.EmployeeLedger.OvertimePiastres, Converter={StaticResource PiastresToDisplayConverter}}" FontWeight="Bold" Foreground="{ThemeResource InfoBrush}"/>
                                 </StackPanel>
                             </Border>
-                            <Border Grid.Column="2" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="14" Padding="12">
+                            <Border Grid.Column="2" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="18" Padding="12">
                                 <StackPanel Spacing="2">
                                     <TextBlock Text="السلف المنصرفة" Style="{StaticResource CaptionText}"/>
                                     <TextBlock Text="{Binding Summary.EmployeeLedger.AdvancePiastres, Converter={StaticResource PiastresToDisplayConverter}}" FontWeight="Bold" Foreground="{ThemeResource WarningTextBrush}"/>
                                 </StackPanel>
                             </Border>
-                            <Border Grid.Column="3" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="14" Padding="12">
+                            <Border Grid.Column="3" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="18" Padding="12">
                                 <StackPanel Spacing="2">
                                     <TextBlock Text="السحوبات من الرصيد" Style="{StaticResource CaptionText}"/>
                                     <TextBlock Text="{Binding Summary.EmployeeLedger.WithdrawalPiastres, Converter={StaticResource PiastresToDisplayConverter}}" FontWeight="Bold" Foreground="{ThemeResource DangerBrush}"/>
@@ -219,7 +219,7 @@
 
         <StackPanel Grid.Row="1" Spacing="10" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="420"
                     Visibility="{Binding HasNoBusinessDay, Converter={StaticResource BoolToVisibleConverter}}">
-            <Border Width="64" Height="64" CornerRadius="22" Background="{ThemeResource InfoBackgroundBrush}" HorizontalAlignment="Center">
+            <Border Width="64" Height="64" CornerRadius="28" Background="{ThemeResource InfoBackgroundBrush}" HorizontalAlignment="Center">
                 <FontIcon Glyph="&#xE787;" FontSize="26" Foreground="{ThemeResource BrandPrimaryBrush}"/>
             </Border>
             <TextBlock Text="لا يوجد يوم عمل لعرض ملخصه" Style="{StaticResource SectionTitleText}" HorizontalAlignment="Center"/>

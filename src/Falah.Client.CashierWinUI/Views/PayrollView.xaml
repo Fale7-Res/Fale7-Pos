@@ -119,7 +119,7 @@
                                 HorizontalAlignment="Center" Command="{Binding LoadCommand}"/>
                     </StackPanel>
 
-                    <Border Grid.Row="2" Background="{ThemeResource CartFooterBrush}" BorderBrush="{ThemeResource CardBorderBrush}"
+                    <Border Grid.Row="2" Background="{ThemeResource TableHeaderBrush}" BorderBrush="{ThemeResource CardBorderBrush}"
                             BorderThickness="0,1,0,0" Padding="16,12">
                         <Grid ColumnSpacing="12">
                             <Grid.ColumnDefinitions>
@@ -168,7 +168,7 @@
                                             </Grid.ColumnDefinitions>
                                             <TextBlock Text="{Binding Period}" Style="{StaticResource TableCellText}"
                                                        FontWeight="SemiBold" VerticalAlignment="Center"/>
-                                            <Border Grid.Column="1" CornerRadius="8" Padding="8,3" VerticalAlignment="Center"
+                                            <Border Grid.Column="1" CornerRadius="10" Padding="8,3" VerticalAlignment="Center"
                                                     Background="{Binding Status, Converter={StaticResource StatusToPillBrushConverter}}">
                                                 <TextBlock Text="{Binding Status, Converter={StaticResource GeneralStatusLabelConverter}}" Style="{StaticResource StatusPillText}"/>
                                             </Border>
@@ -190,19 +190,19 @@
         </Grid>
 
         <Border Grid.Row="1" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,40"
-                Background="{ThemeResource TextPrimaryBrush}" CornerRadius="12" Padding="18,12"
+                Background="{ThemeResource TextPrimaryBrush}" CornerRadius="16" Padding="18,12"
                 Visibility="{Binding ActionNote, Converter={StaticResource NullToCollapsedConverter}}">
             <TextBlock Text="{Binding ActionNote}" Foreground="{ThemeResource CardBackgroundBrush}" FontWeight="SemiBold" TextWrapping="Wrap" MaxWidth="440"/>
         </Border>
         <Border Grid.Row="1" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,40"
-                Background="{ThemeResource DangerBrush}" CornerRadius="12" Padding="18,12"
+                Background="{ThemeResource DangerBrush}" CornerRadius="16" Padding="18,12"
                 Visibility="{Binding ActionError, Converter={StaticResource NullToCollapsedConverter}}">
             <TextBlock Text="{Binding ActionError}" Foreground="{ThemeResource AccentTextBrush}" FontWeight="SemiBold" TextWrapping="Wrap" MaxWidth="440"/>
         </Border>
 
         <Grid Grid.RowSpan="2" Background="{ThemeResource OverlayBrush}"
               Visibility="{Binding IsPayOpen, Converter={StaticResource BoolToVisibleConverter}}">
-            <Border Background="{ThemeResource CardBackgroundBrush}" CornerRadius="20" Padding="24" MaxWidth="480" MaxHeight="600"
+            <Border Background="{ThemeResource CardBackgroundBrush}" CornerRadius="26" Padding="24" MaxWidth="480" MaxHeight="600"
                     Margin="24" HorizontalAlignment="Stretch" VerticalAlignment="Center">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Spacing="16">

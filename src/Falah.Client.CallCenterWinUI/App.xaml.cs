@@ -9,8 +9,20 @@ public partial class App : global::Microsoft.UI.Xaml.Application
 {
     private Window? _window;
 
+    /// <summary>Held for the life of the program: the name that tells a second start this station is already open.</summary>
+    private static Falah.Client.Windowing.SingleInstance? _oneCopy;
+
     public App()
     {
+#if !SCREEN_LAYOUT_PROBE && !FOOTER_LAYOUT_PROBE
+        // Owner, 2026-12-26: a second start says the call center is already open, shows the open one and ends before touching anything.
+        _oneCopy = Falah.Client.Windowing.SingleInstance.Claim(Falah.Client.Windowing.SingleInstance.CallCenterKey);
+        if (!_oneCopy.IsFirst)
+        {
+            Falah.Client.Windowing.SingleInstance.TellAlreadyOpen("الكول سنتر مفتوح بالفعل على الجهاز ده.\nهيظهر لك البرنامج المفتوح.");
+            Environment.Exit(0);
+        }
+#endif
         InitializeComponent();
         // Audit 2026-11-18: written down before the process ends (see CrashLog). Not marked handled:
         // the station recovers its in-flight work on the next start, which a half-finished screen would not.

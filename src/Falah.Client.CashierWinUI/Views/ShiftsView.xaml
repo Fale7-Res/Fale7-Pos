@@ -62,7 +62,7 @@
                      power cut). Retrying re-sends the same request, so the server replays it. -->
                 <Border AutomationProperties.AutomationId="ShiftRecoveredBanner"
                         Background="{ThemeResource WarningBackgroundBrush}" BorderBrush="{ThemeResource WarningBrush}"
-                        BorderThickness="1" CornerRadius="16" Padding="16"
+                        BorderThickness="1" CornerRadius="18" Padding="16"
                         Visibility="{Binding HasRecoveredShiftOperation, Converter={StaticResource BoolToVisibleConverter}}">
                     <Grid ColumnSpacing="12">
                         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
@@ -81,7 +81,7 @@
                 <!-- Active shift live card - dark, matching AppHeaderView/ShellNav's own established
                      graphite surface, not a page-specific gradient invented for this screen alone. -->
                 <Border Background="{ThemeResource GraphiteBrush}" BorderBrush="{ThemeResource GraphiteBorderBrush}"
-                        BorderThickness="1" CornerRadius="24" Padding="24"
+                        BorderThickness="1" CornerRadius="30" Padding="24"
                         Visibility="{Binding HasActiveShift, Converter={StaticResource BoolToVisibleConverter}}">
                     <StackPanel Spacing="16">
                         <Grid ColumnSpacing="12">
@@ -92,7 +92,7 @@
                                 </TextBlock>
                                 <TextBlock Text="{Binding ActiveShiftOpenedLine}" Foreground="{ThemeResource TextOnDarkMutedBrush}" FontSize="12"/>
                             </StackPanel>
-                            <Border Grid.Column="1" Background="{ThemeResource SuccessBackgroundBrush}" CornerRadius="999" Padding="12,4" VerticalAlignment="Center">
+                            <Border Grid.Column="1" Background="{ThemeResource SuccessBackgroundBrush}" CornerRadius="13" Padding="12,4" VerticalAlignment="Center">
                                 <TextBlock Text="مفتوحة وقيد العمل" Foreground="{ThemeResource SuccessTextBrush}" FontWeight="Bold" FontSize="11"/>
                             </Border>
                         </Grid>
@@ -104,58 +104,58 @@
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="10"/></ItemsPanelTemplate>
                             </ItemsControl.ItemsPanel>
-                            <Border Background="{ThemeResource GraphiteButtonBrush}" CornerRadius="16" Padding="12" MinWidth="130">
+                            <Border Background="{ThemeResource GraphiteButtonBrush}" CornerRadius="18" Padding="12" MinWidth="130">
                                 <StackPanel Spacing="2">
                                     <TextBlock Text="رصيد الافتتاح" Foreground="{ThemeResource TextOnDarkMutedBrush}" FontSize="11"/>
                                     <TextBlock Text="{Binding ActiveShift.OpeningCashPiastres, Converter={StaticResource PiastresToDisplayConverter}}"
                                                Foreground="{ThemeResource TextOnDarkBrush}" FontWeight="Black" FontSize="16"/>
                                 </StackPanel>
                             </Border>
-                            <Border Background="{ThemeResource GraphiteButtonBrush}" CornerRadius="16" Padding="12" MinWidth="130">
+                            <Border Background="{ThemeResource GraphiteButtonBrush}" CornerRadius="18" Padding="12" MinWidth="130">
                                 <StackPanel Spacing="2">
                                     <TextBlock Text="صافي المبيعات" Foreground="{ThemeResource TextOnDarkMutedBrush}" FontSize="11"/>
                                     <TextBlock Text="{Binding ActiveShiftSummary.Sales.NetSalesPiastres, Converter={StaticResource PiastresToDisplayConverter}}"
-                                               Foreground="{ThemeResource SuccessTextBrush}" FontWeight="Black" FontSize="16"/>
+                                               Foreground="{ThemeResource TextOnDarkBrush}" FontWeight="Black" FontSize="16"/>
                                 </StackPanel>
                             </Border>
-                            <Border Background="{ThemeResource GraphiteButtonBrush}" CornerRadius="16" Padding="12" MinWidth="130">
+                            <Border Background="{ThemeResource GraphiteButtonBrush}" CornerRadius="18" Padding="12" MinWidth="130">
                                 <StackPanel Spacing="2">
                                     <TextBlock Text="مبيعات نقدية (كاش)" Foreground="{ThemeResource TextOnDarkMutedBrush}" FontSize="11"/>
                                     <TextBlock Text="{Binding ActiveShiftSummary.Sales.CashPiastres, Converter={StaticResource PiastresToDisplayConverter}}"
                                                Foreground="{ThemeResource TextOnDarkBrush}" FontWeight="Black" FontSize="16"/>
                                 </StackPanel>
                             </Border>
-                            <Border Background="{ThemeResource GraphiteButtonBrush}" CornerRadius="16" Padding="12" MinWidth="130">
+                            <Border Background="{ThemeResource GraphiteButtonBrush}" CornerRadius="18" Padding="12" MinWidth="130">
                                 <StackPanel Spacing="2">
                                     <TextBlock Text="مبيعات فيزا / بنك" Foreground="{ThemeResource TextOnDarkMutedBrush}" FontSize="11"/>
                                     <TextBlock Text="{Binding ActiveShiftSummary.Sales.CardPiastres, Converter={StaticResource PiastresToDisplayConverter}}"
-                                               Foreground="{ThemeResource InfoBrush}" FontWeight="Black" FontSize="16"/>
+                                               Foreground="{ThemeResource TextOnDarkBrush}" FontWeight="Black" FontSize="16"/>
                                 </StackPanel>
                             </Border>
-                            <Border Background="{ThemeResource GraphiteButtonBrush}" CornerRadius="16" Padding="12" MinWidth="130">
+                            <Border Background="{ThemeResource GraphiteButtonBrush}" CornerRadius="18" Padding="12" MinWidth="130">
                                 <StackPanel Spacing="2">
                                     <TextBlock Text="مبيعات InstaPay" Foreground="{ThemeResource TextOnDarkMutedBrush}" FontSize="11"/>
                                     <TextBlock Text="{Binding ActiveShiftSummary.Sales.InstaPayPiastres, Converter={StaticResource PiastresToDisplayConverter}}"
-                                               Foreground="{ThemeResource InstaPayBrush}" FontWeight="Black" FontSize="16"/>
+                                               Foreground="{ThemeResource TextOnDarkBrush}" FontWeight="Black" FontSize="16"/>
                                 </StackPanel>
                             </Border>
-                            <Border Background="{ThemeResource GraphiteButtonBrush}" CornerRadius="16" Padding="12" MinWidth="130">
+                            <Border Background="{ThemeResource GraphiteButtonBrush}" CornerRadius="18" Padding="12" MinWidth="130">
                                 <StackPanel Spacing="2">
                                     <TextBlock Text="المصروفات المسجلة (كل الحسابات)" Foreground="{ThemeResource TextOnDarkMutedBrush}" FontSize="11"/>
                                     <TextBlock Text="{Binding ActiveShiftSummary.ExpensesTotalPiastres, Converter={StaticResource PiastresToDisplayConverter}}"
-                                               Foreground="{ThemeResource DangerBrush}" FontWeight="Black" FontSize="16"/>
+                                               Foreground="{ThemeResource TextOnDarkBrush}" FontWeight="Black" FontSize="16"/>
                                 </StackPanel>
                             </Border>
-                            <Border Background="{ThemeResource GraphiteButtonBrush}" CornerRadius="16" Padding="12" MinWidth="130">
+                            <Border Background="{ThemeResource GraphiteButtonBrush}" CornerRadius="18" Padding="12" MinWidth="130">
                                 <StackPanel Spacing="2">
                                     <TextBlock Text="عدد الطلبات" Foreground="{ThemeResource TextOnDarkMutedBrush}" FontSize="11"/>
                                     <TextBlock Text="{Binding ActiveShiftSummary.Sales.OrderCount}"
-                                               Foreground="{ThemeResource WarningTextBrush}" FontWeight="Black" FontSize="16"/>
+                                               Foreground="{ThemeResource TextOnDarkBrush}" FontWeight="Black" FontSize="16"/>
                                 </StackPanel>
                             </Border>
                         </ItemsControl>
 
-                        <Border Background="{ThemeResource GraphiteButtonBrush}" CornerRadius="16" Padding="12"
+                        <Border Background="{ThemeResource GraphiteButtonBrush}" CornerRadius="18" Padding="12"
                                 Visibility="{Binding CanSeeShiftTotals, Converter={StaticResource InverseBoolToVisibleConverter}}">
                             <TextBlock Text="إجماليات المبيعات والنقدية مخصصة للإدارة. عند التقفيل ستقوم بعدّ الدرج فعليًا دون عرض الرصيد المتوقع مسبقًا."
                                        Foreground="{ThemeResource TextOnDarkMutedBrush}" FontSize="11" TextWrapping="Wrap"/>
@@ -245,17 +245,17 @@
                                                                Style="{StaticResource TableCellText}" FontWeight="Bold" HorizontalAlignment="Center"/>
 
                                                     <StackPanel Grid.Column="8" HorizontalAlignment="Center">
-                                                        <Border Background="{ThemeResource SuccessBackgroundBrush}" CornerRadius="999" Padding="10,3"
+                                                        <Border Background="{ThemeResource SuccessBackgroundBrush}" CornerRadius="13" Padding="10,3"
                                                                 Visibility="{Binding IsBalanced, Converter={StaticResource BoolToVisibleConverter}}">
                                                             <TextBlock Text="مطابق (0 ج)" Foreground="{ThemeResource SuccessTextBrush}" FontWeight="Black" FontSize="11"/>
                                                         </Border>
-                                                        <Border Background="{ThemeResource DangerBackgroundBrush}" CornerRadius="999" Padding="10,3"
+                                                        <Border Background="{ThemeResource DangerBackgroundBrush}" CornerRadius="13" Padding="10,3"
                                                                 Visibility="{Binding IsDeficit, Converter={StaticResource BoolToVisibleConverter}}">
                                                             <TextBlock Foreground="{ThemeResource DangerBrush}" FontWeight="Black" FontSize="11">
                                                                 <Run Text="عجز "/><Run Text="{Binding AbsoluteDifferencePiastres, Converter={StaticResource PiastresToDisplayConverter}}"/>
                                                             </TextBlock>
                                                         </Border>
-                                                        <Border Background="{ThemeResource WarningBackgroundBrush}" CornerRadius="999" Padding="10,3"
+                                                        <Border Background="{ThemeResource WarningBackgroundBrush}" CornerRadius="13" Padding="10,3"
                                                                 Visibility="{Binding IsSurplus, Converter={StaticResource BoolToVisibleConverter}}">
                                                             <TextBlock Foreground="{ThemeResource WarningTextBrush}" FontWeight="Black" FontSize="11">
                                                                 <Run Text="زيادة +"/><Run Text="{Binding AbsoluteDifferencePiastres, Converter={StaticResource PiastresToDisplayConverter}}"/>
@@ -308,11 +308,11 @@
         <!-- Keep submission and errors visible while only form content scrolls. -->
         <Grid Grid.RowSpan="2" Background="{ThemeResource OverlayBrush}"
               Visibility="{Binding IsCloseShiftModalOpen, Converter={StaticResource BoolToVisibleConverter}}">
-            <Border x:Name="ShiftCloseCard" Background="{ThemeResource CardBackgroundBrush}" CornerRadius="24"
+            <Border x:Name="ShiftCloseCard" Background="{ThemeResource CardBackgroundBrush}" CornerRadius="30"
                     MaxWidth="480" MaxHeight="640" HorizontalAlignment="Stretch" VerticalAlignment="Center" Margin="24">
                 <Grid>
                     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                    <Border Background="{ThemeResource GraphiteBrush}" CornerRadius="24,24,0,0" Padding="20,16">
+                    <Border Background="{ThemeResource TableHeaderBrush}" CornerRadius="30,30,0,0" Padding="20,16">
                         <controls:ModalHeaderView Title="تقفيل الوردية (الجرد الأعمى للخزنة)" CloseCommand="{Binding CancelCloseShiftModalCommand}"
                                                   CloseAutomationId="Shifts_CloseModal_Close"/>
                     </Border>
@@ -320,7 +320,7 @@
                         <StackPanel Spacing="14">
                             <StackPanel Spacing="14" Visibility="{Binding IsCloseShiftCounting, Converter={StaticResource BoolToVisibleConverter}}">
                                 <Border Background="{ThemeResource WarningBackgroundBrush}" BorderBrush="{ThemeResource WarningBrush}"
-                                        BorderThickness="1" CornerRadius="16" Padding="14">
+                                        BorderThickness="1" CornerRadius="18" Padding="14">
                                     <TextBlock TextWrapping="Wrap" FontSize="12" Foreground="{ThemeResource WarningTextBrush}">
                                         <Run Text="تنبيه أمان للخزنة: " FontWeight="Bold"/>
                                         <Run Text="قم بعد كافة المبالغ النقدية الموجودة بالدرج فعلياً، واكتب المبلغ الإجمالي دون أي تقريب. سيقوم النظام بمقارنته مع المبيعات والمصروفات المسجلة وحساب الفارق آلياً."/>
@@ -331,7 +331,7 @@
                                          Text="{Binding CloseShiftActualCashText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
                             </StackPanel>
                             <StackPanel Spacing="14" Visibility="{Binding IsCloseShiftCounting, Converter={StaticResource InverseBoolToVisibleConverter}}">
-                                <Border Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="16" Padding="14">
+                                <Border Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="18" Padding="14">
                                     <StackPanel Spacing="8">
                                         <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                             <TextBlock Text="الكاش المتوقع بالدرج (السيستم):" Style="{StaticResource CaptionText}" Foreground="{ThemeResource TextMutedBrush}"/>
@@ -358,7 +358,7 @@
                                              PlaceholderText="اكتب تفاصيل سبب العجز أو الزيادة" TextWrapping="Wrap" MinHeight="60"/>
                                 </StackPanel>
                                 <!-- Physical handover: counted = left in the drawer + handed to the receiver. -->
-                                <Border Background="{ThemeResource NeutralBackgroundBrush}" BorderBrush="{ThemeResource CardBorderBrush}" BorderThickness="1" CornerRadius="14" Padding="12">
+                                <Border Background="{ThemeResource NeutralBackgroundBrush}" BorderBrush="{ThemeResource CardBorderBrush}" BorderThickness="1" CornerRadius="18" Padding="12">
                                     <StackPanel Spacing="8">
                                         <TextBlock Text="التسليم" FontWeight="Bold" Foreground="{ThemeResource TextPrimaryBrush}"/>
                                         <TextBlock Text="المدير يستلم كامل الدرج، ويصرف فكة جديدة للوردية التالية." TextWrapping="Wrap"
@@ -372,7 +372,7 @@
                                                   ItemsSource="{Binding HandoverReceivers}" SelectedItem="{Binding SelectedHandoverReceiver, Mode=TwoWay}" DisplayMemberPath="Name"/>
                                     </StackPanel>
                                 </Border>
-                                <Border Background="{ThemeResource DangerBackgroundBrush}" CornerRadius="14" Padding="12"
+                                <Border Background="{ThemeResource DangerBackgroundBrush}" CornerRadius="18" Padding="12"
                                         Visibility="{Binding CloseShiftNeedsApproval, Converter={StaticResource BoolToVisibleConverter}}">
                                     <StackPanel Spacing="10">
                                         <TextBlock Text="يتطلب حفظ هذا الإغلاق موافقة المدير وإدخال رمز PIN." Foreground="{ThemeResource DangerBrush}"
@@ -416,7 +416,7 @@
 
         <Grid Grid.RowSpan="2" Background="{ThemeResource OverlayBrush}"
               Visibility="{Binding IsOpenShiftModalOpen, Converter={StaticResource BoolToVisibleConverter}}">
-            <Border x:Name="ShiftOpenCard" Background="{ThemeResource CardBackgroundBrush}" CornerRadius="24"
+            <Border x:Name="ShiftOpenCard" Background="{ThemeResource CardBackgroundBrush}" CornerRadius="30"
                     MaxWidth="440" MaxHeight="640" HorizontalAlignment="Stretch" VerticalAlignment="Center" Margin="24">
                 <Grid>
                     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
@@ -433,19 +433,19 @@
                             <TextBox Header="رصيد العهدة النقدية الافتتاحية (الفكة بالدرج):" MinHeight="52" InputScope="Number"
                                      AutomationProperties.AutomationId="Shifts_OpeningCash"
                                      Text="{Binding OpeningCashText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
-                            <Border Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="14" Padding="12"
+                            <Border Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="18" Padding="12"
                                     Visibility="{Binding OpeningInheritedNote, Converter={StaticResource NullToCollapsedConverter}}">
                                 <TextBlock TextWrapping="Wrap" FontSize="12" FontWeight="Bold" Foreground="{ThemeResource TextPrimaryBrush}"
                                            AutomationProperties.AutomationId="Shifts_InheritedNote" Text="{Binding OpeningInheritedNote}"/>
                             </Border>
-                            <Border Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="14" Padding="12"
+                            <Border Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="18" Padding="12"
                                     Visibility="{Binding CanSeeMainTreasuryBalance, Converter={StaticResource BoolToVisibleConverter}}">
                                 <TextBlock TextWrapping="Wrap" FontSize="12">
                                     <Run Text="الرصيد المتاح بالخزنة الرئيسية: " Foreground="{ThemeResource TextMutedBrush}"/>
                                     <Run Text="{Binding MainTreasuryBalancePiastres, Converter={StaticResource PiastresToDisplayConverter}}" FontWeight="Bold"/>
                                 </TextBlock>
                             </Border>
-                            <Border Background="{ThemeResource WarningBackgroundBrush}" CornerRadius="14" Padding="12"
+                            <Border Background="{ThemeResource WarningBackgroundBrush}" CornerRadius="18" Padding="12"
                                     Visibility="{Binding MainTreasuryIsEmpty, Converter={StaticResource BoolToVisibleConverter}}">
                                 <TextBlock TextWrapping="Wrap" FontSize="12" FontWeight="Bold" Foreground="{ThemeResource WarningTextBrush}"
                                            Text="الخزنة الرئيسية فارغة، فلن يمكن تحويل أي عهدة نقدية للدرج. يمكنك فتح الوردية برصيد افتتاحي 0 والاستمرار، أو تمويل الخزنة أولًا من شاشة الخزينة والعُهد."/>

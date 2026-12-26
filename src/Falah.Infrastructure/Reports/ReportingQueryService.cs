@@ -306,6 +306,36 @@ public sealed class ReportingQueryService
             .OrderByDescending(d => d.Quantity).ToList();
     }
 
+    /// <summary>What is on the menu now and sells least. The sales counted are exactly GetTopSellingItemsAsync's; the list
+    /// starts from the menu instead, because an item nobody ordered has no order line to be found by. Matched by product id,
+    /// so an item renamed in the period keeps its sales. Items taken off sale are not here: they could not have sold.</summary>
+    public async Task<SlowSellingReportDto> GetSlowSellingItemsAsync(DateOnly? from, DateOnly? to, CancellationToken ct = default)
+    {
+        const int Shown = 10;
+        var (start, end) = Range(from, to);
+        var sold = (await _db.OrderItems.AsNoTracking()
+            .Join(_db.Orders.AsNoTracking().Where(o => o.Status != Falah.Infrastructure.Orders.OrderEnumMapping.CancelledWire && (!o.AwaitingCollection || o.AmountPaidPiastres - o.ChangeDuePiastres > 0)
+                    && (start == null || o.CreatedAtUtc >= start) && (end == null || o.CreatedAtUtc < end)),
+                i => i.OrderId, o => o.Id, (i, o) => new { i.ProductId, i.Quantity, i.TotalPricePiastres })
+            // Added up by the database: one row per product instead of every line sold in the range.
+            .GroupBy(r => r.ProductId)
+            .Select(g => new { ProductId = g.Key, Quantity = g.Sum(r => r.Quantity), Total = g.Sum(r => r.TotalPricePiastres) })
+            .ToListAsync(ct))
+            .ToDictionary(g => g.ProductId, g => (g.Quantity, g.Total));
+
+        var menu = await _db.Products.AsNoTracking().Where(p => p.IsAvailable)
+            .Join(_db.Categories.AsNoTracking().Where(c => c.Active), p => p.CategoryId, c => c.Id, (p, c) => new { p.Id, p.Name, Category = c.Name })
+            .ToListAsync(ct);
+
+        var rows = menu.Select(p =>
+            {
+                var (quantity, total) = sold.GetValueOrDefault(p.Id);
+                return new SlowSellingItemDto(p.Name, p.Category, quantity, total);
+            })
+            .OrderBy(r => r.Quantity).ThenBy(r => r.TotalPiastres).ThenBy(r => r.ProductName, StringComparer.Ordinal).ToList();
+        return new SlowSellingReportDto(rows.Take(Shown).ToList(), rows.Count(r => r.Quantity == 0), rows.Count);
+    }
+
     /// <summary>Every product sold in range, not just the top N - GetTopSellingItemsAsync's own rows
     /// widened with category and order-count, for the daily statement's "what did we actually make
     /// today" section. Same product-NAME grouping key as GetTopSellingItemsAsync/

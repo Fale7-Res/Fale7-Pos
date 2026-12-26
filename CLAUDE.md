@@ -171,9 +171,38 @@ addresses on the till's customers page (`GET /api/customers/duplicate-addresses`
 Domain 731/731, client 713/713, address/customer/delivery integration classes 72/72 (full suite not run); both apps run on screen
 against a scratch database. Evidence: last section of `docs/UI_OWNER_REQUESTS.md`.
 
-After `5221cd0` (2026-12-22, no new migration, not committed): the customers page shows the customer's record (orders, first and
+`700d5ea` (2026-12-22, no new migration, pushed, no installer): the customers page shows the customer's record (orders, first and
 last, total after refunds) and both stations warn in red when this customer's deliveries failed or came back before
 (`CustomerHistoryDto` additions, `CustomerRecordText`). Client 719/719, customer integration classes 38/38; run on screen.
+Full integration run on `700d5ea` (scratchpad copy, 2026-12-22) was cut off at 3 h 27 m when the session ended, with no
+summary line: 5 failures seen (UserManagement 1, Delivery 2, MenuManagement 2), all SQL slowness under load (setup timeout,
+35 s / 3 min tests). Rerun alone in the repo: MenuManagement 29/29, UserManagement + Delivery 115/115. A complete full run
+on this tree is still owed. Installer `Falah-Setup-7DEB66F684AB6D0D.exe` (2026-12-23, from clean `700d5ea`, SHA-256
+`E3CC6FFF…B16D7C`, no new migration since `61F7B7AA01D671E2`), copied to the owner's drive `D:\Fale7\`, installed on the restaurant PCs (owner's word, 2026-12-25).
+
+2026-12-25 (no new migration; not committed, no installer): the customer bar on both stations - one search box (phone, name or
+street; `GET /api/customers/search`), the address in one line with chips (`AddressLine`), saved cards fixed in place, look-alike
+merge for any order taker (`pos`/`delivery_manage`, audited), «جاهز / ناقص» above register/pay, Enter/F12 keyboard; the till's
+delivery dialog removed; the previous caller's service no longer stays. 2026-12-26 (owner: «خليه زي ما كان»): the bar is no
+longer above the menu - a line in the order panel opens it in a window, which also opens by itself for a new delivery or a missing
+field. Client 799/799, domain 776/776,
+customer/address/delivery integration classes 210/210 (one class rerun alone after a 500 under load; full suite not run); both
+apps run on screen against a scratch database. Evidence: last section of `docs/UI_OWNER_REQUESTS.md`.
+
+2026-12-26 (no new migration; not committed, no installer): the approved redesign of both clients (sandwich layers drawn in code,
+`Falah.Client.Shared/Design`; arrangement of every screen kept), several baskets at the call center, and from the owner's video
+«الأقل مبيعًا» (`GET /api/reports/slow-items`), the low-stock count on the bar and four dashboard shortcuts. Client 828/828, domain
+776/776, report classes 27/27 (full suite not run); both apps run on screen against a scratch database, some dialogs not opened.
+Never add an implicit style for `Expander`: screens that hold one then fail to open. Evidence: last section of
+`docs/UI_OWNER_REQUESTS.md`.
+
+2026-12-26, design and code review before approval (no new migration; not committed, no installer): every screen of both clients
+reopened and fixed (key tip «F11», hover squares, windows sized to content, wrapped column titles, drivers window ×/Esc, delivery
+fee in order details), and the review's findings fixed with failing tests first (one-line address landmark/parts, call-center F12
+behind dialogs, basket payment and name, failed search + Enter, till customer save failure shown, phone search with «-»/«+»,
+slow-items summed in SQL). Client 834/834, domain 781/781, `CustomerSearchTests` 9/9, `ReportingVerticalSliceTests` 25/25; full integration suite (copy taken before the review fixes) 1299/1300 in 3 h 24 m, the one
+timeout (`ReportExportTests`) green alone, then `ReportExportTests` + `Customer*` 71/71 after the fixes. Never set
+`HeaderTemplate` in the implicit TextBox style: boxes without a header then show a type name.
 
 ## Documentation navigation
 

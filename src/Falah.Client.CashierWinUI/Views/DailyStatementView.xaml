@@ -30,7 +30,7 @@
                         Command="{Binding ShowTodayCommand}"/>
                 <Button MinHeight="44" MinWidth="44" Content="&#xE76B;" FontFamily="Segoe MDL2 Assets" AutomationProperties.Name="اليوم السابق" ToolTipService.ToolTip="اليوم السابق"
                         Style="{StaticResource SecondaryButtonStyle}" Command="{Binding PreviousDayCommand}"/>
-                <Border Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="10" Padding="12,8" MinWidth="160">
+                <Border Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="14" Padding="12,8" MinWidth="160">
                     <TextBlock Text="{Binding SelectedDateDisplay}" FontWeight="Bold" FontSize="12" TextAlignment="Center"/>
                 </Border>
                 <Button MinHeight="44" MinWidth="44" Content="&#xE76C;" FontFamily="Segoe MDL2 Assets" AutomationProperties.Name="اليوم التالي" ToolTipService.ToolTip="اليوم التالي"
@@ -46,60 +46,60 @@
             <StackPanel Spacing="12" MaxWidth="1100" HorizontalAlignment="Stretch">
 
                 <!-- Section 1: Sales -->
-                <Expander Header="١. ملخص المبيعات" IsExpanded="True" HorizontalContentAlignment="Stretch" HorizontalAlignment="Stretch">
+                <Expander CornerRadius="14" Header="١. ملخص المبيعات" IsExpanded="True" HorizontalContentAlignment="Stretch" HorizontalAlignment="Stretch">
                     <StackPanel Spacing="10" Padding="4,10,4,4">
                         <Grid ColumnSpacing="8" RowSpacing="8">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
                             <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
-                            <Border Background="{ThemeResource SuccessBackgroundBrush}" CornerRadius="12" Padding="10">
+                            <Border Background="{ThemeResource SuccessBackgroundBrush}" CornerRadius="16" Padding="10">
                                 <StackPanel Spacing="2"><TextBlock Text="صافي المبيعات" Style="{StaticResource CaptionText}" Foreground="{ThemeResource SuccessTextBrush}"/>
                                     <TextBlock Text="{Binding Statement.Sales.NetSalesPiastres, Converter={StaticResource PiastresToDisplayConverter}}" FontWeight="Bold" Foreground="{ThemeResource SuccessTextBrush}"/></StackPanel>
                             </Border>
-                            <Border Grid.Column="1" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="12" Padding="10">
+                            <Border Grid.Column="1" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="16" Padding="10">
                                 <StackPanel Spacing="2"><TextBlock Text="إجمالي المبيعات (قبل المرتجع)" Style="{StaticResource CaptionText}"/>
                                     <TextBlock Text="{Binding Statement.Sales.GrossSalesPiastres, Converter={StaticResource PiastresToDisplayConverter}}" FontWeight="Bold"/></StackPanel>
                             </Border>
-                            <Border Grid.Column="2" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="12" Padding="10">
+                            <Border Grid.Column="2" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="16" Padding="10">
                                 <StackPanel Spacing="2"><TextBlock Text="المرتجعات" Style="{StaticResource CaptionText}"/>
                                     <TextBlock Text="{Binding Statement.Sales.RefundsPiastres, Converter={StaticResource PiastresToDisplayConverter}}" FontWeight="Bold" Foreground="{ThemeResource DangerBrush}"/></StackPanel>
                             </Border>
-                            <Border Grid.Column="3" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="12" Padding="10">
+                            <Border Grid.Column="3" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="16" Padding="10">
                                 <StackPanel Spacing="2"><TextBlock Text="عدد الطلبات المكتملة" Style="{StaticResource CaptionText}"/>
                                     <TextBlock Text="{Binding Statement.Sales.OrderCount}" FontWeight="Bold"/></StackPanel>
                             </Border>
 
-                            <Border Grid.Row="1" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="12" Padding="10">
+                            <Border Grid.Row="1" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="16" Padding="10">
                                 <StackPanel Spacing="2"><TextBlock Text="استلام" Style="{StaticResource CaptionText}"/>
                                     <TextBlock Text="{Binding Statement.Sales.PickupPiastres, Converter={StaticResource PiastresToDisplayConverter}}" FontWeight="Bold"/></StackPanel>
                             </Border>
-                            <Border Grid.Row="1" Grid.Column="1" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="12" Padding="10">
+                            <Border Grid.Row="1" Grid.Column="1" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="16" Padding="10">
                                 <StackPanel Spacing="2"><TextBlock Text="تيك أواي" Style="{StaticResource CaptionText}"/>
                                     <TextBlock Text="{Binding Statement.Sales.TakeawayPiastres, Converter={StaticResource PiastresToDisplayConverter}}" FontWeight="Bold"/></StackPanel>
                             </Border>
-                            <Border Grid.Row="1" Grid.Column="2" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="12" Padding="10">
+                            <Border Grid.Row="1" Grid.Column="2" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="16" Padding="10">
                                 <StackPanel Spacing="2"><TextBlock Text="دليفري" Style="{StaticResource CaptionText}"/>
                                     <TextBlock Text="{Binding Statement.Sales.DeliveryPiastres, Converter={StaticResource PiastresToDisplayConverter}}" FontWeight="Bold"/></StackPanel>
                             </Border>
-                            <Border Grid.Row="1" Grid.Column="3" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="12" Padding="10">
+                            <Border Grid.Row="1" Grid.Column="3" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="16" Padding="10">
                                 <StackPanel Spacing="2"><TextBlock Text="متوسط قيمة الطلب" Style="{StaticResource CaptionText}"/>
                                     <TextBlock Text="{Binding Statement.Sales.AverageOrderValuePiastres, Converter={StaticResource PiastresToDisplayConverter}}" FontWeight="Bold"/></StackPanel>
                             </Border>
 
-                            <Border Grid.Row="2" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="12" Padding="10">
+                            <Border Grid.Row="2" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="16" Padding="10">
                                 <StackPanel Spacing="2"><TextBlock Text="نقدًا" Style="{StaticResource CaptionText}"/>
                                     <TextBlock Text="{Binding Statement.Sales.CashPiastres, Converter={StaticResource PiastresToDisplayConverter}}" FontWeight="Bold"/></StackPanel>
                             </Border>
-                            <Border Grid.Row="2" Grid.Column="1" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="12" Padding="10">
+                            <Border Grid.Row="2" Grid.Column="1" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="16" Padding="10">
                                 <StackPanel Spacing="2"><TextBlock Text="بطاقة" Style="{StaticResource CaptionText}"/>
                                     <TextBlock Text="{Binding Statement.Sales.CardPiastres, Converter={StaticResource PiastresToDisplayConverter}}" FontWeight="Bold" Foreground="{ThemeResource InfoBrush}"/></StackPanel>
                             </Border>
-                            <Border Grid.Row="2" Grid.Column="2" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="12" Padding="10">
+                            <Border Grid.Row="2" Grid.Column="2" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="16" Padding="10">
                                 <StackPanel Spacing="2"><TextBlock Text="إنستاباي" Style="{StaticResource CaptionText}"/>
                                     <TextBlock Text="{Binding Statement.Sales.InstaPayPiastres, Converter={StaticResource PiastresToDisplayConverter}}" FontWeight="Bold" Foreground="{ThemeResource InstaPayBrush}"/></StackPanel>
                             </Border>
-                            <Border Grid.Row="2" Grid.Column="3" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="12" Padding="10">
+                            <Border Grid.Row="2" Grid.Column="3" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="16" Padding="10">
                                 <StackPanel Spacing="2"><TextBlock Text="محفظة" Style="{StaticResource CaptionText}"/>
                                     <TextBlock Text="{Binding Statement.Sales.WalletPiastres, Converter={StaticResource PiastresToDisplayConverter}}" FontWeight="Bold"/></StackPanel>
                             </Border>
@@ -117,10 +117,10 @@
                 </Expander>
 
                 <!-- Section 2: Sold products (complete list, not top-N) -->
-                <Expander Header="٢. الأصناف المباعة اليوم (القائمة الكاملة)" HorizontalContentAlignment="Stretch" HorizontalAlignment="Stretch">
+                <Expander CornerRadius="14" Header="٢. الأصناف المباعة اليوم (القائمة الكاملة)" HorizontalContentAlignment="Stretch" HorizontalAlignment="Stretch">
                     <StackPanel Spacing="8" Padding="4,10,4,4">
                         <ComboBox AutomationProperties.Name="تصفية حسب التصنيف" ItemsSource="{Binding ProductCategories}" SelectedItem="{Binding CategoryFilter, Mode=TwoWay}" MinWidth="180" HorizontalAlignment="Left"/>
-                        <Grid ColumnSpacing="8" Padding="8,4" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="8">
+                        <Grid ColumnSpacing="8" Padding="8,4" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="10">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="2*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/>
@@ -156,7 +156,7 @@
                 </Expander>
 
                 <!-- Section 3: Product x hour -->
-                <Expander Header="٣. المبيعات حسب الساعة (متى بيع كل صنف)" HorizontalContentAlignment="Stretch" HorizontalAlignment="Stretch">
+                <Expander CornerRadius="14" Header="٣. المبيعات حسب الساعة (متى بيع كل صنف)" HorizontalContentAlignment="Stretch" HorizontalAlignment="Stretch">
                     <ItemsControl ItemsSource="{Binding ProductHourly}" Margin="4,10,4,4">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
@@ -174,7 +174,7 @@
                 </Expander>
 
                 <!-- Section 4: Expenses -->
-                <Expander Header="٤. المصروفات (التفصيل الكامل)" HorizontalContentAlignment="Stretch" HorizontalAlignment="Stretch">
+                <Expander CornerRadius="14" Header="٤. المصروفات (التفصيل الكامل)" HorizontalContentAlignment="Stretch" HorizontalAlignment="Stretch">
                     <StackPanel Spacing="8" Padding="4,10,4,4">
                         <TextBlock FontSize="13"><Run Text="إجمالي المصروفات: "/><Run Text="{Binding Statement.Expenses.TotalPiastres, Converter={StaticResource PiastresToDisplayConverter}}" FontWeight="Bold" Foreground="{ThemeResource DangerBrush}"/></TextBlock>
                         <!-- The outcome of an expense action (the cancellation below reports here too). -->
@@ -184,7 +184,7 @@
                         <!-- AUD-04: cancelling a mistaken expense records a linked reversal (a negative line below); nothing
                              is deleted. Only while the expense's shift is open - the server says so otherwise. -->
                         <Border Visibility="{Binding IsReversalOpen, Converter={StaticResource BoolToVisibleConverter}}"
-                                Background="{ThemeResource WarningBackgroundBrush}" CornerRadius="10" Padding="12">
+                                Background="{ThemeResource WarningBackgroundBrush}" CornerRadius="14" Padding="12">
                             <StackPanel Spacing="8">
                                 <TextBlock TextWrapping="Wrap" FontWeight="SemiBold">
                                     <Run Text="إلغاء المصروف: "/><Run Text="{Binding ReversalTarget.Description}"/><Run Text=" — "/>
@@ -254,15 +254,15 @@
                 </Expander>
 
                 <!-- Section 5: Shifts / drawer (per-shift, never netted into one figure) -->
-                <Expander Header="٥. الورديات والدرج" HorizontalContentAlignment="Stretch" HorizontalAlignment="Stretch">
+                <Expander CornerRadius="14" Header="٥. الورديات والدرج" HorizontalContentAlignment="Stretch" HorizontalAlignment="Stretch">
                     <StackPanel Spacing="8" Padding="4,10,4,4">
                         <Grid ColumnSpacing="10">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                            <Border Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="10" Padding="8"><StackPanel><TextBlock Text="عدد الورديات" Style="{StaticResource CaptionText}"/><TextBlock Text="{Binding Statement.ShiftTotals.ShiftCount}" FontWeight="Bold"/></StackPanel></Border>
-                            <Border Grid.Column="1" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="10" Padding="8"><StackPanel><TextBlock Text="إجمالي الافتتاح" Style="{StaticResource CaptionText}"/><TextBlock Text="{Binding Statement.ShiftTotals.OpeningCashPiastres, Converter={StaticResource PiastresToDisplayConverter}}" FontWeight="Bold"/></StackPanel></Border>
-                            <Border Grid.Column="2" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="10" Padding="8"><StackPanel><TextBlock Text="المتوقع بالدرج" Style="{StaticResource CaptionText}"/><TextBlock Text="{Binding Statement.ShiftTotals.ExpectedCashPiastres, Converter={StaticResource PiastresToDisplayConverter}}" FontWeight="Bold"/></StackPanel></Border>
-                            <Border Grid.Column="3" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="10" Padding="8"><StackPanel><TextBlock Text="الفعلي المعدود" Style="{StaticResource CaptionText}"/><TextBlock Text="{Binding Statement.ShiftTotals.ActualCashPiastres, Converter={StaticResource PiastresToDisplayConverter}}" FontWeight="Bold"/></StackPanel></Border>
-                            <Border Grid.Column="4" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="10" Padding="8"><StackPanel><TextBlock Text="عجز / زيادة" Style="{StaticResource CaptionText}"/><TextBlock FontWeight="Bold"><Run Text="-"/><Run Text="{Binding Statement.ShiftTotals.ShortagePiastres, Converter={StaticResource PiastresToDisplayConverter}}" Foreground="{ThemeResource DangerBrush}"/><Run Text=" / +"/><Run Text="{Binding Statement.ShiftTotals.OveragePiastres, Converter={StaticResource PiastresToDisplayConverter}}" Foreground="{ThemeResource SuccessTextBrush}"/></TextBlock></StackPanel></Border>
+                            <Border Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="14" Padding="8"><StackPanel><TextBlock Text="عدد الورديات" Style="{StaticResource CaptionText}"/><TextBlock Text="{Binding Statement.ShiftTotals.ShiftCount}" FontWeight="Bold"/></StackPanel></Border>
+                            <Border Grid.Column="1" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="14" Padding="8"><StackPanel><TextBlock Text="إجمالي الافتتاح" Style="{StaticResource CaptionText}"/><TextBlock Text="{Binding Statement.ShiftTotals.OpeningCashPiastres, Converter={StaticResource PiastresToDisplayConverter}}" FontWeight="Bold"/></StackPanel></Border>
+                            <Border Grid.Column="2" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="14" Padding="8"><StackPanel><TextBlock Text="المتوقع بالدرج" Style="{StaticResource CaptionText}"/><TextBlock Text="{Binding Statement.ShiftTotals.ExpectedCashPiastres, Converter={StaticResource PiastresToDisplayConverter}}" FontWeight="Bold"/></StackPanel></Border>
+                            <Border Grid.Column="3" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="14" Padding="8"><StackPanel><TextBlock Text="الفعلي المعدود" Style="{StaticResource CaptionText}"/><TextBlock Text="{Binding Statement.ShiftTotals.ActualCashPiastres, Converter={StaticResource PiastresToDisplayConverter}}" FontWeight="Bold"/></StackPanel></Border>
+                            <Border Grid.Column="4" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="14" Padding="8"><StackPanel><TextBlock Text="عجز / زيادة" Style="{StaticResource CaptionText}"/><TextBlock FontWeight="Bold"><Run Text="-"/><Run Text="{Binding Statement.ShiftTotals.ShortagePiastres, Converter={StaticResource PiastresToDisplayConverter}}" Foreground="{ThemeResource DangerBrush}"/><Run Text=" / +"/><Run Text="{Binding Statement.ShiftTotals.OveragePiastres, Converter={StaticResource PiastresToDisplayConverter}}" Foreground="{ThemeResource SuccessTextBrush}"/></TextBlock></StackPanel></Border>
                         </Grid>
                         <ItemsControl ItemsSource="{Binding Shifts}">
                             <ItemsControl.ItemTemplate>
@@ -289,7 +289,7 @@
                 </Expander>
 
                 <!-- Section 6: Treasury -->
-                <Expander Header="٦. الخزينة" HorizontalContentAlignment="Stretch" HorizontalAlignment="Stretch">
+                <Expander CornerRadius="14" Header="٦. الخزينة" HorizontalContentAlignment="Stretch" HorizontalAlignment="Stretch">
                     <StackPanel Spacing="8" Padding="4,10,4,4">
                         <StackPanel Orientation="Horizontal" Spacing="10">
                             <TextBlock FontSize="12"><Run Text="الخزينة الرئيسية الآن: "/><Run Text="{Binding Statement.TreasuryBalancesNow.MainPiastres, Converter={StaticResource PiastresToDisplayConverter}}" FontWeight="Bold"/></TextBlock>
@@ -324,7 +324,7 @@
                 </Expander>
 
                 <!-- Section 7: Employees -->
-                <Expander Header="٧. الموظفون" HorizontalContentAlignment="Stretch" HorizontalAlignment="Stretch">
+                <Expander CornerRadius="14" Header="٧. الموظفون" HorizontalContentAlignment="Stretch" HorizontalAlignment="Stretch">
                     <!-- Earned today (daily wage, the day's share of a monthly salary - by the day it was
                          earned for - and overtime) is not the same as paid today (advances, withdrawals,
                          payroll, settlements); the balance is what is still owed after both. -->
@@ -368,46 +368,46 @@
                 </Expander>
 
                 <!-- Section 8: Inventory / Purchasing / Waste -->
-                <Expander Header="٨. المخزون والمشتريات والهالك" HorizontalContentAlignment="Stretch" HorizontalAlignment="Stretch">
+                <Expander CornerRadius="14" Header="٨. المخزون والمشتريات والهالك" HorizontalContentAlignment="Stretch" HorizontalAlignment="Stretch">
                     <Grid ColumnSpacing="8" RowSpacing="8" Padding="4,10,4,4">
                         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                         <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
-                        <Border Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="10" Padding="8"><StackPanel><TextBlock Text="مشتريات مستلمة (قيمة)" Style="{StaticResource CaptionText}"/><TextBlock Text="{Binding Statement.Inventory.PurchasesReceivedValuePiastres, Converter={StaticResource PiastresToDisplayConverter}}" FontWeight="Bold"/></StackPanel></Border>
-                        <Border Grid.Column="1" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="10" Padding="8"><StackPanel><TextBlock Text="استهلاك بيع (وحدة/1000)" Style="{StaticResource CaptionText}"/><TextBlock Text="{Binding Statement.Inventory.SaleConsumptionMilliUnits}" FontWeight="Bold"/></StackPanel></Border>
-                        <Border Grid.Column="2" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="10" Padding="8"><StackPanel><TextBlock Text="استهلاك تغليف (وحدة/1000)" Style="{StaticResource CaptionText}"/><TextBlock Text="{Binding Statement.Inventory.PackagingConsumptionMilliUnits}" FontWeight="Bold"/></StackPanel></Border>
-                        <Border Grid.Column="3" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="10" Padding="8"><StackPanel><TextBlock Text="قيمة الهالك/التلف/الكسر" Style="{StaticResource CaptionText}"/><TextBlock Text="{Binding Statement.Inventory.LossValuePiastres, Converter={StaticResource PiastresToDisplayConverter}}" FontWeight="Bold" Foreground="{ThemeResource DangerBrush}"/></StackPanel></Border>
+                        <Border Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="14" Padding="8"><StackPanel><TextBlock Text="مشتريات مستلمة (قيمة)" Style="{StaticResource CaptionText}"/><TextBlock Text="{Binding Statement.Inventory.PurchasesReceivedValuePiastres, Converter={StaticResource PiastresToDisplayConverter}}" FontWeight="Bold"/></StackPanel></Border>
+                        <Border Grid.Column="1" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="14" Padding="8"><StackPanel><TextBlock Text="استهلاك بيع (وحدة/1000)" Style="{StaticResource CaptionText}"/><TextBlock Text="{Binding Statement.Inventory.SaleConsumptionMilliUnits}" FontWeight="Bold"/></StackPanel></Border>
+                        <Border Grid.Column="2" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="14" Padding="8"><StackPanel><TextBlock Text="استهلاك تغليف (وحدة/1000)" Style="{StaticResource CaptionText}"/><TextBlock Text="{Binding Statement.Inventory.PackagingConsumptionMilliUnits}" FontWeight="Bold"/></StackPanel></Border>
+                        <Border Grid.Column="3" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="14" Padding="8"><StackPanel><TextBlock Text="قيمة الهالك/التلف/الكسر" Style="{StaticResource CaptionText}"/><TextBlock Text="{Binding Statement.Inventory.LossValuePiastres, Converter={StaticResource PiastresToDisplayConverter}}" FontWeight="Bold" Foreground="{ThemeResource DangerBrush}"/></StackPanel></Border>
 
-                        <Border Grid.Row="1" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="10" Padding="8"><StackPanel><TextBlock Text="هالك (وحدة/1000)" Style="{StaticResource CaptionText}"/><TextBlock Text="{Binding Statement.Inventory.WasteMilliUnits}" FontWeight="Bold"/></StackPanel></Border>
-                        <Border Grid.Row="1" Grid.Column="1" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="10" Padding="8"><StackPanel><TextBlock Text="تلف (وحدة/1000)" Style="{StaticResource CaptionText}"/><TextBlock Text="{Binding Statement.Inventory.SpoilageMilliUnits}" FontWeight="Bold"/></StackPanel></Border>
-                        <Border Grid.Row="1" Grid.Column="2" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="10" Padding="8"><StackPanel><TextBlock Text="كسر (وحدة/1000)" Style="{StaticResource CaptionText}"/><TextBlock Text="{Binding Statement.Inventory.BreakageMilliUnits}" FontWeight="Bold"/></StackPanel></Border>
-                        <Border Grid.Row="1" Grid.Column="3" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="10" Padding="8"><StackPanel><TextBlock Text="صافي تعديل الجرد (وحدة/1000)" Style="{StaticResource CaptionText}"/><TextBlock Text="{Binding Statement.Inventory.CountAdjustmentNetMilliUnits}" FontWeight="Bold"/></StackPanel></Border>
+                        <Border Grid.Row="1" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="14" Padding="8"><StackPanel><TextBlock Text="هالك (وحدة/1000)" Style="{StaticResource CaptionText}"/><TextBlock Text="{Binding Statement.Inventory.WasteMilliUnits}" FontWeight="Bold"/></StackPanel></Border>
+                        <Border Grid.Row="1" Grid.Column="1" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="14" Padding="8"><StackPanel><TextBlock Text="تلف (وحدة/1000)" Style="{StaticResource CaptionText}"/><TextBlock Text="{Binding Statement.Inventory.SpoilageMilliUnits}" FontWeight="Bold"/></StackPanel></Border>
+                        <Border Grid.Row="1" Grid.Column="2" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="14" Padding="8"><StackPanel><TextBlock Text="كسر (وحدة/1000)" Style="{StaticResource CaptionText}"/><TextBlock Text="{Binding Statement.Inventory.BreakageMilliUnits}" FontWeight="Bold"/></StackPanel></Border>
+                        <Border Grid.Row="1" Grid.Column="3" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="14" Padding="8"><StackPanel><TextBlock Text="صافي تعديل الجرد (وحدة/1000)" Style="{StaticResource CaptionText}"/><TextBlock Text="{Binding Statement.Inventory.CountAdjustmentNetMilliUnits}" FontWeight="Bold"/></StackPanel></Border>
 
-                        <Border Grid.Row="2" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="10" Padding="8"><StackPanel><TextBlock Text="أصناف تحت الحد الأدنى (الآن)" Style="{StaticResource CaptionText}"/><TextBlock Text="{Binding Statement.Inventory.LowStockCount}" FontWeight="Bold"/></StackPanel></Border>
-                        <Border Grid.Row="2" Grid.Column="1" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="10" Padding="8"><StackPanel><TextBlock Text="أرصدة سالبة (الآن)" Style="{StaticResource CaptionText}"/><TextBlock Text="{Binding Statement.Inventory.NegativeStockCount}" FontWeight="Bold" Foreground="{ThemeResource DangerBrush}"/></StackPanel></Border>
-                        <Border Grid.Row="2" Grid.Column="2" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="10" Padding="8"><StackPanel><TextBlock Text="أصناف بلا تكلفة (الآن)" Style="{StaticResource CaptionText}"/><TextBlock Text="{Binding Statement.Inventory.ItemsWithoutCostCount}" FontWeight="Bold"/></StackPanel></Border>
-                        <Border Grid.Row="2" Grid.Column="3" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="10" Padding="8"><StackPanel><TextBlock Text="استلام يدوي (وحدة/1000)" Style="{StaticResource CaptionText}"/><TextBlock Text="{Binding Statement.Inventory.ManualReceiptMilliUnits}" FontWeight="Bold"/></StackPanel></Border>
+                        <Border Grid.Row="2" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="14" Padding="8"><StackPanel><TextBlock Text="أصناف تحت الحد الأدنى (الآن)" Style="{StaticResource CaptionText}"/><TextBlock Text="{Binding Statement.Inventory.LowStockCount}" FontWeight="Bold"/></StackPanel></Border>
+                        <Border Grid.Row="2" Grid.Column="1" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="14" Padding="8"><StackPanel><TextBlock Text="أرصدة سالبة (الآن)" Style="{StaticResource CaptionText}"/><TextBlock Text="{Binding Statement.Inventory.NegativeStockCount}" FontWeight="Bold" Foreground="{ThemeResource DangerBrush}"/></StackPanel></Border>
+                        <Border Grid.Row="2" Grid.Column="2" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="14" Padding="8"><StackPanel><TextBlock Text="أصناف بلا تكلفة (الآن)" Style="{StaticResource CaptionText}"/><TextBlock Text="{Binding Statement.Inventory.ItemsWithoutCostCount}" FontWeight="Bold"/></StackPanel></Border>
+                        <Border Grid.Row="2" Grid.Column="3" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="14" Padding="8"><StackPanel><TextBlock Text="استلام يدوي (وحدة/1000)" Style="{StaticResource CaptionText}"/><TextBlock Text="{Binding Statement.Inventory.ManualReceiptMilliUnits}" FontWeight="Bold"/></StackPanel></Border>
                     </Grid>
                 </Expander>
 
                 <!-- Section 9: Delivery -->
-                <Expander Header="٩. التوصيل" HorizontalContentAlignment="Stretch" HorizontalAlignment="Stretch">
+                <Expander CornerRadius="14" Header="٩. التوصيل" HorizontalContentAlignment="Stretch" HorizontalAlignment="Stretch">
                     <Grid ColumnSpacing="8" RowSpacing="8" Padding="4,10,4,4">
                         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                         <Grid.RowDefinitions><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
-                        <Border Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="10" Padding="8"><StackPanel><TextBlock Text="تم التسليم" Style="{StaticResource CaptionText}"/><TextBlock Text="{Binding Statement.Delivery.DeliveredCount}" FontWeight="Bold" Foreground="{ThemeResource SuccessTextBrush}"/></StackPanel></Border>
-                        <Border Grid.Column="1" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="10" Padding="8"><StackPanel><TextBlock Text="فشل" Style="{StaticResource CaptionText}"/><TextBlock Text="{Binding Statement.Delivery.FailedCount}" FontWeight="Bold" Foreground="{ThemeResource DangerBrush}"/></StackPanel></Border>
-                        <Border Grid.Column="2" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="10" Padding="8"><StackPanel><TextBlock Text="مرتجع" Style="{StaticResource CaptionText}"/><TextBlock Text="{Binding Statement.Delivery.ReturnedCount}" FontWeight="Bold"/></StackPanel></Border>
-                        <Border Grid.Column="3" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="10" Padding="8"><StackPanel><TextBlock Text="رسوم التوصيل" Style="{StaticResource CaptionText}"/><TextBlock Text="{Binding Statement.Delivery.DeliveryFeesPiastres, Converter={StaticResource PiastresToDisplayConverter}}" FontWeight="Bold"/></StackPanel></Border>
+                        <Border Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="14" Padding="8"><StackPanel><TextBlock Text="تم التسليم" Style="{StaticResource CaptionText}"/><TextBlock Text="{Binding Statement.Delivery.DeliveredCount}" FontWeight="Bold" Foreground="{ThemeResource SuccessTextBrush}"/></StackPanel></Border>
+                        <Border Grid.Column="1" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="14" Padding="8"><StackPanel><TextBlock Text="فشل" Style="{StaticResource CaptionText}"/><TextBlock Text="{Binding Statement.Delivery.FailedCount}" FontWeight="Bold" Foreground="{ThemeResource DangerBrush}"/></StackPanel></Border>
+                        <Border Grid.Column="2" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="14" Padding="8"><StackPanel><TextBlock Text="مرتجع" Style="{StaticResource CaptionText}"/><TextBlock Text="{Binding Statement.Delivery.ReturnedCount}" FontWeight="Bold"/></StackPanel></Border>
+                        <Border Grid.Column="3" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="14" Padding="8"><StackPanel><TextBlock Text="رسوم التوصيل" Style="{StaticResource CaptionText}"/><TextBlock Text="{Binding Statement.Delivery.DeliveryFeesPiastres, Converter={StaticResource PiastresToDisplayConverter}}" FontWeight="Bold"/></StackPanel></Border>
 
-                        <Border Grid.Row="1" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="10" Padding="8"><StackPanel><TextBlock Text="متوسط زمن التوصيل (دقيقة)" Style="{StaticResource CaptionText}"/><TextBlock Text="{Binding Statement.Delivery.AverageDeliveryMinutes}" FontWeight="Bold"/></StackPanel></Border>
-                        <Border Grid.Row="1" Grid.Column="1" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="10" Padding="8"><StackPanel><TextBlock Text="عهدة غير مسوّاة (الآن)" Style="{StaticResource CaptionText}"/><TextBlock Text="{Binding Statement.Delivery.UnsettledCustodyExpectedPiastres, Converter={StaticResource PiastresToDisplayConverter}}" FontWeight="Bold" Foreground="{ThemeResource WarningTextBrush}"/></StackPanel></Border>
-                        <Border Grid.Row="1" Grid.Column="2" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="10" Padding="8"><StackPanel><TextBlock Text="تسويات اليوم" Style="{StaticResource CaptionText}"/><TextBlock Text="{Binding Statement.Delivery.SettlementCount}" FontWeight="Bold"/></StackPanel></Border>
-                        <Border Grid.Row="1" Grid.Column="3" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="10" Padding="8"><StackPanel><TextBlock Text="عجز/زيادة في التسويات" Style="{StaticResource CaptionText}"/><TextBlock FontWeight="Bold"><Run Text="-"/><Run Text="{Binding Statement.Delivery.ShortagesPiastres, Converter={StaticResource PiastresToDisplayConverter}}"/><Run Text=" / +"/><Run Text="{Binding Statement.Delivery.OveragesPiastres, Converter={StaticResource PiastresToDisplayConverter}}"/></TextBlock></StackPanel></Border>
+                        <Border Grid.Row="1" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="14" Padding="8"><StackPanel><TextBlock Text="متوسط زمن التوصيل (دقيقة)" Style="{StaticResource CaptionText}"/><TextBlock Text="{Binding Statement.Delivery.AverageDeliveryMinutes}" FontWeight="Bold"/></StackPanel></Border>
+                        <Border Grid.Row="1" Grid.Column="1" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="14" Padding="8"><StackPanel><TextBlock Text="عهدة غير مسوّاة (الآن)" Style="{StaticResource CaptionText}"/><TextBlock Text="{Binding Statement.Delivery.UnsettledCustodyExpectedPiastres, Converter={StaticResource PiastresToDisplayConverter}}" FontWeight="Bold" Foreground="{ThemeResource WarningTextBrush}"/></StackPanel></Border>
+                        <Border Grid.Row="1" Grid.Column="2" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="14" Padding="8"><StackPanel><TextBlock Text="تسويات اليوم" Style="{StaticResource CaptionText}"/><TextBlock Text="{Binding Statement.Delivery.SettlementCount}" FontWeight="Bold"/></StackPanel></Border>
+                        <Border Grid.Row="1" Grid.Column="3" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="14" Padding="8"><StackPanel><TextBlock Text="عجز/زيادة في التسويات" Style="{StaticResource CaptionText}"/><TextBlock FontWeight="Bold"><Run Text="-"/><Run Text="{Binding Statement.Delivery.ShortagesPiastres, Converter={StaticResource PiastresToDisplayConverter}}"/><Run Text=" / +"/><Run Text="{Binding Statement.Delivery.OveragesPiastres, Converter={StaticResource PiastresToDisplayConverter}}"/></TextBlock></StackPanel></Border>
                     </Grid>
                 </Expander>
 
                 <!-- Section 10: Management / Audit -->
-                <Expander Header="١٠. الإدارة والمراجعة" HorizontalContentAlignment="Stretch" HorizontalAlignment="Stretch">
+                <Expander CornerRadius="14" Header="١٠. الإدارة والمراجعة" HorizontalContentAlignment="Stretch" HorizontalAlignment="Stretch">
                     <StackPanel Spacing="10" Padding="4,10,4,4">
                         <TextBlock Text="المرتجعات" Style="{StaticResource SectionTitleText}" FontSize="13"/>
                         <ItemsControl ItemsSource="{Binding Refunds}">
@@ -448,19 +448,19 @@
                 </Expander>
 
                 <!-- Section 11: Printing / System health / Backup -->
-                <Expander Header="١١. الطباعة وصحة النظام والنسخ الاحتياطي" HorizontalContentAlignment="Stretch" HorizontalAlignment="Stretch">
+                <Expander CornerRadius="14" Header="١١. الطباعة وصحة النظام والنسخ الاحتياطي" HorizontalContentAlignment="Stretch" HorizontalAlignment="Stretch">
                     <Grid ColumnSpacing="8" RowSpacing="8" Padding="4,10,4,4">
                         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                         <Grid.RowDefinitions><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
-                        <Border Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="10" Padding="8"><StackPanel><TextBlock Text="طباعات معلّقة" Style="{StaticResource CaptionText}"/><TextBlock Text="{Binding Statement.Printing.PendingCount}" FontWeight="Bold"/></StackPanel></Border>
-                        <Border Grid.Column="1" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="10" Padding="8"><StackPanel><TextBlock Text="طباعات فاشلة" Style="{StaticResource CaptionText}"/><TextBlock Text="{Binding Statement.Printing.FailedCount}" FontWeight="Bold" Foreground="{ThemeResource DangerBrush}"/></StackPanel></Border>
-                        <Border Grid.Column="2" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="10" Padding="8"><StackPanel><TextBlock Text="طباعات متوقفة" Style="{StaticResource CaptionText}"/><TextBlock Text="{Binding Statement.Printing.StuckCount}" FontWeight="Bold" Foreground="{ThemeResource WarningTextBrush}"/></StackPanel></Border>
-                        <Border Grid.Column="3" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="10" Padding="8"><StackPanel><TextBlock Text="إعادة طباعة اليوم" Style="{StaticResource CaptionText}"/><TextBlock Text="{Binding Statement.Printing.ReprintCount}" FontWeight="Bold"/></StackPanel></Border>
+                        <Border Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="14" Padding="8"><StackPanel><TextBlock Text="طباعات معلّقة" Style="{StaticResource CaptionText}"/><TextBlock Text="{Binding Statement.Printing.PendingCount}" FontWeight="Bold"/></StackPanel></Border>
+                        <Border Grid.Column="1" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="14" Padding="8"><StackPanel><TextBlock Text="طباعات فاشلة" Style="{StaticResource CaptionText}"/><TextBlock Text="{Binding Statement.Printing.FailedCount}" FontWeight="Bold" Foreground="{ThemeResource DangerBrush}"/></StackPanel></Border>
+                        <Border Grid.Column="2" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="14" Padding="8"><StackPanel><TextBlock Text="طباعات متوقفة" Style="{StaticResource CaptionText}"/><TextBlock Text="{Binding Statement.Printing.StuckCount}" FontWeight="Bold" Foreground="{ThemeResource WarningTextBrush}"/></StackPanel></Border>
+                        <Border Grid.Column="3" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="14" Padding="8"><StackPanel><TextBlock Text="إعادة طباعة اليوم" Style="{StaticResource CaptionText}"/><TextBlock Text="{Binding Statement.Printing.ReprintCount}" FontWeight="Bold"/></StackPanel></Border>
 
-                        <Border Grid.Row="1" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="10" Padding="8"><StackPanel><TextBlock Text="آخر نسخة احتياطية موثّقة" Style="{StaticResource CaptionText}"/><TextBlock Text="{Binding Statement.Backup.LastVerifiedBackupAtUtc}" FontWeight="Bold" FontSize="11"/></StackPanel></Border>
-                        <Border Grid.Row="1" Grid.Column="1" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="10" Padding="8"><StackPanel><TextBlock Text="عمر آخر نسخة (ساعة)" Style="{StaticResource CaptionText}"/><TextBlock Text="{Binding Statement.Backup.LastBackupAgeHours}" FontWeight="Bold"/></StackPanel></Border>
-                        <Border Grid.Row="1" Grid.Column="2" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="10" Padding="8"><StackPanel><TextBlock Text="نسخ اليوم" Style="{StaticResource CaptionText}"/><TextBlock Text="{Binding Statement.Backup.BackupsToday}" FontWeight="Bold"/></StackPanel></Border>
-                        <Border Grid.Row="1" Grid.Column="3" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="10" Padding="8"><StackPanel><TextBlock Text="نسخ فاشلة اليوم" Style="{StaticResource CaptionText}"/><TextBlock Text="{Binding Statement.Backup.FailedBackupsToday}" FontWeight="Bold" Foreground="{ThemeResource DangerBrush}"/></StackPanel></Border>
+                        <Border Grid.Row="1" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="14" Padding="8"><StackPanel><TextBlock Text="آخر نسخة احتياطية موثّقة" Style="{StaticResource CaptionText}"/><TextBlock Text="{Binding Statement.Backup.LastVerifiedBackupAtUtc}" FontWeight="Bold" FontSize="11"/></StackPanel></Border>
+                        <Border Grid.Row="1" Grid.Column="1" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="14" Padding="8"><StackPanel><TextBlock Text="عمر آخر نسخة (ساعة)" Style="{StaticResource CaptionText}"/><TextBlock Text="{Binding Statement.Backup.LastBackupAgeHours}" FontWeight="Bold"/></StackPanel></Border>
+                        <Border Grid.Row="1" Grid.Column="2" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="14" Padding="8"><StackPanel><TextBlock Text="نسخ اليوم" Style="{StaticResource CaptionText}"/><TextBlock Text="{Binding Statement.Backup.BackupsToday}" FontWeight="Bold"/></StackPanel></Border>
+                        <Border Grid.Row="1" Grid.Column="3" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="14" Padding="8"><StackPanel><TextBlock Text="نسخ فاشلة اليوم" Style="{StaticResource CaptionText}"/><TextBlock Text="{Binding Statement.Backup.FailedBackupsToday}" FontWeight="Bold" Foreground="{ThemeResource DangerBrush}"/></StackPanel></Border>
                     </Grid>
                 </Expander>
 

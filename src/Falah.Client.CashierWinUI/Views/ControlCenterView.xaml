@@ -65,37 +65,37 @@
                                 <ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
-                            <Border Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="14" Padding="12">
+                            <Border Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="18" Padding="12">
                                 <StackPanel Spacing="2">
                                     <TextBlock Text="إجمالي المبيعات" Style="{StaticResource CaptionText}"/>
                                     <TextBlock Text="{Binding Reconciliation.Sales.GrossSalesPiastres, Converter={StaticResource PiastresToDisplayConverter}}" FontWeight="Bold"/>
                                 </StackPanel>
                             </Border>
-                            <Border Grid.Column="1" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="14" Padding="12">
+                            <Border Grid.Column="1" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="18" Padding="12">
                                 <StackPanel Spacing="2">
                                     <TextBlock Text="المرتجعات" Style="{StaticResource CaptionText}"/>
                                     <TextBlock Text="{Binding Reconciliation.Sales.RefundsPiastres, Converter={StaticResource PiastresToDisplayConverter}}" FontWeight="Bold" Foreground="{Binding Reconciliation.Sales.RefundsPiastres, Converter={StaticResource NonZeroToBrushConverter}, ConverterParameter=DangerBrush|TextPrimaryBrush}"/>
                                 </StackPanel>
                             </Border>
-                            <Border Grid.Column="2" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="14" Padding="12">
+                            <Border Grid.Column="2" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="18" Padding="12">
                                 <StackPanel Spacing="2">
                                     <TextBlock Text="صافي المبيعات" Style="{StaticResource CaptionText}"/>
                                     <TextBlock Text="{Binding Reconciliation.Sales.NetSalesPiastres, Converter={StaticResource PiastresToDisplayConverter}}" FontWeight="Bold" Foreground="{ThemeResource SuccessTextBrush}"/>
                                 </StackPanel>
                             </Border>
-                            <Border Grid.Column="3" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="14" Padding="12">
+                            <Border Grid.Column="3" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="18" Padding="12">
                                 <StackPanel Spacing="2">
                                     <TextBlock Text="المصروفات" Style="{StaticResource CaptionText}"/>
                                     <TextBlock Text="{Binding Reconciliation.ExpensesTotalPiastres, Converter={StaticResource PiastresToDisplayConverter}}" FontWeight="Bold" Foreground="{Binding Reconciliation.ExpensesTotalPiastres, Converter={StaticResource NonZeroToBrushConverter}, ConverterParameter=DangerBrush|TextPrimaryBrush}"/>
                                 </StackPanel>
                             </Border>
-                            <Border Grid.Column="4" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="14" Padding="12">
+                            <Border Grid.Column="4" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="18" Padding="12">
                                 <StackPanel Spacing="2">
                                     <TextBlock Text="عهد السائقين" Style="{StaticResource CaptionText}"/>
                                     <TextBlock Text="{Binding Reconciliation.DeliveryExpectedCustodyPiastres, Converter={StaticResource PiastresToDisplayConverter}}" FontWeight="Bold"/>
                                 </StackPanel>
                             </Border>
-                            <Border Grid.Column="5" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="14" Padding="12">
+                            <Border Grid.Column="5" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="18" Padding="12">
                                 <StackPanel Spacing="2">
                                     <TextBlock Text="فرق مطابقة الورديات" Style="{StaticResource CaptionText}"/>
                                     <TextBlock Text="{Binding ReconciliationDifferencePiastres, Converter={StaticResource PiastresToDisplayConverter}}" FontWeight="Bold"/>
@@ -153,7 +153,7 @@
                             <ItemsControl ItemsSource="{Binding BlockerRows}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Border Background="{ThemeResource DangerBackgroundBrush}" CornerRadius="10"
+                                        <Border Background="{ThemeResource DangerBackgroundBrush}" CornerRadius="14"
                                                 Padding="12,10" Margin="0,0,0,6">
                                             <Grid ColumnSpacing="12">
                                                 <Grid.ColumnDefinitions>
@@ -243,7 +243,7 @@
                                             <TextBlock Text="{Binding Message}" Style="{StaticResource TableCellText}"
                                                        TextWrapping="Wrap" VerticalAlignment="Center"/>
                                             <StackPanel Grid.Column="1" Spacing="8" VerticalAlignment="Center">
-                                            <Border CornerRadius="8" Padding="8,3"
+                                            <Border CornerRadius="10" Padding="8,3"
                                                     HorizontalAlignment="Right"
                                                     Background="{Binding Severity, Converter={StaticResource StatusToPillBrushConverter}}">
                                                 <TextBlock Text="{Binding Severity}" Style="{StaticResource StatusPillText}"/>
@@ -288,7 +288,7 @@
 
         <StackPanel Grid.Row="1" Spacing="10" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="420"
                     Visibility="{Binding HasNoBusinessDay, Converter={StaticResource BoolToVisibleConverter}}">
-            <Border Width="64" Height="64" CornerRadius="22" Background="{ThemeResource InfoBackgroundBrush}" HorizontalAlignment="Center">
+            <Border Width="64" Height="64" CornerRadius="28" Background="{ThemeResource InfoBackgroundBrush}" HorizontalAlignment="Center">
                 <FontIcon Glyph="&#xE787;" FontSize="26" Foreground="{ThemeResource BrandPrimaryBrush}"/>
             </Border>
             <TextBlock Text="لا يوجد يوم عمل مفتوح" Style="{StaticResource SectionTitleText}" HorizontalAlignment="Center"/>
@@ -297,7 +297,7 @@
         </StackPanel>
         <Grid Grid.RowSpan="2" Background="{ThemeResource OverlayBrush}"
               Visibility="{Binding IsDayActionOpen, Converter={StaticResource BoolToVisibleConverter}}">
-            <Border Background="{ThemeResource CardBackgroundBrush}" CornerRadius="20" Padding="24" MaxWidth="500" MaxHeight="620"
+            <Border Background="{ThemeResource CardBackgroundBrush}" CornerRadius="26" Padding="24" MaxWidth="500" MaxHeight="620"
                     Margin="24" HorizontalAlignment="Stretch" VerticalAlignment="Center">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Spacing="16">
@@ -324,7 +324,7 @@
         <!-- ================= SAFE DROP ================= -->
         <Grid Grid.RowSpan="2" Background="{ThemeResource OverlayBrush}"
               Visibility="{Binding IsSafeDropOpen, Converter={StaticResource BoolToVisibleConverter}}">
-            <Border Background="{ThemeResource CardBackgroundBrush}" CornerRadius="20" Padding="24" MaxWidth="440" MaxHeight="600"
+            <Border Background="{ThemeResource CardBackgroundBrush}" CornerRadius="26" Padding="24" MaxWidth="440" MaxHeight="600"
                     Margin="24" HorizontalAlignment="Stretch" VerticalAlignment="Center">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Spacing="14">
@@ -360,7 +360,7 @@
 
         <Grid Grid.RowSpan="2" Background="{ThemeResource OverlayBrush}"
               Visibility="{Binding ExceptionTarget, Converter={StaticResource NullToCollapsedConverter}}">
-            <Border Background="{ThemeResource CardBackgroundBrush}" CornerRadius="20" Padding="24" MaxWidth="500" MaxHeight="620"
+            <Border Background="{ThemeResource CardBackgroundBrush}" CornerRadius="26" Padding="24" MaxWidth="500" MaxHeight="620"
                     Margin="24" HorizontalAlignment="Stretch" VerticalAlignment="Center">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Spacing="16">

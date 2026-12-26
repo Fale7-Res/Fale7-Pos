@@ -11,7 +11,7 @@
 
         <!-- ================= ASSIGN TO DRIVER ================= -->
         <Grid Background="{ThemeResource OverlayBrush}" Visibility="{Binding IsAssignOpen, Converter={StaticResource BoolToVisibleConverter}}">
-            <Border Background="{ThemeResource CardBackgroundBrush}" CornerRadius="20" Padding="24" Width="440"
+            <Border Background="{ThemeResource CardBackgroundBrush}" CornerRadius="26" Padding="24" Width="440"
                     HorizontalAlignment="Center" VerticalAlignment="Center">
                 <StackPanel Spacing="14">
                     <controls:ModalHeaderView Title="إسناد الطلب لسائق" CloseCommand="{Binding CloseAssignCommand}"/>
@@ -50,7 +50,7 @@
         <!-- ================= QUEUE: MOVE AN ORDER TO ANOTHER DRIVER (owner's trial 2026-11-25) =================
              The same custody moves to the new driver; a dispatch slip prints for him. A reason is required. -->
         <Grid Background="{ThemeResource OverlayBrush}" Visibility="{Binding IsReassignOpen, Converter={StaticResource BoolToVisibleConverter}}">
-            <Border Background="{ThemeResource CardBackgroundBrush}" CornerRadius="20" Padding="24" Width="460"
+            <Border Background="{ThemeResource CardBackgroundBrush}" CornerRadius="26" Padding="24" Width="460"
                     HorizontalAlignment="Center" VerticalAlignment="Center">
                 <StackPanel Spacing="14">
                     <controls:ModalHeaderView Title="{Binding ReassignTitle}" CloseCommand="{Binding CloseReassignCommand}"/>
@@ -81,7 +81,7 @@
              Clears the queue's screen of finished orders for the next shift; an order still in progress stays until it
              finishes. Nothing is deleted. -->
         <Grid Background="{ThemeResource OverlayBrush}" Visibility="{Binding IsQueueClearOpen, Converter={StaticResource BoolToVisibleConverter}}">
-            <Border Background="{ThemeResource CardBackgroundBrush}" CornerRadius="20" Padding="24" Width="480"
+            <Border Background="{ThemeResource CardBackgroundBrush}" CornerRadius="26" Padding="24" Width="480"
                     HorizontalAlignment="Center" VerticalAlignment="Center">
                 <StackPanel Spacing="14">
                     <controls:ModalHeaderView Title="ترحيل قائمة الانتظار" CloseCommand="{Binding CloseQueueClearCommand}"/>
@@ -92,7 +92,7 @@
                               AutomationProperties.AutomationId="QueueClear_Pickups"/>
                     <TextBlock Text="{Binding QueueClearSummary}" Style="{StaticResource MutedText}" TextWrapping="Wrap"
                                AutomationProperties.AutomationId="QueueClear_Summary"/>
-                    <Border Background="{ThemeResource WarningBackgroundBrush}" CornerRadius="10" Padding="12,10"
+                    <Border Background="{ThemeResource WarningBackgroundBrush}" CornerRadius="14" Padding="12,10"
                             Visibility="{Binding HasQueueClearWarning, Converter={StaticResource BoolToVisibleConverter}}">
                         <TextBlock Text="{Binding QueueClearWarning}" Foreground="{ThemeResource WarningTextBrush}" FontWeight="SemiBold"
                                    TextWrapping="Wrap" AutomationProperties.AutomationId="QueueClear_Warning"/>
@@ -111,7 +111,7 @@
             </Border>
         </Grid>
         <Grid Background="{ThemeResource OverlayBrush}" Visibility="{Binding IsQueueCancelOpen, Converter={StaticResource BoolToVisibleConverter}}">
-            <Border Background="{ThemeResource CardBackgroundBrush}" CornerRadius="20" Padding="24" Width="460"
+            <Border Background="{ThemeResource CardBackgroundBrush}" CornerRadius="26" Padding="24" Width="460"
                     HorizontalAlignment="Center" VerticalAlignment="Center">
                 <StackPanel Spacing="14">
                     <controls:ModalHeaderView Title="{Binding QueueCancelTitle}" CloseCommand="{Binding CloseQueueCancelCommand}"/>
@@ -149,8 +149,8 @@
 
         <!-- ================= RECORD OUTCOME ================= -->
         <Grid Background="{ThemeResource OverlayBrush}" Visibility="{Binding IsOutcomeOpen, Converter={StaticResource BoolToVisibleConverter}}">
-            <Border Background="{ThemeResource CardBackgroundBrush}" CornerRadius="20" Padding="24" Width="460" MaxHeight="640"
-                    HorizontalAlignment="Center" VerticalAlignment="Stretch" Margin="24">
+            <Border Background="{ThemeResource CardBackgroundBrush}" CornerRadius="26" Padding="24" Width="460" MaxHeight="640"
+                    HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Spacing="14">
                         <controls:ModalHeaderView Title="تسجيل نتيجة التوصيل" CloseCommand="{Binding CloseOutcomeCommand}"/>
@@ -159,7 +159,7 @@
                             <Run Text=" — مع "/><Run Text="{Binding OutcomeTarget.DriverName}"/>
                         </TextBlock>
 
-                        <Grid ColumnSpacing="6" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="12" Padding="4">
+                        <Grid ColumnSpacing="6" Background="{ThemeResource NeutralBackgroundBrush}" CornerRadius="16" Padding="4">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="*"/>
@@ -236,8 +236,8 @@
 
         <!-- ================= DRIVER ACCOUNT + SETTLEMENT ================= -->
         <Grid Background="{ThemeResource OverlayBrush}" Visibility="{Binding IsDriverAccountOpen, Converter={StaticResource BoolToVisibleConverter}}">
-            <Border Background="{ThemeResource CardBackgroundBrush}" CornerRadius="20" Padding="24" Width="480" MaxHeight="700"
-                    HorizontalAlignment="Center" VerticalAlignment="Stretch" Margin="24">
+            <Border Background="{ThemeResource CardBackgroundBrush}" CornerRadius="26" Padding="24" Width="480" MaxHeight="700"
+                    HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Spacing="14">
                         <controls:ModalHeaderView Title="{Binding AccountDriver.Name}" CloseCommand="{Binding CloseDriverAccountCommand}"/>
@@ -247,7 +247,7 @@
 
                         <StackPanel Spacing="10" Visibility="{Binding DriverAccount, Converter={StaticResource NullToCollapsedConverter}}">
                             <Border Background="{ThemeResource NeutralBackgroundBrush}" BorderBrush="{ThemeResource CardBorderBrush}" BorderThickness="1"
-                                    CornerRadius="14" Padding="16">
+                                    CornerRadius="18" Padding="16">
                                 <StackPanel Spacing="8">
                                     <Grid ColumnSpacing="8">
                                         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
@@ -272,7 +272,7 @@
                             <!-- Driver statistics: same dialog, same driver, read straight from
                                  /api/delivery/drivers/{id}/statistics - nothing recomputed here. -->
                             <Border Background="{ThemeResource NeutralBackgroundBrush}" BorderBrush="{ThemeResource CardBorderBrush}" BorderThickness="1"
-                                    CornerRadius="14" Padding="16">
+                                    CornerRadius="18" Padding="16">
                                 <StackPanel Spacing="10">
                                     <Grid ColumnSpacing="8">
                                         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>

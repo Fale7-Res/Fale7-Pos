@@ -22,6 +22,8 @@ public partial class ShellViewModel : ObservableObject
     [ObservableProperty] private ShellNavItem? _selectedItem;
     [ObservableProperty] private string _queueBadgeText = "";
     [ObservableProperty] private bool _queueHasOverdue;
+    [ObservableProperty] private string _stockBadgeText = "";
+    private bool _stockBadgeLoading;
     private bool _queueBadgeLoading;
 
     public ObservableCollection<ShellNavItem> NavItems { get; } = new();
@@ -55,6 +57,29 @@ public partial class ShellViewModel : ObservableObject
         }
         finally { _queueBadgeLoading = false; }
     }
+
+    /// <summary>How many stock items are at or under their minimum - the same rule as the stock screen, read from the same
+    /// list. Empty when none is, so the bar carries a number only when there is something to buy.</summary>
+    public async Task RefreshStockBadgeAsync()
+    {
+        if (!NavItems.Any(i => i.Key == "inventory") || _stockBadgeLoading) return;
+        _stockBadgeLoading = true;
+        try
+        {
+            var result = await _session.Api.GetInventoryItemsAsync();
+            if (!result.Success || result.Value is null) return;
+            var low = result.Value.Count(i => i.Active && i.IsLowStock);
+            StockBadgeText = low == 0 ? "" : low > 99 ? "99+" : low.ToString();
+        }
+        finally { _stockBadgeLoading = false; }
+    }
+
+    partial void OnQueueBadgeTextChanged(string value) => ShareBadges();
+    partial void OnQueueHasOverdueChanged(bool value) => ShareBadges();
+    partial void OnStockBadgeTextChanged(string value) => ShareBadges();
+
+    /// <summary>The dashboard's shortcuts show the bar's own numbers, so the two can never disagree.</summary>
+    private void ShareBadges() => (CurrentPage as OwnerDashboardViewModel)?.ShowBadges(QueueBadgeText, QueueHasOverdue, StockBadgeText);
 
     public ShellViewModel(AppSession session, HeaderViewModel header)
     {
@@ -338,7 +363,8 @@ public partial class ShellViewModel : ObservableObject
         // An attention row opens the screen that resolves it, using the same nav keys and the same
         // permission filter as the pane - a row for a screen this user cannot open never appears,
         // because that screen is not in NavItems at all.
-        var vm = new OwnerDashboardViewModel(_session, NavigateByKey);
+        var vm = new OwnerDashboardViewModel(_session, NavigateByKey, NavItems.Select(i => i.Key).ToList());
+        vm.ShowBadges(QueueBadgeText, QueueHasOverdue, StockBadgeText);
         _ = vm.LoadAsync();
         return vm;
     }

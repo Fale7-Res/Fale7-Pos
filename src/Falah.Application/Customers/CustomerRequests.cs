@@ -42,6 +42,10 @@ public sealed record CustomerAddressDto(
     public string FullText => Falah.Domain.Delivery.DeliveryRules.ComposeDeliveryAddress(Area, Street, Building, Floor, Apartment, Landmark);
 }
 
+/// <summary>Owner, 2026-12-25 (the customer bar): one search result - a customer and one of their saved addresses (or none).</summary>
+public sealed record CustomerSearchRowDto(string CustomerId, string Name, string Phone, string? AddressId, string? AddressLine,
+    string? ServiceId, string? ServiceName, DateTimeOffset? LastUsedAtUtc);
+
 public sealed record CustomerDto(
     string Id, string Phone, string Name, IReadOnlyList<CustomerAddressDto> Addresses, DateTimeOffset CreatedAtUtc, DateTimeOffset UpdatedAtUtc,
     bool IsHidden = false,

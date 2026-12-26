@@ -15,6 +15,12 @@ public sealed partial class CallCenterOrderPanelView : UserControl
     public CallCenterOrderPanelView()
     {
         InitializeComponent();
+        SizeChanged += (_, e) =>
+        {
+            // As at the till: on a short screen the list of items comes before the drawing.
+            OrderStrata.Height = e.NewSize.Height < 800 ? 56 : e.NewSize.Height < 1080 ? 64 : 84;
+            OrderStrata.Thickness = e.NewSize.Height < 800 ? 8 : e.NewSize.Height < 1080 ? 8.5 : 11;
+        };
         Loaded += (_, _) => { _isLoaded = true; UpdateSubscription(); };
         // Restaurant log 2026-12-08 13:15: the call center closed itself moving from the order screen to the delivery
         // screen - Unloaded read the DataContext of an element already being torn down (COMException in get_DataContext).
@@ -59,6 +65,7 @@ public sealed partial class CallCenterOrderPanelView : UserControl
         var isEmpty = vm is null || vm.Cart.Count == 0;
         EmptyCartHint.Visibility = isEmpty ? Visibility.Visible : Visibility.Collapsed;
         CartScrollViewer.Visibility = isEmpty ? Visibility.Collapsed : Visibility.Visible;
+        OrderStrata.Visibility = CartScrollViewer.Visibility;
     }
 
     private void OnNoteChipClicked(object sender, RoutedEventArgs e)
