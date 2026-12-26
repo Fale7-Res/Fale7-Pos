@@ -196,13 +196,16 @@ apps run on screen against a scratch database. Evidence: last section of `docs/U
 Never add an implicit style for `Expander`: screens that hold one then fail to open. Evidence: last section of
 `docs/UI_OWNER_REQUESTS.md`.
 
-2026-12-26, design and code review before approval (no new migration; not committed, no installer): every screen of both clients
+2026-12-26, design and code review before approval (no new migration; with the redesign, the customer window and one copy per
+station committed and pushed as `9a077b5`): every screen of both clients
 reopened and fixed (key tip «F11», hover squares, windows sized to content, wrapped column titles, drivers window ×/Esc, delivery
 fee in order details), and the review's findings fixed with failing tests first (one-line address landmark/parts, call-center F12
 behind dialogs, basket payment and name, failed search + Enter, till customer save failure shown, phone search with «-»/«+»,
 slow-items summed in SQL). Client 834/834, domain 781/781, `CustomerSearchTests` 9/9, `ReportingVerticalSliceTests` 25/25; full integration suite (copy taken before the review fixes) 1299/1300 in 3 h 24 m, the one
 timeout (`ReportExportTests`) green alone, then `ReportExportTests` + `Customer*` 71/71 after the fixes. Never set
-`HeaderTemplate` in the implicit TextBox style: boxes without a header then show a type name.
+`HeaderTemplate` in the implicit TextBox style: boxes without a header then show a type name. A second start of a station now says
+it is already open (`SingleInstance`). Installer `Falah-Setup-9F75D713FA1EDD3F.exe` (from clean `9a077b5`, SHA-256
+`502FCDCC…8231C2B`, 51 migrations, none new), copied to `D:\Fale7\Falah-Setup-9F75D713FA1EDD3F\`, **not yet installed**.
 
 ## Documentation navigation
 

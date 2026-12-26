@@ -1605,4 +1605,6 @@ both. The print agent is unchanged.
 - **On screen:** till opened twice - the message, one process left after OK; again with the message left open (it stays until OK);
   call center opened twice while the till was open - the message, one call-center process left after OK. Picture
   `artifacts/ui-20261226-design-review/r_single.png`. The «OK» button follows the Windows language.
-- Not committed, no installer.
+- Committed and pushed as `9a077b5` with everything above it from 2026-12-25/26. Installer `Falah-Setup-9F75D713FA1EDD3F.exe`
+  (from clean `9a077b5`, SHA-256 `502FCDCC25720FB815667AE055C568C1641B8BBE42B4E73BA2985F1CE8231C2B`, 51 migrations, none new),
+  copied to `D:\Fale7\Falah-Setup-9F75D713FA1EDD3F\` and checked against its hash there. Not yet installed.
