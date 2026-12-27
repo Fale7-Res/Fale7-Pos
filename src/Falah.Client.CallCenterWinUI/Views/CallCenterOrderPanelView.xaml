@@ -158,7 +158,7 @@
     <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding DeliveryFeeDisplay}" MinHeight="26" FontSize="14" TextAlignment="Right" VerticalAlignment="Center" Foreground="{ThemeResource TextOnDarkBrush}" Visibility="{Binding IsDelivery, Converter={StaticResource BoolToVisibleConverter}}"/>
     <Border Grid.Row="3" Grid.ColumnSpan="2" Height="1" Background="{ThemeResource GraphiteBorderBrush}"/>
     <TextBlock Grid.Row="4" Grid.Column="0" Text="الإجمالي" MinHeight="44" VerticalAlignment="Center" FontSize="14" FontWeight="SemiBold" Foreground="{ThemeResource TextOnDarkBrush}"/>
-    <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding GrandTotalDisplay}" MinHeight="44" VerticalAlignment="Center" TextAlignment="Right" FontSize="30" FontWeight="Bold" Foreground="{ThemeResource TextOnDarkBrush}"/>
+    <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding GrandTotalDisplay}" MinHeight="44" VerticalAlignment="Center" TextAlignment="Right" FontSize="30" FontWeight="Bold" Foreground="{ThemeResource CommitBrush}"/>
     <!-- How this order is paid - one line instead of a choice (owner 2026-11-24: the buttons were clutter). -->
     <TextBlock Grid.Row="5" Grid.ColumnSpan="2" Text="{Binding PaymentHint}" FontSize="12" TextWrapping="Wrap" Foreground="{ThemeResource TextOnDarkMutedBrush}"
                AutomationProperties.AutomationId="CallCenter_PaymentHint"/>

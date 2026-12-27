@@ -2,9 +2,10 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <!--
-        Redesign 2026-12-26 «طبقات الساندوتش» (owner approved the drawings in artifacts/ui-20261226-redesign). The colours are the
-        restaurant's own: the deep green, gold and red of its logo. Green is the house colour, gold is kept for the last step
-        of an order (CtaButtonStyle), red for something wrong. Food colours live in Falah.Client.Shared/Design, not here.
+        Owner, 2026-12-27: «خلي الديزاين ابيض واسود» with «حاجات دهبي». Black, white and greys everywhere; a quiet metal gold
+        (#D4AF37) for the last step of an order (CtaButtonStyle), the chosen place, the total and warnings; red for something
+        wrong. Food colours live in Falah.Client.Shared/Design, not here, and stay as they are (owner: «الرسومات زي ما هي»).
+        BlackWhiteGoldTests holds every colour here to that.
         Light and Dark carry the same keys with literal colours; both clients carry the same file (SharedDesignSystemTests).
     -->
     <ResourceDictionary.ThemeDictionaries>
@@ -12,290 +13,290 @@
         <ResourceDictionary x:Key="Light">
             <SolidColorBrush x:Key="AccentTextBrush" Color="#FFFFFF"/>
 
-            <Color x:Key="BrandPrimaryColor">#00462E</Color>
-            <Color x:Key="BrandPrimaryHoverColor">#0B5C3F</Color>
-            <Color x:Key="BrandPrimaryPressedColor">#00331F</Color>
-            <Color x:Key="ActionBlueColor">#0B5C3F</Color>
-            <Color x:Key="ActionBlueHoverColor">#00462E</Color>
+            <Color x:Key="BrandPrimaryColor">#111111</Color>
+            <Color x:Key="BrandPrimaryHoverColor">#2B2B2B</Color>
+            <Color x:Key="BrandPrimaryPressedColor">#000000</Color>
+            <Color x:Key="ActionBlueColor">#2B2B2B</Color>
+            <Color x:Key="ActionBlueHoverColor">#111111</Color>
 
-            <Color x:Key="SurfaceColor">#EFF1EA</Color>
-            <Color x:Key="PosSurfaceColor">#EFF1EA</Color>
+            <Color x:Key="SurfaceColor">#F4F4F4</Color>
+            <Color x:Key="PosSurfaceColor">#F4F4F4</Color>
             <Color x:Key="CardBackgroundColor">#FFFFFF</Color>
-            <Color x:Key="CardBorderColor">#DDE4DB</Color>
-            <Color x:Key="DividerColor">#DDE4DB</Color>
+            <Color x:Key="CardBorderColor">#DCDCDC</Color>
+            <Color x:Key="DividerColor">#DCDCDC</Color>
 
-            <Color x:Key="GraphiteColor">#00462E</Color>
-            <Color x:Key="GraphiteBorderColor">#1C6348</Color>
-            <Color x:Key="GraphiteButtonColor">#0B5C3F</Color>
+            <Color x:Key="GraphiteColor">#111111</Color>
+            <Color x:Key="GraphiteBorderColor">#3A3A3A</Color>
+            <Color x:Key="GraphiteButtonColor">#2B2B2B</Color>
 
             <Color x:Key="CartBackgroundColor">#FFFFFF</Color>
             <Color x:Key="CartHeaderColor">#FFFFFF</Color>
-            <Color x:Key="CartTabBarColor">#F1F4EE</Color>
+            <Color x:Key="CartTabBarColor">#F2F2F2</Color>
             <Color x:Key="CartItemCardColor">#FFFFFF</Color>
-            <Color x:Key="CartItemBorderColor">#DDE4DB</Color>
-            <Color x:Key="CartFooterColor">#00462E</Color>
+            <Color x:Key="CartItemBorderColor">#DCDCDC</Color>
+            <Color x:Key="CartFooterColor">#111111</Color>
 
-            <Color x:Key="SuccessColor">#0F7F55</Color>
-            <Color x:Key="SuccessHoverColor">#067A45</Color>
-            <Color x:Key="WarningColor">#C77700</Color>
+            <Color x:Key="SuccessColor">#2B2B2B</Color>
+            <Color x:Key="SuccessHoverColor">#111111</Color>
+            <Color x:Key="WarningColor">#B8860B</Color>
             <Color x:Key="DangerColor">#C60000</Color>
             <Color x:Key="DangerHoverColor">#A00000</Color>
             <Color x:Key="DangerBackgroundColor">#FDECEA</Color>
-            <Color x:Key="InstaPayColor">#6B2C91</Color>
-            <Color x:Key="WalletColor">#A8327A</Color>
-            <Color x:Key="MultiPayColor">#C77700</Color>
+            <Color x:Key="InstaPayColor">#4A4A4A</Color>
+            <Color x:Key="WalletColor">#6B6B6B</Color>
+            <Color x:Key="MultiPayColor">#8A8A8A</Color>
 
-            <Color x:Key="TextPrimaryColor">#10271C</Color>
-            <Color x:Key="TextSecondaryColor">#3C5446</Color>
-            <Color x:Key="TextMutedColor">#55695E</Color>
+            <Color x:Key="TextPrimaryColor">#111111</Color>
+            <Color x:Key="TextSecondaryColor">#3D3D3D</Color>
+            <Color x:Key="TextMutedColor">#5C5C5C</Color>
             <Color x:Key="TextOnDarkColor">#FFFFFF</Color>
-            <Color x:Key="TextOnDarkMutedColor">#CFE0D5</Color>
+            <Color x:Key="TextOnDarkMutedColor">#CFCFCF</Color>
 
-            <Color x:Key="DisabledBackgroundColor">#E8ECE5</Color>
-            <Color x:Key="DisabledTextColor">#8A9A90</Color>
-            <Color x:Key="OverlayColor">#990A1F15</Color>
+            <Color x:Key="DisabledBackgroundColor">#E8E8E8</Color>
+            <Color x:Key="DisabledTextColor">#8C8C8C</Color>
+            <Color x:Key="OverlayColor">#99111111</Color>
 
-            <Color x:Key="FocusRingColor">#6600462E</Color>
+            <Color x:Key="FocusRingColor">#66111111</Color>
 
-            <SolidColorBrush x:Key="BrandPrimaryBrush" Color="#00462E"/>
-            <SolidColorBrush x:Key="BrandPrimaryHoverBrush" Color="#0B5C3F"/>
-            <SolidColorBrush x:Key="BrandPrimaryPressedBrush" Color="#00331F"/>
-            <SolidColorBrush x:Key="ActionBlueBrush" Color="#0B5C3F"/>
-            <SolidColorBrush x:Key="ActionBlueHoverBrush" Color="#00462E"/>
-            <SolidColorBrush x:Key="SurfaceBrush" Color="#EFF1EA"/>
-            <SolidColorBrush x:Key="PosSurfaceBrush" Color="#EFF1EA"/>
+            <SolidColorBrush x:Key="BrandPrimaryBrush" Color="#111111"/>
+            <SolidColorBrush x:Key="BrandPrimaryHoverBrush" Color="#2B2B2B"/>
+            <SolidColorBrush x:Key="BrandPrimaryPressedBrush" Color="#000000"/>
+            <SolidColorBrush x:Key="ActionBlueBrush" Color="#2B2B2B"/>
+            <SolidColorBrush x:Key="ActionBlueHoverBrush" Color="#111111"/>
+            <SolidColorBrush x:Key="SurfaceBrush" Color="#F4F4F4"/>
+            <SolidColorBrush x:Key="PosSurfaceBrush" Color="#F4F4F4"/>
             <SolidColorBrush x:Key="CardBackgroundBrush" Color="#FFFFFF"/>
-            <SolidColorBrush x:Key="CardBorderBrush" Color="#DDE4DB"/>
-            <SolidColorBrush x:Key="DividerBrush" Color="#DDE4DB"/>
-            <SolidColorBrush x:Key="GraphiteBrush" Color="#00462E"/>
-            <SolidColorBrush x:Key="GraphiteBorderBrush" Color="#1C6348"/>
-            <SolidColorBrush x:Key="GraphiteButtonBrush" Color="#0B5C3F"/>
+            <SolidColorBrush x:Key="CardBorderBrush" Color="#DCDCDC"/>
+            <SolidColorBrush x:Key="DividerBrush" Color="#DCDCDC"/>
+            <SolidColorBrush x:Key="GraphiteBrush" Color="#111111"/>
+            <SolidColorBrush x:Key="GraphiteBorderBrush" Color="#3A3A3A"/>
+            <SolidColorBrush x:Key="GraphiteButtonBrush" Color="#2B2B2B"/>
             <SolidColorBrush x:Key="CartBackgroundBrush" Color="#FFFFFF"/>
             <SolidColorBrush x:Key="CartHeaderBrush" Color="#FFFFFF"/>
-            <SolidColorBrush x:Key="CartTabBarBrush" Color="#F1F4EE"/>
+            <SolidColorBrush x:Key="CartTabBarBrush" Color="#F2F2F2"/>
             <SolidColorBrush x:Key="CartItemCardBrush" Color="#FFFFFF"/>
-            <SolidColorBrush x:Key="CartItemBorderBrush" Color="#DDE4DB"/>
-            <SolidColorBrush x:Key="CartFooterBrush" Color="#00462E"/>
-            <SolidColorBrush x:Key="SuccessTextBrush" Color="#067A45"/>
-            <SolidColorBrush x:Key="WarningTextBrush" Color="#8A4500"/>
-            <SolidColorBrush x:Key="SuccessBrush" Color="#0F7F55"/>
-            <SolidColorBrush x:Key="SuccessHoverBrush" Color="#067A45"/>
-            <SolidColorBrush x:Key="WarningBrush" Color="#C77700"/>
+            <SolidColorBrush x:Key="CartItemBorderBrush" Color="#DCDCDC"/>
+            <SolidColorBrush x:Key="CartFooterBrush" Color="#111111"/>
+            <SolidColorBrush x:Key="SuccessTextBrush" Color="#1F1F1F"/>
+            <SolidColorBrush x:Key="WarningTextBrush" Color="#7A5A00"/>
+            <SolidColorBrush x:Key="SuccessBrush" Color="#2B2B2B"/>
+            <SolidColorBrush x:Key="SuccessHoverBrush" Color="#111111"/>
+            <SolidColorBrush x:Key="WarningBrush" Color="#B8860B"/>
             <SolidColorBrush x:Key="DangerBrush" Color="#C60000"/>
             <SolidColorBrush x:Key="DangerHoverBrush" Color="#A00000"/>
             <SolidColorBrush x:Key="DangerBackgroundBrush" Color="#FDECEA"/>
-            <SolidColorBrush x:Key="InstaPayBrush" Color="#6B2C91"/>
-            <SolidColorBrush x:Key="WalletBrush" Color="#A8327A"/>
-            <SolidColorBrush x:Key="MultiPayBrush" Color="#C77700"/>
-            <SolidColorBrush x:Key="TextPrimaryBrush" Color="#10271C"/>
-            <SolidColorBrush x:Key="TextSecondaryBrush" Color="#3C5446"/>
-            <SolidColorBrush x:Key="TextMutedBrush" Color="#55695E"/>
+            <SolidColorBrush x:Key="InstaPayBrush" Color="#4A4A4A"/>
+            <SolidColorBrush x:Key="WalletBrush" Color="#6B6B6B"/>
+            <SolidColorBrush x:Key="MultiPayBrush" Color="#8A8A8A"/>
+            <SolidColorBrush x:Key="TextPrimaryBrush" Color="#111111"/>
+            <SolidColorBrush x:Key="TextSecondaryBrush" Color="#3D3D3D"/>
+            <SolidColorBrush x:Key="TextMutedBrush" Color="#5C5C5C"/>
             <SolidColorBrush x:Key="TextOnDarkBrush" Color="#FFFFFF"/>
-            <SolidColorBrush x:Key="TextOnDarkMutedBrush" Color="#CFE0D5"/>
-            <SolidColorBrush x:Key="DisabledBackgroundBrush" Color="#E8ECE5"/>
-            <SolidColorBrush x:Key="DisabledTextBrush" Color="#8A9A90"/>
-            <SolidColorBrush x:Key="OverlayBrush" Color="#990A1F15"/>
-            <SolidColorBrush x:Key="FocusRingBrush" Color="#6600462E"/>
+            <SolidColorBrush x:Key="TextOnDarkMutedBrush" Color="#CFCFCF"/>
+            <SolidColorBrush x:Key="DisabledBackgroundBrush" Color="#E8E8E8"/>
+            <SolidColorBrush x:Key="DisabledTextBrush" Color="#8C8C8C"/>
+            <SolidColorBrush x:Key="OverlayBrush" Color="#99111111"/>
+            <SolidColorBrush x:Key="FocusRingBrush" Color="#66111111"/>
 
-            <Color x:Key="ShellBackgroundColor">#EFF1EA</Color>
-            <Color x:Key="ShellNavColor">#00462E</Color>
-            <Color x:Key="ShellNavHoverColor">#0B5C3F</Color>
-            <Color x:Key="ShellNavSelectedColor">#0B5C3F</Color>
-            <Color x:Key="ShellDividerColor">#DDE4DB</Color>
-            <Color x:Key="TableHeaderColor">#E3EFE6</Color>
-            <Color x:Key="TableRowAltColor">#F7F9F5</Color>
-            <Color x:Key="InfoColor">#0B5C3F</Color>
-            <Color x:Key="InfoBackgroundColor">#E3EFE6</Color>
-            <Color x:Key="SuccessBackgroundColor">#D8F2E2</Color>
-            <Color x:Key="WarningBackgroundColor">#FFEFC7</Color>
-            <Color x:Key="NeutralBackgroundColor">#F1F4EE</Color>
-            <Color x:Key="NeutralTextColor">#3C5446</Color>
+            <Color x:Key="ShellBackgroundColor">#F4F4F4</Color>
+            <Color x:Key="ShellNavColor">#111111</Color>
+            <Color x:Key="ShellNavHoverColor">#2B2B2B</Color>
+            <Color x:Key="ShellNavSelectedColor">#2B2B2B</Color>
+            <Color x:Key="ShellDividerColor">#DCDCDC</Color>
+            <Color x:Key="TableHeaderColor">#EBEBEB</Color>
+            <Color x:Key="TableRowAltColor">#F8F8F8</Color>
+            <Color x:Key="InfoColor">#2B2B2B</Color>
+            <Color x:Key="InfoBackgroundColor">#EBEBEB</Color>
+            <Color x:Key="SuccessBackgroundColor">#EBEBEB</Color>
+            <Color x:Key="WarningBackgroundColor">#F7EED2</Color>
+            <Color x:Key="NeutralBackgroundColor">#F2F2F2</Color>
+            <Color x:Key="NeutralTextColor">#3D3D3D</Color>
 
-            <SolidColorBrush x:Key="ShellBackgroundBrush" Color="#EFF1EA"/>
-            <SolidColorBrush x:Key="ShellNavBrush" Color="#00462E"/>
-            <SolidColorBrush x:Key="ShellNavHoverBrush" Color="#0B5C3F"/>
-            <SolidColorBrush x:Key="ShellNavSelectedBrush" Color="#0B5C3F"/>
-            <SolidColorBrush x:Key="ShellDividerBrush" Color="#DDE4DB"/>
-            <SolidColorBrush x:Key="TableHeaderBrush" Color="#E3EFE6"/>
-            <SolidColorBrush x:Key="TableRowAltBrush" Color="#F7F9F5"/>
-            <SolidColorBrush x:Key="InfoBrush" Color="#0B5C3F"/>
-            <SolidColorBrush x:Key="InfoBackgroundBrush" Color="#E3EFE6"/>
-            <SolidColorBrush x:Key="SuccessBackgroundBrush" Color="#D8F2E2"/>
-            <SolidColorBrush x:Key="WarningBackgroundBrush" Color="#FFEFC7"/>
-            <SolidColorBrush x:Key="NeutralBackgroundBrush" Color="#F1F4EE"/>
+            <SolidColorBrush x:Key="ShellBackgroundBrush" Color="#F4F4F4"/>
+            <SolidColorBrush x:Key="ShellNavBrush" Color="#111111"/>
+            <SolidColorBrush x:Key="ShellNavHoverBrush" Color="#2B2B2B"/>
+            <SolidColorBrush x:Key="ShellNavSelectedBrush" Color="#2B2B2B"/>
+            <SolidColorBrush x:Key="ShellDividerBrush" Color="#DCDCDC"/>
+            <SolidColorBrush x:Key="TableHeaderBrush" Color="#EBEBEB"/>
+            <SolidColorBrush x:Key="TableRowAltBrush" Color="#F8F8F8"/>
+            <SolidColorBrush x:Key="InfoBrush" Color="#2B2B2B"/>
+            <SolidColorBrush x:Key="InfoBackgroundBrush" Color="#EBEBEB"/>
+            <SolidColorBrush x:Key="SuccessBackgroundBrush" Color="#EBEBEB"/>
+            <SolidColorBrush x:Key="WarningBackgroundBrush" Color="#F7EED2"/>
+            <SolidColorBrush x:Key="NeutralBackgroundBrush" Color="#F2F2F2"/>
             <!-- A plain button: seen on a card and on the page behind it. -->
-            <SolidColorBrush x:Key="QuietButtonBrush" Color="#E1E8DD"/>
-            <SolidColorBrush x:Key="NeutralTextBrush" Color="#3C5446"/>
+            <SolidColorBrush x:Key="QuietButtonBrush" Color="#E6E6E6"/>
+            <SolidColorBrush x:Key="NeutralTextBrush" Color="#3D3D3D"/>
 
-            <SolidColorBrush x:Key="SuccessPillBrush" Color="#0F7F55"/>
+            <SolidColorBrush x:Key="SuccessPillBrush" Color="#2B2B2B"/>
             <SolidColorBrush x:Key="DangerPillBrush" Color="#C60000"/>
-            <SolidColorBrush x:Key="WarningPillBrush" Color="#A65A00"/>
-            <SolidColorBrush x:Key="NeutralPillBrush" Color="#55695E"/>
+            <SolidColorBrush x:Key="WarningPillBrush" Color="#9A7400"/>
+            <SolidColorBrush x:Key="NeutralPillBrush" Color="#5C5C5C"/>
 
-            <!-- Redesign 2026-12-26: gold only for the last step of an order; layers' sky; a delivery on the road. -->
-            <SolidColorBrush x:Key="CommitBrush" Color="#FFB800"/>
-            <SolidColorBrush x:Key="CommitTextBrush" Color="#00331F"/>
-            <SolidColorBrush x:Key="BrandDeepBrush" Color="#00462E"/>
-            <SolidColorBrush x:Key="LayerSkyBrush" Color="#FBE3B4"/>
-            <SolidColorBrush x:Key="RoadBackgroundBrush" Color="#DDEBFF"/>
-            <SolidColorBrush x:Key="RoadTextBrush" Color="#0B3F86"/>
-            <SolidColorBrush x:Key="LiveBrush" Color="#15A862"/>
-            <SolidColorBrush x:Key="SignInSkyBrush" Color="#FDE7BC"/>
+            <!-- Gold for the last step of an order and the chosen place; a delivery on the road in grey. -->
+            <SolidColorBrush x:Key="CommitBrush" Color="#D4AF37"/>
+            <SolidColorBrush x:Key="CommitTextBrush" Color="#111111"/>
+            <SolidColorBrush x:Key="BrandDeepBrush" Color="#111111"/>
+            <SolidColorBrush x:Key="LayerSkyBrush" Color="#F2F2F2"/>
+            <SolidColorBrush x:Key="RoadBackgroundBrush" Color="#E6E6E6"/>
+            <SolidColorBrush x:Key="RoadTextBrush" Color="#2B2B2B"/>
+            <SolidColorBrush x:Key="LiveBrush" Color="#D4AF37"/>
+            <SolidColorBrush x:Key="SignInSkyBrush" Color="#F4F4F4"/>
 
-            <Color x:Key="CategoryBadgeColor">#E3EFE6</Color>
-            <SolidColorBrush x:Key="CategoryBadgeBrush" Color="#E3EFE6"/>
+            <Color x:Key="CategoryBadgeColor">#EBEBEB</Color>
+            <SolidColorBrush x:Key="CategoryBadgeBrush" Color="#EBEBEB"/>
 
         </ResourceDictionary>
 
         <ResourceDictionary x:Key="Dark">
-            <SolidColorBrush x:Key="AccentTextBrush" Color="#06281B"/>
+            <SolidColorBrush x:Key="AccentTextBrush" Color="#111111"/>
 
-            <Color x:Key="BrandPrimaryColor">#5FD69B</Color>
-            <Color x:Key="BrandPrimaryHoverColor">#86E3B4</Color>
-            <Color x:Key="BrandPrimaryPressedColor">#35B07C</Color>
-            <Color x:Key="ActionBlueColor">#5FD69B</Color>
-            <Color x:Key="ActionBlueHoverColor">#86E3B4</Color>
+            <Color x:Key="BrandPrimaryColor">#F2F2F2</Color>
+            <Color x:Key="BrandPrimaryHoverColor">#FFFFFF</Color>
+            <Color x:Key="BrandPrimaryPressedColor">#D6D6D6</Color>
+            <Color x:Key="ActionBlueColor">#F2F2F2</Color>
+            <Color x:Key="ActionBlueHoverColor">#FFFFFF</Color>
 
-            <Color x:Key="SurfaceColor">#0D1914</Color>
-            <Color x:Key="PosSurfaceColor">#0D1914</Color>
-            <Color x:Key="CardBackgroundColor">#16261E</Color>
-            <Color x:Key="CardBorderColor">#2A4035</Color>
-            <Color x:Key="DividerColor">#2A4035</Color>
+            <Color x:Key="SurfaceColor">#0F0F0F</Color>
+            <Color x:Key="PosSurfaceColor">#0F0F0F</Color>
+            <Color x:Key="CardBackgroundColor">#1A1A1A</Color>
+            <Color x:Key="CardBorderColor">#333333</Color>
+            <Color x:Key="DividerColor">#333333</Color>
 
-            <Color x:Key="GraphiteColor">#00402B</Color>
-            <Color x:Key="GraphiteBorderColor">#1C6348</Color>
-            <Color x:Key="GraphiteButtonColor">#0B5C3F</Color>
+            <Color x:Key="GraphiteColor">#000000</Color>
+            <Color x:Key="GraphiteBorderColor">#3A3A3A</Color>
+            <Color x:Key="GraphiteButtonColor">#2B2B2B</Color>
 
-            <Color x:Key="CartBackgroundColor">#16261E</Color>
-            <Color x:Key="CartHeaderColor">#16261E</Color>
-            <Color x:Key="CartTabBarColor">#20342A</Color>
-            <Color x:Key="CartItemCardColor">#16261E</Color>
-            <Color x:Key="CartItemBorderColor">#2A4035</Color>
-            <Color x:Key="CartFooterColor">#00593B</Color>
+            <Color x:Key="CartBackgroundColor">#1A1A1A</Color>
+            <Color x:Key="CartHeaderColor">#1A1A1A</Color>
+            <Color x:Key="CartTabBarColor">#242424</Color>
+            <Color x:Key="CartItemCardColor">#1A1A1A</Color>
+            <Color x:Key="CartItemBorderColor">#333333</Color>
+            <Color x:Key="CartFooterColor">#000000</Color>
 
-            <Color x:Key="SuccessColor">#5FD69B</Color>
-            <Color x:Key="SuccessHoverColor">#86E3B4</Color>
-            <Color x:Key="WarningColor">#FFC163</Color>
+            <Color x:Key="SuccessColor">#E6E6E6</Color>
+            <Color x:Key="SuccessHoverColor">#FFFFFF</Color>
+            <Color x:Key="WarningColor">#E0B84A</Color>
             <Color x:Key="DangerColor">#FF8A80</Color>
             <Color x:Key="DangerHoverColor">#FFB0A8</Color>
             <Color x:Key="DangerBackgroundColor">#421815</Color>
-            <Color x:Key="InstaPayColor">#C9A0E8</Color>
-            <Color x:Key="WalletColor">#EE9ACB</Color>
-            <Color x:Key="MultiPayColor">#FFC163</Color>
+            <Color x:Key="InstaPayColor">#BDBDBD</Color>
+            <Color x:Key="WalletColor">#9E9E9E</Color>
+            <Color x:Key="MultiPayColor">#7A7A7A</Color>
 
-            <Color x:Key="TextPrimaryColor">#F1F6F2</Color>
-            <Color x:Key="TextSecondaryColor">#C9D8CF</Color>
-            <Color x:Key="TextMutedColor">#A5B9AE</Color>
+            <Color x:Key="TextPrimaryColor">#F2F2F2</Color>
+            <Color x:Key="TextSecondaryColor">#CCCCCC</Color>
+            <Color x:Key="TextMutedColor">#A6A6A6</Color>
             <Color x:Key="TextOnDarkColor">#FFFFFF</Color>
-            <Color x:Key="TextOnDarkMutedColor">#CFE0D5</Color>
+            <Color x:Key="TextOnDarkMutedColor">#CFCFCF</Color>
 
-            <Color x:Key="DisabledBackgroundColor">#1B2C23</Color>
-            <Color x:Key="DisabledTextColor">#6F8579</Color>
-            <Color x:Key="OverlayColor">#B3050E0A</Color>
+            <Color x:Key="DisabledBackgroundColor">#1F1F1F</Color>
+            <Color x:Key="DisabledTextColor">#707070</Color>
+            <Color x:Key="OverlayColor">#B3050505</Color>
 
-            <Color x:Key="FocusRingColor">#995FD69B</Color>
+            <Color x:Key="FocusRingColor">#99F2F2F2</Color>
 
-            <SolidColorBrush x:Key="BrandPrimaryBrush" Color="#5FD69B"/>
-            <SolidColorBrush x:Key="BrandPrimaryHoverBrush" Color="#86E3B4"/>
-            <SolidColorBrush x:Key="BrandPrimaryPressedBrush" Color="#35B07C"/>
-            <SolidColorBrush x:Key="ActionBlueBrush" Color="#5FD69B"/>
-            <SolidColorBrush x:Key="ActionBlueHoverBrush" Color="#86E3B4"/>
-            <SolidColorBrush x:Key="SurfaceBrush" Color="#0D1914"/>
-            <SolidColorBrush x:Key="PosSurfaceBrush" Color="#0D1914"/>
-            <SolidColorBrush x:Key="CardBackgroundBrush" Color="#16261E"/>
-            <SolidColorBrush x:Key="CardBorderBrush" Color="#2A4035"/>
-            <SolidColorBrush x:Key="DividerBrush" Color="#2A4035"/>
-            <SolidColorBrush x:Key="GraphiteBrush" Color="#00402B"/>
-            <SolidColorBrush x:Key="GraphiteBorderBrush" Color="#1C6348"/>
-            <SolidColorBrush x:Key="GraphiteButtonBrush" Color="#0B5C3F"/>
-            <SolidColorBrush x:Key="CartBackgroundBrush" Color="#16261E"/>
-            <SolidColorBrush x:Key="CartHeaderBrush" Color="#16261E"/>
-            <SolidColorBrush x:Key="CartTabBarBrush" Color="#20342A"/>
-            <SolidColorBrush x:Key="CartItemCardBrush" Color="#16261E"/>
-            <SolidColorBrush x:Key="CartItemBorderBrush" Color="#2A4035"/>
-            <SolidColorBrush x:Key="CartFooterBrush" Color="#00593B"/>
-            <SolidColorBrush x:Key="SuccessTextBrush" Color="#5FD69B"/>
-            <SolidColorBrush x:Key="WarningTextBrush" Color="#FFC163"/>
-            <SolidColorBrush x:Key="SuccessBrush" Color="#5FD69B"/>
-            <SolidColorBrush x:Key="SuccessHoverBrush" Color="#86E3B4"/>
-            <SolidColorBrush x:Key="WarningBrush" Color="#FFC163"/>
+            <SolidColorBrush x:Key="BrandPrimaryBrush" Color="#F2F2F2"/>
+            <SolidColorBrush x:Key="BrandPrimaryHoverBrush" Color="#FFFFFF"/>
+            <SolidColorBrush x:Key="BrandPrimaryPressedBrush" Color="#D6D6D6"/>
+            <SolidColorBrush x:Key="ActionBlueBrush" Color="#F2F2F2"/>
+            <SolidColorBrush x:Key="ActionBlueHoverBrush" Color="#FFFFFF"/>
+            <SolidColorBrush x:Key="SurfaceBrush" Color="#0F0F0F"/>
+            <SolidColorBrush x:Key="PosSurfaceBrush" Color="#0F0F0F"/>
+            <SolidColorBrush x:Key="CardBackgroundBrush" Color="#1A1A1A"/>
+            <SolidColorBrush x:Key="CardBorderBrush" Color="#333333"/>
+            <SolidColorBrush x:Key="DividerBrush" Color="#333333"/>
+            <SolidColorBrush x:Key="GraphiteBrush" Color="#000000"/>
+            <SolidColorBrush x:Key="GraphiteBorderBrush" Color="#3A3A3A"/>
+            <SolidColorBrush x:Key="GraphiteButtonBrush" Color="#2B2B2B"/>
+            <SolidColorBrush x:Key="CartBackgroundBrush" Color="#1A1A1A"/>
+            <SolidColorBrush x:Key="CartHeaderBrush" Color="#1A1A1A"/>
+            <SolidColorBrush x:Key="CartTabBarBrush" Color="#242424"/>
+            <SolidColorBrush x:Key="CartItemCardBrush" Color="#1A1A1A"/>
+            <SolidColorBrush x:Key="CartItemBorderBrush" Color="#333333"/>
+            <SolidColorBrush x:Key="CartFooterBrush" Color="#000000"/>
+            <SolidColorBrush x:Key="SuccessTextBrush" Color="#E6E6E6"/>
+            <SolidColorBrush x:Key="WarningTextBrush" Color="#E0B84A"/>
+            <SolidColorBrush x:Key="SuccessBrush" Color="#E6E6E6"/>
+            <SolidColorBrush x:Key="SuccessHoverBrush" Color="#FFFFFF"/>
+            <SolidColorBrush x:Key="WarningBrush" Color="#E0B84A"/>
             <SolidColorBrush x:Key="DangerBrush" Color="#FF8A80"/>
             <SolidColorBrush x:Key="DangerHoverBrush" Color="#FFB0A8"/>
             <SolidColorBrush x:Key="DangerBackgroundBrush" Color="#421815"/>
-            <SolidColorBrush x:Key="InstaPayBrush" Color="#C9A0E8"/>
-            <SolidColorBrush x:Key="WalletBrush" Color="#EE9ACB"/>
-            <SolidColorBrush x:Key="MultiPayBrush" Color="#FFC163"/>
-            <SolidColorBrush x:Key="TextPrimaryBrush" Color="#F1F6F2"/>
-            <SolidColorBrush x:Key="TextSecondaryBrush" Color="#C9D8CF"/>
-            <SolidColorBrush x:Key="TextMutedBrush" Color="#A5B9AE"/>
+            <SolidColorBrush x:Key="InstaPayBrush" Color="#BDBDBD"/>
+            <SolidColorBrush x:Key="WalletBrush" Color="#9E9E9E"/>
+            <SolidColorBrush x:Key="MultiPayBrush" Color="#7A7A7A"/>
+            <SolidColorBrush x:Key="TextPrimaryBrush" Color="#F2F2F2"/>
+            <SolidColorBrush x:Key="TextSecondaryBrush" Color="#CCCCCC"/>
+            <SolidColorBrush x:Key="TextMutedBrush" Color="#A6A6A6"/>
             <SolidColorBrush x:Key="TextOnDarkBrush" Color="#FFFFFF"/>
-            <SolidColorBrush x:Key="TextOnDarkMutedBrush" Color="#CFE0D5"/>
-            <SolidColorBrush x:Key="DisabledBackgroundBrush" Color="#1B2C23"/>
-            <SolidColorBrush x:Key="DisabledTextBrush" Color="#6F8579"/>
-            <SolidColorBrush x:Key="OverlayBrush" Color="#B3050E0A"/>
-            <SolidColorBrush x:Key="FocusRingBrush" Color="#995FD69B"/>
+            <SolidColorBrush x:Key="TextOnDarkMutedBrush" Color="#CFCFCF"/>
+            <SolidColorBrush x:Key="DisabledBackgroundBrush" Color="#1F1F1F"/>
+            <SolidColorBrush x:Key="DisabledTextBrush" Color="#707070"/>
+            <SolidColorBrush x:Key="OverlayBrush" Color="#B3050505"/>
+            <SolidColorBrush x:Key="FocusRingBrush" Color="#99F2F2F2"/>
 
-            <Color x:Key="ShellBackgroundColor">#0D1914</Color>
-            <Color x:Key="ShellNavColor">#00402B</Color>
-            <Color x:Key="ShellNavHoverColor">#0B5C3F</Color>
-            <Color x:Key="ShellNavSelectedColor">#0B6C4A</Color>
-            <Color x:Key="ShellDividerColor">#2A4035</Color>
-            <Color x:Key="TableHeaderColor">#1D3B2D</Color>
-            <Color x:Key="TableRowAltColor">#13211A</Color>
-            <Color x:Key="InfoColor">#5FD69B</Color>
-            <Color x:Key="InfoBackgroundColor">#1D3B2D</Color>
-            <Color x:Key="SuccessBackgroundColor">#123A28</Color>
-            <Color x:Key="WarningBackgroundColor">#3D2C0C</Color>
-            <Color x:Key="NeutralBackgroundColor">#20342A</Color>
-            <Color x:Key="NeutralTextColor">#C9D8CF</Color>
+            <Color x:Key="ShellBackgroundColor">#0F0F0F</Color>
+            <Color x:Key="ShellNavColor">#000000</Color>
+            <Color x:Key="ShellNavHoverColor">#2B2B2B</Color>
+            <Color x:Key="ShellNavSelectedColor">#333333</Color>
+            <Color x:Key="ShellDividerColor">#333333</Color>
+            <Color x:Key="TableHeaderColor">#262626</Color>
+            <Color x:Key="TableRowAltColor">#141414</Color>
+            <Color x:Key="InfoColor">#E6E6E6</Color>
+            <Color x:Key="InfoBackgroundColor">#262626</Color>
+            <Color x:Key="SuccessBackgroundColor">#262626</Color>
+            <Color x:Key="WarningBackgroundColor">#3A2E0A</Color>
+            <Color x:Key="NeutralBackgroundColor">#242424</Color>
+            <Color x:Key="NeutralTextColor">#CCCCCC</Color>
 
-            <SolidColorBrush x:Key="ShellBackgroundBrush" Color="#0D1914"/>
-            <SolidColorBrush x:Key="ShellNavBrush" Color="#00402B"/>
-            <SolidColorBrush x:Key="ShellNavHoverBrush" Color="#0B5C3F"/>
-            <SolidColorBrush x:Key="ShellNavSelectedBrush" Color="#0B6C4A"/>
-            <SolidColorBrush x:Key="ShellDividerBrush" Color="#2A4035"/>
-            <SolidColorBrush x:Key="TableHeaderBrush" Color="#1D3B2D"/>
-            <SolidColorBrush x:Key="TableRowAltBrush" Color="#13211A"/>
-            <SolidColorBrush x:Key="InfoBrush" Color="#5FD69B"/>
-            <SolidColorBrush x:Key="InfoBackgroundBrush" Color="#1D3B2D"/>
-            <SolidColorBrush x:Key="SuccessBackgroundBrush" Color="#123A28"/>
-            <SolidColorBrush x:Key="WarningBackgroundBrush" Color="#3D2C0C"/>
-            <SolidColorBrush x:Key="NeutralBackgroundBrush" Color="#20342A"/>
+            <SolidColorBrush x:Key="ShellBackgroundBrush" Color="#0F0F0F"/>
+            <SolidColorBrush x:Key="ShellNavBrush" Color="#000000"/>
+            <SolidColorBrush x:Key="ShellNavHoverBrush" Color="#2B2B2B"/>
+            <SolidColorBrush x:Key="ShellNavSelectedBrush" Color="#333333"/>
+            <SolidColorBrush x:Key="ShellDividerBrush" Color="#333333"/>
+            <SolidColorBrush x:Key="TableHeaderBrush" Color="#262626"/>
+            <SolidColorBrush x:Key="TableRowAltBrush" Color="#141414"/>
+            <SolidColorBrush x:Key="InfoBrush" Color="#E6E6E6"/>
+            <SolidColorBrush x:Key="InfoBackgroundBrush" Color="#262626"/>
+            <SolidColorBrush x:Key="SuccessBackgroundBrush" Color="#262626"/>
+            <SolidColorBrush x:Key="WarningBackgroundBrush" Color="#3A2E0A"/>
+            <SolidColorBrush x:Key="NeutralBackgroundBrush" Color="#242424"/>
             <!-- A plain button: seen on a card and on the page behind it. -->
-            <SolidColorBrush x:Key="QuietButtonBrush" Color="#24392F"/>
-            <SolidColorBrush x:Key="NeutralTextBrush" Color="#C9D8CF"/>
+            <SolidColorBrush x:Key="QuietButtonBrush" Color="#2A2A2A"/>
+            <SolidColorBrush x:Key="NeutralTextBrush" Color="#CCCCCC"/>
 
-            <SolidColorBrush x:Key="SuccessPillBrush" Color="#1B8A5E"/>
+            <SolidColorBrush x:Key="SuccessPillBrush" Color="#3D3D3D"/>
             <SolidColorBrush x:Key="DangerPillBrush" Color="#C62F26"/>
-            <SolidColorBrush x:Key="WarningPillBrush" Color="#A65A00"/>
-            <SolidColorBrush x:Key="NeutralPillBrush" Color="#4A6456"/>
+            <SolidColorBrush x:Key="WarningPillBrush" Color="#9A7400"/>
+            <SolidColorBrush x:Key="NeutralPillBrush" Color="#4D4D4D"/>
 
-            <!-- Redesign 2026-12-26: gold only for the last step of an order; layers' sky; a delivery on the road. -->
-            <SolidColorBrush x:Key="CommitBrush" Color="#FFB800"/>
-            <SolidColorBrush x:Key="CommitTextBrush" Color="#00331F"/>
-            <SolidColorBrush x:Key="BrandDeepBrush" Color="#00593B"/>
-            <SolidColorBrush x:Key="LayerSkyBrush" Color="#3A2A14"/>
-            <SolidColorBrush x:Key="RoadBackgroundBrush" Color="#16305A"/>
-            <SolidColorBrush x:Key="RoadTextBrush" Color="#BBD5FF"/>
-            <SolidColorBrush x:Key="LiveBrush" Color="#35C983"/>
-            <SolidColorBrush x:Key="SignInSkyBrush" Color="#2A2012"/>
+            <!-- Gold for the last step of an order and the chosen place; a delivery on the road in grey. -->
+            <SolidColorBrush x:Key="CommitBrush" Color="#D4AF37"/>
+            <SolidColorBrush x:Key="CommitTextBrush" Color="#111111"/>
+            <SolidColorBrush x:Key="BrandDeepBrush" Color="#000000"/>
+            <SolidColorBrush x:Key="LayerSkyBrush" Color="#1A1A1A"/>
+            <SolidColorBrush x:Key="RoadBackgroundBrush" Color="#262626"/>
+            <SolidColorBrush x:Key="RoadTextBrush" Color="#E6E6E6"/>
+            <SolidColorBrush x:Key="LiveBrush" Color="#D4AF37"/>
+            <SolidColorBrush x:Key="SignInSkyBrush" Color="#141414"/>
 
-            <Color x:Key="CategoryBadgeColor">#1D3B2D</Color>
-            <SolidColorBrush x:Key="CategoryBadgeBrush" Color="#1D3B2D"/>
+            <Color x:Key="CategoryBadgeColor">#262626</Color>
+            <SolidColorBrush x:Key="CategoryBadgeBrush" Color="#262626"/>
 
         </ResourceDictionary>
 
     </ResourceDictionary.ThemeDictionaries>
 
-    <!-- What WinUI itself colours (the line under a focused box, check marks, the chosen day): the house green, not
+    <!-- What WinUI itself colours (the line under a focused box, check marks, the chosen day): black and greys, not
          whatever accent this Windows happens to have. -->
-    <Color x:Key="SystemAccentColor">#00603F</Color>
-    <Color x:Key="SystemAccentColorLight1">#2F8A64</Color>
-    <Color x:Key="SystemAccentColorLight2">#5FD69B</Color>
-    <Color x:Key="SystemAccentColorLight3">#9BE8C2</Color>
-    <Color x:Key="SystemAccentColorDark1">#00462E</Color>
-    <Color x:Key="SystemAccentColorDark2">#003A26</Color>
-    <Color x:Key="SystemAccentColorDark3">#002A1B</Color>
+    <Color x:Key="SystemAccentColor">#1A1A1A</Color>
+    <Color x:Key="SystemAccentColorLight1">#3D3D3D</Color>
+    <Color x:Key="SystemAccentColorLight2">#6B6B6B</Color>
+    <Color x:Key="SystemAccentColorLight3">#A6A6A6</Color>
+    <Color x:Key="SystemAccentColorDark1">#111111</Color>
+    <Color x:Key="SystemAccentColorDark2">#0A0A0A</Color>
+    <Color x:Key="SystemAccentColorDark3">#000000</Color>
 
     <!-- ===================== Flat, non-themed utility resources ===================== -->
 

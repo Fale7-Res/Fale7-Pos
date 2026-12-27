@@ -1732,3 +1732,22 @@ Option «ج» chosen for the lock (ask when an order is not registered).
 - **Shipped:** committed as `bd2f9ef`; installer `Falah-Setup-DD43C4D3ECDE46A1.exe` built from that clean commit (SHA-256
   `212F77FEFAFFA8545FAFA2277D9DB5292345C5E2C61172DB4CC1EF19A856B3B2`, 51 migrations, none new), copied to
   `D:\Fale7\Falah-Setup-DD43C4D3ECDE46A1\`. Not yet installed on the restaurant PCs.
+
+## Black and white with gold (owner, 2026-12-27)
+
+- **Asked:** «خلي الديزاين ابيض واسود», then «خلي فيه حاجات دهبي», «الرسومات زي ما هي», and «أيقونات الأقسام الايموجي ... سيبها ملونة
+  زي ما هي». Plan agreed before the change (owner: «اعمل»).
+- **Done (both clients, colours only, no behaviour):** `Styles/Colors.xaml` (one file, both apps) - the house green is black, the
+  green and cream surfaces white and light grey, text black and greys; payment-method and «في الطريق» colours greys; the dark theme
+  the reverse. A quiet metal gold `#D4AF37` (was the bright `#FFB800`) on the last step of an order (pay/register buttons), the
+  open screen's line on the top bar, the chosen category (black chip, gold name and border), the total under the basket, the
+  shift dot when open, warnings, and a short gold line under the restaurant name on both sign-in screens. Red kept for errors,
+  the undelivered-customer warning and delete. Food drawings and the sections' emoji keep their own colours. WinUI's own accent
+  (focus line, check marks) in greys.
+- **Tests:** `BlackWhiteGoldTests` 10 (every colour black/white/grey except gold and red keys; house colour black, surfaces
+  white, gold `#D4AF37` in both themes; chosen category and total gold; gold line under the name; shift dot), all failed first.
+  Client 898/898; both WinUI apps build in Release x64 with 0 errors. No server change.
+- **On screen (scratch database `FalahDemo_20261227`, never `Falah`):** till sign-in, main screen, basket with two items (gold pay
+  button), payment window, waiting list; call-center basket. Pictures `artifacts/ui-20261227-bw/`. During the run the till's basket
+  once emptied while the window was also being used by hand (the log shows the window minimised by hand); the same steps repeated
+  twice (payment open and back, the orders tab, the waiting list and back) kept the basket.

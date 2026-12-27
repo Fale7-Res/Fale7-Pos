@@ -63,7 +63,7 @@
         </Setter>
     </Style>
 
-    <!-- House green: the main action of a screen. -->
+    <!-- Black: the main action of a screen. -->
     <Style x:Key="PrimaryButtonStyle" TargetType="Button" BasedOn="{StaticResource BaseButtonStyle}">
         <Setter Property="Background" Value="{ThemeResource BrandPrimaryBrush}"/>
         <Setter Property="Foreground" Value="{ThemeResource AccentTextBrush}"/>

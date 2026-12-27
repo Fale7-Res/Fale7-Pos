@@ -13,6 +13,8 @@
                 <Image Source="ms-appx:///Assets/falah-logo.png" Height="118" HorizontalAlignment="Center" Margin="0,0,0,4"
                        AutomationProperties.AccessibilityView="Raw"/>
                 <TextBlock Text="فالح أبو العنبه" Style="{StaticResource TitleText}" Foreground="{ThemeResource TextPrimaryBrush}" HorizontalAlignment="Center"/>
+                <!-- Owner, 2026-12-27: a touch of gold under the name. -->
+                <Border Width="56" Height="3" CornerRadius="2" Margin="0,8,0,4" HorizontalAlignment="Center" Background="{ThemeResource CommitBrush}" AutomationProperties.AutomationId="Login_GoldLine" AutomationProperties.AccessibilityView="Raw"/>
                 <TextBlock Text="نقطة البيع" Style="{StaticResource MutedText}" HorizontalAlignment="Center"/>
 
                 <!-- A real, visible PIN field. Previously this was a bare TextBlock whose bound value is

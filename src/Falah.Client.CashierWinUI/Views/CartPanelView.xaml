@@ -139,7 +139,7 @@
     <TextBlock x:Name="FooterTaxAmount" Grid.Row="4" Grid.Column="1" Text="{Binding TaxDisplay}" MinHeight="26" FontSize="14" TextWrapping="Wrap" TextAlignment="Right" VerticalAlignment="Center" Foreground="{ThemeResource TextOnDarkBrush}" Visibility="{Binding HasTax, Converter={StaticResource BoolToVisibleConverter}}"/>
     <Border x:Name="FooterSeparator" Grid.Row="6" Grid.ColumnSpan="2" Height="1" Background="{ThemeResource GraphiteBorderBrush}"/>
     <TextBlock x:Name="FooterTotalLabel" Grid.Row="7" Grid.Column="0" Text="الإجمالي التقديري" MinHeight="44" VerticalAlignment="Center" TextWrapping="Wrap" FontSize="14" FontWeight="SemiBold" Foreground="{ThemeResource TextOnDarkBrush}"/>
-    <TextBlock x:Name="FooterTotalAmount" Grid.Row="7" Grid.Column="1" Text="{Binding GrandTotalDisplay}" MinHeight="44" VerticalAlignment="Center" TextWrapping="Wrap" TextAlignment="Right" FontSize="30" FontWeight="Bold" Foreground="{ThemeResource TextOnDarkBrush}"/>
+    <TextBlock x:Name="FooterTotalAmount" Grid.Row="7" Grid.Column="1" Text="{Binding GrandTotalDisplay}" MinHeight="44" VerticalAlignment="Center" TextWrapping="Wrap" TextAlignment="Right" FontSize="30" FontWeight="Bold" Foreground="{ThemeResource CommitBrush}"/>
     <StackPanel Grid.Row="8" Grid.ColumnSpan="2" Spacing="6">
      <Border Background="{ThemeResource DangerBackgroundBrush}" CornerRadius="10" Padding="10,6" Visibility="{Binding CheckoutError, Converter={StaticResource NullToCollapsedConverter}}">
       <TextBlock Text="{Binding CheckoutError}" TextWrapping="Wrap" FontSize="13" Foreground="{ThemeResource DangerBrush}"/>

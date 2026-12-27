@@ -344,12 +344,12 @@ public sealed class EmptyStringToVisibleConverter : IValueConverter
         throw new NotSupportedException();
 }
 
-/// <summary>The header's shift-status dot: emerald when a shift is open, slate when closed -
-/// matching AppShell.tsx's bg-emerald-400/bg-slate-500 exactly.</summary>
+/// <summary>The header's shift-status dot: gold when a shift is open, grey when closed (owner, 2026-12-27:
+/// black and white with gold).</summary>
 public sealed class ShiftDotBrushConverter : IValueConverter
 {
-    private static readonly SolidColorBrush Open = new(Color.FromArgb(0xFF, 0x34, 0xD3, 0x99));
-    private static readonly SolidColorBrush Closed = new(Color.FromArgb(0xFF, 0x64, 0x74, 0x8B));
+    private static readonly SolidColorBrush Open = new(Color.FromArgb(0xFF, 0xD4, 0xAF, 0x37));
+    private static readonly SolidColorBrush Closed = new(Color.FromArgb(0xFF, 0x6B, 0x6B, 0x6B));
 
     public object Convert(object value, Type targetType, object parameter, string language) =>
         value is true ? Open : Closed;
