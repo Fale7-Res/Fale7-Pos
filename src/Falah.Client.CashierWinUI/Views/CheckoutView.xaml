@@ -5,10 +5,6 @@
   <Border Background="{ThemeResource CardBackgroundBrush}" CornerRadius="34" MaxWidth="980" MaxHeight="800" Margin="24" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
    <Border.Shadow><ThemeShadow/></Border.Shadow>
    <Grid RowDefinitions="Auto,*">
-   <!-- The order being paid, as one sandwich. Gone on a short screen, where the keypad needs the room (code-behind). -->
-   <Border x:Name="OrderBand" Height="84" CornerRadius="34,34,0,0">
-    <design:LayersView Recipe="{Binding OrderLayers}" Seed="payment" Sky="{ThemeResource LayerSkyBrush}" Base="{ThemeResource CardBackgroundBrush}" From="0.12" To="0.86" Wave="0.045"/>
-   </Border>
    <Grid Grid.Row="1">
     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
     <!-- The grand total lives in this PINNED header, not in the scrolling tender column. On a

@@ -68,28 +68,10 @@
     Visibility="{Binding IsPickup, Converter={StaticResource BoolToVisibleConverter}}">
      <TextBlock Text="{Binding PickupSummary}" TextWrapping="NoWrap" FontSize="12" MaxLines="1"/>
    </Button>
-   <!-- Owner, 2026-12-26 («خليه زي ما كان»): a delivery's customer in one line, where the delivery details button was;
-        pressing it opens the customer window. -->
-   <Button Command="{Binding OpenCustomerWindowCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" MinHeight="44" Padding="10,6"
-           Style="{StaticResource SecondaryButtonStyle}" ToolTipService.ToolTip="{Binding CustomerSideLine}"
-           AutomationProperties.Name="{Binding CustomerSideLine}" AutomationProperties.AutomationId="Order_CustomerLine"
-           Visibility="{Binding IsDelivery, Converter={StaticResource BoolToVisibleConverter}}">
-    <Grid ColumnSpacing="8">
-     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-     <TextBlock Text="{Binding CustomerSideLine}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" FontSize="13"
-                VerticalAlignment="Center" Foreground="{ThemeResource TextPrimaryBrush}"/>
-     <Border Grid.Column="1" Background="{ThemeResource InfoBackgroundBrush}" CornerRadius="8" Padding="10,3" VerticalAlignment="Center">
-      <TextBlock Text="✎ تعديل" FontWeight="SemiBold" Foreground="{ThemeResource BrandPrimaryBrush}"/>
-     </Border>
-    </Grid>
+   <Button AutomationProperties.Name="{Binding DeliverySummary}" Command="{Binding OpenDeliveryEditorCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Style="{StaticResource SecondaryButtonStyle}"
+    Visibility="{Binding IsDelivery, Converter={StaticResource BoolToVisibleConverter}}">
+    <TextBlock Text="{Binding DeliverySummary}" TextWrapping="NoWrap" FontSize="12" MaxLines="1"/>
    </Button>
-   <!-- Owner, 2026-12-25: once nothing is missing, «جاهز» with the fee; what is still missing is said above «متابعة إلى الدفع»
-        (CheckoutBlockedReason). -->
-   <StackPanel Visibility="{Binding IsDelivery, Converter={StaticResource BoolToVisibleConverter}}">
-    <TextBlock Text="{Binding Readiness.Text}" TextWrapping="Wrap" FontSize="13" FontWeight="SemiBold" Foreground="{ThemeResource SuccessTextBrush}"
-               AutomationProperties.AutomationId="Cart_Readiness"
-               Visibility="{Binding IsDeliveryReady, Converter={StaticResource BoolToVisibleConverter}}"/>
-   </StackPanel>
    <!-- Owner, 2026-12-22: orders that never reached this customer before (failed or returned). -->
    <Border Background="{ThemeResource DangerBackgroundBrush}" CornerRadius="8" Padding="10,6"
            Visibility="{Binding CustomerWarning, Converter={StaticResource NullToCollapsedConverter}}">
@@ -111,10 +93,6 @@
       <Grid ColumnSpacing="6" RowSpacing="0">
        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="44"/></Grid.ColumnDefinitions>
        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-       <!-- The item's colour: the layer it adds to the drawing under the order. -->
-       <Border Grid.RowSpan="2" Width="6" Margin="0,5" CornerRadius="3" HorizontalAlignment="Left" VerticalAlignment="Stretch">
-        <design:LayersView Recipe="{Binding Mark}" From="-1"/>
-       </Border>
        <StackPanel Spacing="1" VerticalAlignment="Center" Margin="13,0,0,0">
         <TextBlock Text="{Binding ProductName}" Style="{StaticResource CartItemNameText}" TextWrapping="NoWrap" MaxLines="1" TextTrimming="CharacterEllipsis"/>
         <TextBlock Text="{Binding VariantName}" FontSize="12" Foreground="{ThemeResource TextMutedBrush}" Visibility="{Binding VariantName, Converter={StaticResource NullToCollapsedConverter}}"/>
@@ -142,10 +120,7 @@
     </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
    </ScrollViewer>
   </Grid>
-  <!-- The order as one sandwich: every line lays its own layer on the total. Nothing here until there is an item. -->
-  <design:LayersView x:Name="OrderStrata" Grid.Row="2" Height="84" Margin="0,0,0,-1" Visibility="Collapsed" Settles="True"
-   Recipe="{Binding OrderLayers}" Seed="order" Base="{ThemeResource CartFooterBrush}" To="0.86" Thickness="11" Wave="0.045"/>
-  <Border x:Name="OrderFooter" Grid.Row="3" Background="{ThemeResource CartFooterBrush}" CornerRadius="0,0,23,23" Padding="16,2,16,14">
+  <Border x:Name="OrderFooter" Grid.Row="3" Background="{ThemeResource CartFooterBrush}" CornerRadius="0,0,23,23" Padding="16,12,16,14">
    <Grid x:Name="FooterGrid" FlowDirection="RightToLeft" ColumnSpacing="12">
     <Grid.ColumnDefinitions><ColumnDefinition Width="2*"/><ColumnDefinition Width="3*"/></Grid.ColumnDefinitions>
     <Grid.RowDefinitions>

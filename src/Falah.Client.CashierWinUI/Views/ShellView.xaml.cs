@@ -27,8 +27,10 @@ public sealed partial class ShellView : UserControl
         _queueRefreshTimer.Tick += async (_, _) =>
         {
             if (_viewModel is not { } vm) return;
+            var tick = ++_ticks;
             await vm.RefreshQueueBadgeAsync();
-            if (++_ticks % 10 == 0) await vm.RefreshStockBadgeAsync();   // the storeroom moves slower than the queue
+            if (tick % 2 == 0) await vm.RefreshPageQuietlyAsync();       // the order history / owner dashboard, every minute
+            if (tick % 10 == 0) await vm.RefreshStockBadgeAsync();       // the storeroom moves slower than the queue
         };
         Loaded += async (_, _) => { _queueRefreshTimer.Start(); if (_viewModel is { } vm) await vm.RefreshQueueBadgeAsync(); };
         Unloaded += (_, _) => _queueRefreshTimer.Stop();

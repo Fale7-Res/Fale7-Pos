@@ -84,6 +84,7 @@ public sealed class OfferClientTests
         Assert.DoesNotContain(Tile(vm, "kofta").Offers, o => o.Offer.Id == "o-desk");   // a till, not the call center
 
         vm.OrderType = "delivery";
+        vm.IsDeliveryEditorOpen = false;
         Assert.Contains(Tile(vm, "kofta").Offers, o => o.Offer.Id == "o-del");
     }
 

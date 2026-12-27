@@ -1608,3 +1608,124 @@ both. The print agent is unchanged.
 - Committed and pushed as `9a077b5` with everything above it from 2026-12-25/26. Installer `Falah-Setup-9F75D713FA1EDD3F.exe`
   (from clean `9a077b5`, SHA-256 `502FCDCC25720FB815667AE055C568C1641B8BBE42B4E73BA2985F1CE8231C2B`, 51 migrations, none new),
   copied to `D:\Fale7\Falah-Setup-9F75D713FA1EDD3F\` and checked against its hash there. Not yet installed.
+
+### No more sudden reload of the menu and the waiting list (owner, 2026-12-26: «حل مشكلة الريلود المفاجئ اللي بيحصل كل شوية»)
+
+The owner asked whether the background check could stay while the screen reload goes («منأثرش على الفحص ... ونلغي ريلود الـ UI»). The
+checks are unchanged: the menu is still read every minute (`MenuRefreshInterval`), the waiting list every 30 seconds
+(`AutoRefreshInterval`), each timer started on `Loaded` and stopped on `Unloaded`. What changed is what a reading does to the screen:
+
+- **Cause.** The minute menu reading cleared and refilled every section chip and item card (`Categories`/`CategoryTiles`/
+  `VisibleProducts`); the 30-second reading covered the list with «جاري تحميل الطلبات...» and rebuilt every column and card
+  (`QueueColumns`, the driver rows). The drawn cards made this visible as a reload, and the lists jumped back to the top.
+- **Now.** `Falah.Client.Shared/CollectionSync.cs`: a server answer is fingerprinted (its JSON); a list is brought to the new answer
+  in place, and an item whose answer did not change keeps its object, so it is not cleared or redrawn. Till and call center:
+  - menu: the same menu and taxes as last time change nothing (no list event, no selection change); one changed item replaces only
+    its own card; the selected section is matched by id; the in-order counts stay.
+  - waiting list: «جاري تحميل الطلبات» shows only for the first reading, while nothing is on screen; the five columns are made once;
+    an order the server describes as before keeps its card (`QueueCard.Key`), a moved order leaves one column and enters another,
+    column headers and «اللي خلصوا» follow by property notifications, the minutes on a kept card still move (`QueueCard.Tick`), a
+    driver whose account did not change keeps his row.
+  - audit 2026-12-27: because the list is no longer covered during a reading, a press can land while a reading holding the old
+    answer is still running; the reading after the press used to be dropped (the card showed the old step for up to 30 s). It now
+    runs as soon as the running one ends (`_readAgain`).
+- **Tests:** `CollectionSyncTests` 6, `MenuQuietRefreshTests` 5, `QueueQuietRefreshTests` 10 (all failed first for the reason under
+  test; `Till_a_card_still_counts_what_is_in_the_order_after_a_change` passed first and is kept as a guard); client 858/858; both
+  WinUI apps build in Release x64 with 0 errors and 0 warnings.
+- **Not done:** not run on screen yet (the running demo apps held the Debug build); scroll position kept is expected from the code,
+  not seen. Not committed, no installer.
+
+### Delivery back as it was before 25 December (owner, 2026-12-27: «رجع الديلفري او التوصيل زي ما كان»)
+
+The owner's answer on 2026-12-26 was «زي قبل 25 ديسمبر بالظبط», confirmed after the reload fix. The delivery customer is taken as at
+`700d5ea` again; the customer bar and window of 2026-12-25/26 above are gone from both stations.
+
+- **Till:** «بيانات التوصيل» in the order panel opens `DeliveryDetailsView` again (restored from `700d5ea`; the service box binds
+  `DeliveryServiceQuery` two-way). The customer is saved when the dialog is saved, as before. Removed: `CustomerBarView`, the customer
+  window in `CashierView`, its Esc and F12 handling, `CashierViewModel.CustomerSearch.cs`; the delivery/saved-address/hold/state/
+  checkout view-model files are back to `700d5ea`. Kept from after it: going back to takeaway empties the address, the service and its
+  fee (the stale-service fix), menu search takes the typing when the till comes on screen.
+- **Call center:** phone and name in the order panel and the «بيانات العميل والتوصيل» dialog (`CallCenterDeliveryEditorView`, with
+  the saved address cards), as at `700d5ea`. Removed: `CallCenterCustomerBarView`, the customer window, `CallCenterViewModel.CustomerSearch.cs`,
+  the «جاهز / ناقص» line above «تسجيل». Kept: several baskets, F12 registers the order (not behind a dialog), «كرّر آخر أوردر», the red
+  warning for orders that never arrived, the redesign.
+- **Shared:** `Falah.Client.Shared/CustomerBar.cs` deleted; `AddressSuggestions.cs` back to `700d5ea`; the clients' unused
+  `SearchCustomersAsync` removed. Left in place, unused by the clients: the server's `GET /api/customers/search`, Domain `AddressLine`
+  (with their tests), and the look-alike merge for `pos`/`delivery_manage` on the customers page (owner decision of 2026-12-25).
+- **Tests:** the bar's tests deleted (`CustomerBar*`, `CustomerSearchViewModelTests`, both `*CustomerBarXamlTests`); six test files
+  restored from `700d5ea`; new `DeliveryLeftoverTests` (another number empties the address and the service on both stations; leaving
+  delivery on the till and coming back starts empty). Client 778/778; both WinUI apps build in Release x64 with 0 errors and 0 warnings.
+- **On screen (2026-12-27, scratch database `FalahDemo_20261227`, two delivery services added through the API as the demo owner):**
+  till - takeaway → «توصيل» opens «العميل والتوصيل» with the old fields; phone, name, street, building/floor/flat typed, service picked
+  from the suggestions («مدينة نصر – 30 ج»), saved; the order panel shows «زبون تجربة · 01012345678», the footer adds 30.00 ج; the
+  customer and one address are on the server. Call center - the same phone in the order panel finds the customer, fills name, address
+  and service; the details window shows the saved address card with «تعديل»/«مسح»; a sandwich registered as a delivery order of
+  55.00 ج (30.00 ج delivery) with the full address. Pictures `artifacts/ui-20261227-delivery/`. Not committed, no installer.
+
+### Section icons back on the tabs, a food drawing on cards without a photo (owner, 2026-12-27)
+
+«رجع الأيقونات اللي كانت في التابات ... وغير الصورة الافتراضية لكروت المنتجات». Both stations: each section tab shows the icon set for
+the section in the menu again (`Category.Icon`, as before the redesign) instead of the small layers circle. A card with no photo shows
+a drawing of the kind of item instead of the coloured stripes - a sandwich, a rolled bread, a plate, a skewer or a drink
+(`Falah.Client.Shared/Design/FoodKinds.cs` reads the item's name, then its section; `FoodView.cs` draws it in the item's colour from
+`IngredientPalette.FirstLayer`). A photo the owner uploaded still covers it. Decoration only.
+- **Tests:** `FoodPictureTests` 18 (all failed first: the rule returned «sandwich» for everything and the views had no icon or drawing);
+  client 796/796; both WinUI apps build in Release x64 with 0 errors and 0 warnings.
+- **On screen:** till and call center, sections «ساندوتشات فالح» and «مشويات فالح» (pictures `artifacts/ui-20261227-delivery/03_till.png`,
+  `11_grill.png`, `20_cc.png`). Seen: a whole chicken in «مشويات» is drawn as a skewer; an offer pill covers the lower half of the
+  rolled bread.
+
+### Seven changes from the owner's trial (owner, 2026-12-27: «ابدأ في السبع تعديلات»)
+
+From the owner's trial of the redesign: «هنشيل الجزء اللي فالسله اللي تحت ... شيل الوان الرينبو ... من اي شئ جوه السيستم», a test order
+that came back in the basket, permissions that changed only after signing out and in, and the delivery service written into «المنطقة».
+Option «ج» chosen for the lock (ask when an order is not registered).
+
+1. **No strip under the basket** - `OrderStrata` gone from both order panels (`CartPanelView`, `CallCenterOrderPanelView`) and the
+   coloured line marks with it; the checkout band gone from `CheckoutView`.
+2. **Plain login background** - both `LoginView`s on `ShellBackgroundBrush`; no layers.
+3. **No layers anywhere** - waiting-list column heads are a plain header colour (both `DeliveryView`s); the owner dashboard's
+   shortcuts show a plain icon (🛒 ⏱ 📦 📋) and its headline has no layers. Kept: section icons and food drawings. `LayersView`,
+   `LayerPainter`, `IngredientPalette` stay in the code (the food drawings use the palette) but no screen draws layers
+   (`NoLayersOnScreenTests` reads every view).
+4. **The service no longer fills «المنطقة»** (both stations' `*ViewModel.SavedAddresses.cs`); the area stays what was typed.
+5. **Live permissions** - new `GET /api/auth/me` (the session's own user, read from the database each time). Both stations ask every
+   minute and apply a change without signing out: the bar, the screens and the buttons follow; a screen whose permission went closes
+   to the first allowed one; a user left with no screen on that station goes back to the login with the reason. Nothing is applied
+   while a money operation is unresolved, the lock question is open or (till) the payment window is open - it waits for the next minute.
+6. **«قفل» asks** when a basket holds an order that was not registered: «فيه أوردر مش متسجّل ... لو قفلت هيتمسح. تمسحه وتقفل؟» with
+   «امسح واقفل» / «رجوع». Locking also forgets the last «اتسجل الطلب» card, so the next user does not see it.
+7. **Quiet updates inside cards** - a product card keeps its place and changes only what changed (price, offers, picture, name); the
+   same for section chips, waiting-list cards and driver rows. The order history (both stations) and the owner dashboard are now
+   read again every minute while open, without the loading state: a row or card whose content did not change keeps its object;
+   a changed order's row is replaced as one row; the dashboard's attention list stays open or folded as the owner left it; a failed
+   reading leaves the screen as it is.
+
+- **Tests (each failed first for the reason under test):** `NoLayersOnScreenTests`, `CallerDetailsStaleTests`
+  (`Choosing_the_service_never_writes_into_the_area`), `LockAsksAboutUnregisteredOrderTests` 9, `LivePermissionsTests` 8,
+  `MenuQuietRefreshTests` (+2), `QueueQuietRefreshTests` (+3), `HistoryQuietRefreshTests` 7; integration `CurrentUserEndpointTests` 2.
+  Client 888/888, domain 781/781; integration `CurrentUserEndpointTests` + `AuthenticationTests` 12/12; `Falah.sln` builds with
+  0 errors; both WinUI apps build in Release x64 with 0 errors.
+- **On screen (scratch database `FalahDemo_20261227`, never `Falah`):** till and call-center login without the rainbow; call-center basket
+  with two items and no strip; «قفل» shows the question, «امسح واقفل» then login shows an empty basket; waiting-list heads plain; the
+  cashier's `delivery_manage` removed in the scratch database - within a minute, without signing out, the waiting-list tab went and
+  the screen returned to «تسجيل طلب»; a price changed in the scratch database from 25 to 30 - within a minute the same card read
+  «30.00 ج»; the till owner dashboard with plain shortcut icons. Both changes put back afterwards. Pictures
+  `artifacts/ui-20261227-seven/`. Not seen on screen: the till's lock question and basket, the area field, the minute reading of the
+  history and dashboard (covered by the tests).
+- **Review before shipping (2026-12-27, `/code-review high` over everything since `9a077b5`):** two findings.
+  1. «امسح واقفل» locked the station without emptying the basket while the payment window (till) or a saved-address edit
+     (call center) was open, so the order came back at the next sign-in. Fixed: nothing is locked then; the question says
+     «فيه نافذة دفع مفتوحة. اقفلها الأول وبعدين دوس «قفل» تاني.» (`DiscardUnregisteredOrders` returns whether it emptied).
+     Tests `Till_discard_and_lock_with_the_payment_window_open_keeps_the_order_and_says_why`,
+     `Call_center_discard_and_lock_while_a_saved_address_is_being_edited_keeps_the_order_and_says_why` failed first.
+  2. Going back to a held delivery basket on the till does not look the customer up again (the red warning and saved cards show
+     only once the delivery dialog is opened). Not changed: the till's `Restore` is the same as at `700d5ea`, the version the owner
+     asked to have back and that runs in the restaurant. Recorded as an open point.
+- **On screen after the fix (till, scratch database):** basket with two items and no strip; payment window open + «قفل» +
+  «امسح واقفل» → the station stays open with the explanation; payment closed, «قفل», «امسح واقفل», sign-in → empty basket; delivery
+  dialog, service «مدينة نصر — 30 ج» picked from the suggestions → «المنطقة» stays empty. Pictures 11-15 in the same folder.
+- **Full integration suite (scratchpad copy taken before the review fix, which touched only the clients; 2026-12-27):** 1304/1305 in
+  3 h 29 m. The one failure, `EndpointReadGateCoverageTests`, was the new `GET /api/auth/me` missing from the list of reads open to
+  any session; added with its reason (the session's own user and permissions, as login returns them, no PIN). That class with
+  `CurrentUserEndpointTests` and `AuthenticationTests` then 13/13.

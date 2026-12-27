@@ -21,6 +21,8 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] private bool _isCloseBlocked;
 
     public HeaderViewModel Header { get; }
+    private readonly DispatcherTimer _permissionTimer;
+    private bool _checkingPermissions;
 
     public MainViewModel(AppSession? session = null)
     {
@@ -34,6 +36,9 @@ public partial class MainViewModel : ObservableObject
         _healthTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
         _healthTimer.Tick += async (_, _) => await CheckHealthNowAsync();
         _healthTimer.Start();
+        _permissionTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(60) };
+        _permissionTimer.Tick += async (_, _) => await RefreshPermissionsAsync();
+        _permissionTimer.Start();
         _ = CheckHealthNowAsync();
     }
 
@@ -113,6 +118,7 @@ public partial class MainViewModel : ObservableObject
         _stopped = true;
         _session.OperationStateChanged -= RefreshRecoveredNotice;
         _healthTimer.Stop();
+        _permissionTimer.Stop();
         Header.Stop();
     }
 
@@ -120,7 +126,90 @@ public partial class MainViewModel : ObservableObject
     /// ending the shift or clearing anything server-side - a different person can unlock with
     /// their own PIN, or the same person can resume.</summary>
     [RelayCommand]
-    private void Lock() { if (!_session.HasUnresolvedOperation) ShowLogin(); }
+    private void Lock()
+    {
+        if (_session.HasUnresolvedOperation) return;
+        var open = _session.CurrentCashier?.UnregisteredOrders() ?? Array.Empty<string>();
+        if (open.Count > 0) { LockQuestion = DescribeUnregistered(open); IsLockQuestionOpen = true; return; }
+        LockNow();
+    }
+
+    private void LockNow()
+    {
+        IsLockQuestionOpen = false;
+        // The last sale's card belongs to that customer, not to the next user (an electronic payment still to confirm stays).
+        _session.CurrentCashier?.ForgetLastConfirmation();
+        ShowLogin();
+    }
+
+    /// <summary>Owner, 2026-12-27 (choice ج): an order typed and never registered stayed in its basket and came back at the next
+    /// sign-in. «قفل» now asks first when a basket holds one - «امسح واقفل» empties every basket, «رجوع» keeps it.</summary>
+    [ObservableProperty] private bool _isLockQuestionOpen;
+    [ObservableProperty] private string _lockQuestion = "";
+
+    /// <summary>Owner, 2026-12-27: «لما بغير الصلاحيات مش بتتحدث». Asked about once a minute. Nothing on screen is touched when the
+    /// permissions are the same. When they changed: the bar gains or loses its screens (a screen whose permission was taken goes back
+    /// to the first one), a cashier given a management screen gets the bar on the same order, one left with only «pos» goes back
+    /// to the plain till, and one left with nothing goes to the PIN screen with the reason. Never while an operation is in flight,
+    /// unresolved or a payment is open: the next tick asks.</summary>
+    public async Task RefreshPermissionsAsync()
+    {
+        if (!IsLoggedIn || _checkingPermissions || IsLockQuestionOpen || !CanChangeScreen()) return;
+        var who = _session.CurrentUser?.Id;
+        _checkingPermissions = true;
+        try
+        {
+            var result = await _session.Api.GetCurrentUserAsync();
+            if (!result.Success || result.Value is null || !IsLoggedIn || _session.CurrentUser?.Id != who || !CanChangeScreen()) return;
+            if (!_session.ApplyCurrentUser(result.Value)) return;
+            Falah.Client.Diagnostics.ClientLog.Write("INFO", $"permissions changed: {string.Join(",", result.Value.Permissions)}");
+            Header.Refresh();
+            _session.CurrentCashier?.PermissionsChanged();
+            var management = HasAnyManagementPermission();
+            if (!management && !_session.HasPermission("pos"))
+            {
+                ShowLogin();
+                if (CurrentView is LoginViewModel login) login.ErrorMessage = "صلاحياتك اتغيّرت: الحساب ده مبقاش له شاشات على الجهاز ده.";
+                return;
+            }
+            switch (CurrentView)
+            {
+                case ShellViewModel shell when management:
+                    shell.ApplyPermissions();
+                    break;
+                case ShellViewModel:
+                    CurrentView = CreateCashier();
+                    break;
+                case CashierViewModel when management:
+                    CurrentView = new ShellViewModel(_session, Header, startAt: "cashier");
+                    break;
+            }
+        }
+        finally { _checkingPermissions = false; }
+    }
+
+    private bool CanChangeScreen() => !_session.HasUnresolvedOperation && _session.CurrentCashier?.IsCheckoutOpen != true;
+
+    [RelayCommand]
+    private void CancelLock() => IsLockQuestionOpen = false;
+
+    [RelayCommand]
+    private void DiscardAndLock()
+    {
+        IsLockQuestionOpen = false;
+        if (_session.HasUnresolvedOperation) return;
+        // Review 2026-12-27: an order that could not be emptied (a window still open on it) must not be locked away and come back.
+        if (_session.CurrentCashier is { } desk && !desk.DiscardUnregisteredOrders())
+        {
+            LockQuestion = "فيه نافذة دفع مفتوحة. اقفلها الأول وبعدين دوس «قفل» تاني.";
+            IsLockQuestionOpen = true;
+            return;
+        }
+        LockNow();
+    }
+
+    private static string DescribeUnregistered(IReadOnlyList<string> orders) =>
+        "فيه أوردر مش متسجّل:\n" + string.Join("\n", orders) + "\nلو قفلت هيتمسح. تمسحه وتقفل؟";
 
     /// <summary>Owner request 2026-11-27: the log says which screen the station was on when something failed.</summary>
     partial void OnCurrentViewChanged(object? value) =>

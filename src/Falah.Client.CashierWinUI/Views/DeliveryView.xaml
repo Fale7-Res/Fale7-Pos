@@ -177,15 +177,11 @@
                             <Grid>
                                 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                                 <StackPanel>
-                                    <!-- Every stage has its own layers, so a column is found without reading it. -->
-                                    <Border Height="30" CornerRadius="21,21,0,0">
-                                        <design:LayersView Scene="{Binding Header}" Seed="{Binding Header}" Sky="{ThemeResource LayerSkyBrush}"
-                                                           Base="{ThemeResource TableHeaderBrush}" From="0.2" To="0.82" Wave="0.09"/>
-                                    </Border>
-                                    <Grid Style="{StaticResource TableHeaderRowStyle}" MinHeight="0" Padding="16,4,16,10">
+                                    <!-- Owner, 2026-12-27: the column head is its name on a plain band (the coloured layers are gone). -->
+                                    <Border CornerRadius="21,21,0,0" Background="{ThemeResource TableHeaderBrush}" Padding="16,12,16,10">
                                         <TextBlock Text="{Binding Header}" FontSize="15" FontWeight="Bold" Style="{StaticResource TableHeaderText}"
                                                    Foreground="{ThemeResource TextPrimaryBrush}" TextWrapping="Wrap"/>
-                                    </Grid>
+                                    </Border>
                                 </StackPanel>
                                 <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="10,10">
                                     <StackPanel Spacing="8">

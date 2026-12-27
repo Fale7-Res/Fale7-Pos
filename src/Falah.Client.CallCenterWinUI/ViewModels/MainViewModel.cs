@@ -14,6 +14,8 @@ public partial class MainViewModel : ObservableObject
     private readonly AppSession _session;
     private readonly DispatcherTimer _healthTimer;
     private readonly DispatcherTimer _queueTimer;
+    private readonly DispatcherTimer _permissionTimer;
+    private bool _checkingPermissions;
     private bool _queueRefreshing;
     private string? _lastObservedShiftId;
     private string? _pendingSummaryShiftId;
@@ -76,6 +78,15 @@ public partial class MainViewModel : ObservableObject
         _queueTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(30) };
         _queueTimer.Tick += async (_, _) => await RefreshQueueBadgeAsync();
         _queueTimer.Start();
+        _permissionTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(60) };
+        _permissionTimer.Tick += async (_, _) =>
+        {
+            await RefreshPermissionsAsync();
+            // Owner, 2026-12-27: the open order history is read again every minute, changing only the rows that changed.
+            if (IsLoggedIn && Section == "orders" && ReferenceEquals(CurrentView, _session.OrderHistory))
+                await _session.OrderHistory.RefreshQuietlyAsync();
+        };
+        _permissionTimer.Start();
         _ = CheckHealthNowAsync();
     }
 
@@ -96,6 +107,7 @@ public partial class MainViewModel : ObservableObject
         _stopped = true;
         _healthTimer.Stop();
         _queueTimer.Stop();
+        _permissionTimer.Stop();
         Header.Stop();
     }
 
@@ -148,10 +160,76 @@ public partial class MainViewModel : ObservableObject
     private void Lock()
     {
         if (_session.HasUnresolvedOperation) return;
+        var open = _session.CurrentOrderDesk?.UnregisteredOrders() ?? Array.Empty<string>();
+        if (open.Count > 0) { LockQuestion = DescribeUnregistered(open); IsLockQuestionOpen = true; return; }
+        LockNow();
+    }
+
+    private void LockNow()
+    {
+        IsLockQuestionOpen = false;
+        // The last «اتسجل الطلب» card belongs to the call it was for, not to the next user.
+        _session.CurrentOrderDesk?.ForgetLastConfirmation();
         // Review 2026-11-28: nothing the last user typed - a dialog, a manager's PIN - waits for the next one.
         _session.DeliveryBoard.ClearForNextUser();
         ShowLogin();
     }
+
+    /// <summary>Owner, 2026-12-27 (choice ج): an order typed and never registered stayed in its basket and came back at the next
+    /// sign-in. «قفل» now asks first when a basket holds one - «امسح واقفل» empties every basket, «رجوع» keeps it.</summary>
+    [ObservableProperty] private bool _isLockQuestionOpen;
+    [ObservableProperty] private string _lockQuestion = "";
+
+    /// <summary>Owner, 2026-12-27: «لما بغير الصلاحيات مش بتتحدث». Asked about once a minute. Nothing on screen is touched when the
+    /// permissions are the same; when they changed, the delivery tab and the buttons that depend on them follow, and the board goes
+    /// back to the order desk when its permission was taken. Never while an operation is in flight or unresolved: the next tick asks.</summary>
+    public async Task RefreshPermissionsAsync()
+    {
+        if (!IsLoggedIn || _checkingPermissions || IsLockQuestionOpen || _session.HasUnresolvedOperation) return;
+        var who = _session.CurrentUser?.Id;
+        _checkingPermissions = true;
+        try
+        {
+            var result = await _session.Api.GetCurrentUserAsync();
+            if (!result.Success || result.Value is null || !IsLoggedIn || _session.CurrentUser?.Id != who || _session.HasUnresolvedOperation) return;
+            if (!_session.ApplyCurrentUser(result.Value)) return;
+            Falah.Client.Diagnostics.ClientLog.Write("INFO", $"permissions changed: {string.Join(",", result.Value.Permissions)}");
+            if (!_session.HasPermission("pos"))
+            {
+                _session.DeliveryBoard.ClearForNextUser();
+                ShowLogin("صلاحياتك اتغيّرت: الحساب ده مبقاش يقدر يسجّل طلبات في مركز الاتصال.");
+                return;
+            }
+            Header.Refresh();
+            _session.DeliveryBoard.RefreshPermissions();
+            _session.OrderHistory.PermissionsChanged();
+            _session.CurrentOrderDesk?.PermissionsChanged();
+            OnPropertyChanged(nameof(CanSeeDelivery));
+            if (Section == "delivery" && !CanSeeDelivery) Navigate("desk");
+        }
+        finally { _checkingPermissions = false; }
+    }
+
+    [RelayCommand]
+    private void CancelLock() => IsLockQuestionOpen = false;
+
+    [RelayCommand]
+    private void DiscardAndLock()
+    {
+        IsLockQuestionOpen = false;
+        if (_session.HasUnresolvedOperation) return;
+        // Review 2026-12-27: an order that could not be emptied (a window still open on it) must not be locked away and come back.
+        if (_session.CurrentOrderDesk is { } desk && !desk.DiscardUnregisteredOrders())
+        {
+            LockQuestion = "فيه عنوان بيتعدّل أو بيتحفظ. اقفلها الأول وبعدين دوس «قفل» تاني.";
+            IsLockQuestionOpen = true;
+            return;
+        }
+        LockNow();
+    }
+
+    private static string DescribeUnregistered(IReadOnlyList<string> orders) =>
+        "فيه أوردر مش متسجّل:\n" + string.Join("\n", orders) + "\nلو قفلت هيتمسح. تمسحه وتقفل؟";
 
     private void ShowLogin(string? errorMessage = null)
     {

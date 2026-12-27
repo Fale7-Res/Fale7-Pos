@@ -158,8 +158,7 @@ public sealed class DeliveryServicePickerTests
     }
 
     [Theory]
-    [InlineData("Falah.Client.CashierWinUI", "CustomerBarView.xaml")]
-    [InlineData("Falah.Client.CallCenterWinUI", "CallCenterCustomerBarView.xaml")]
+    [InlineData("Falah.Client.CashierWinUI", "DeliveryDetailsView.xaml")]
     [InlineData("Falah.Client.CallCenterWinUI", "CallCenterDeliveryEditorView.xaml")]
     public void Both_apps_pick_the_service_from_a_search_box(string app, string view)
     {

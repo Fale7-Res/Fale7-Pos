@@ -132,14 +132,10 @@ public partial class CallCenterViewModel
             }
 
             if (Cart.Count == 0) { CheckoutError = EmptyCartMessage; return; }   // cleared again by the first item (U25)
-            // Owner, 2026-12-26: a delivery with something missing opens the customer window on it, as before the bar.
-            if (IsDelivery && !IsDeliveryReady) { CheckoutError = Readiness.Text; IsCustomerWindowOpen = true; return; }
             if (string.IsNullOrWhiteSpace(CustomerPhone)) { CheckoutError = "أدخل رقم هاتف العميل."; return; }
             if (string.IsNullOrWhiteSpace(CustomerName)) { CheckoutError = "أدخل اسم العميل."; return; }
             if (IsDelivery)
             {
-                // Owner, 2026-12-25: a saved address being fixed is saved (or kept as a new one) before the order goes.
-                if (IsEditingAddress) { CheckoutError = Readiness.Text; return; }
                 if (SelectedDeliveryService is null) { CheckoutError = "اختر خدمة التوصيل."; return; }
                 if (string.IsNullOrWhiteSpace(DeliveryArea)) { CheckoutError = "أدخل المنطقة."; return; }
                 if (string.IsNullOrWhiteSpace(DeliveryStreet)) { CheckoutError = "أدخل الشارع."; return; }

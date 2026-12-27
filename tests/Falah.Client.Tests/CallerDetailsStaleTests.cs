@@ -195,20 +195,17 @@ public sealed class CallerDetailsStaleTests
     }
 
     [Fact]
-    public async Task Choosing_the_service_fills_an_empty_area_and_follows_a_change_but_never_replaces_a_typed_one()
+    public async Task Choosing_the_service_never_writes_into_the_area()
     {
+        // Owner, 2026-12-27: «لما بختار خدمه التوصيل (الحي) بيروح كاتب اسم خدمه التوصيل فيها فالمنطقه» - the area is typed, not copied.
         var desk = await DeskAsync();
         var till = await TillAsync();
 
         desk.SelectedDeliveryService = desk.DeliveryServices[0]; till.SelectedDeliveryService = till.DeliveryServices[0];
-        Assert.Equal(("الحي السابع", "الحي السابع"), (desk.DeliveryArea, till.DeliveryArea));
-
-        desk.SearchDeliveryServices("الثا"); till.SearchDeliveryServices("الثا");   // retyped: nothing chosen for a moment
-        desk.SelectedDeliveryService = desk.DeliveryServices[1]; till.SelectedDeliveryService = till.DeliveryServices[1];
-        Assert.Equal(("الحي الثامن", "الحي الثامن"), (desk.DeliveryArea, till.DeliveryArea));
+        Assert.Equal(("", ""), (desk.DeliveryArea, till.DeliveryArea));
 
         desk.DeliveryArea = till.DeliveryArea = "مكتوبة بالإيد";
-        desk.SelectedDeliveryService = desk.DeliveryServices[0]; till.SelectedDeliveryService = till.DeliveryServices[0];
+        desk.SelectedDeliveryService = desk.DeliveryServices[1]; till.SelectedDeliveryService = till.DeliveryServices[1];
         Assert.Equal(("مكتوبة بالإيد", "مكتوبة بالإيد"), (desk.DeliveryArea, till.DeliveryArea));
     }
 

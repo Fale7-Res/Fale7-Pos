@@ -86,18 +86,6 @@ public sealed class AddressSuggestionTests
     }
 
     [Fact]
-    public void Before_a_service_gives_the_area_the_streets_own_habit_suggests_the_service()
-    {
-        // The customer bar takes the address line before the service (2026-12-25): the area is still empty.
-        var choose = Assert.Single(For(Form("", "ش عباس العقاد", building: "3")));
-        Assert.Equal(("العنوان ده عادةً بيتبعت بخدمة مدينة نصر — 30 ج", "اختارها", "svc-nasr"), (choose.Text, choose.ActionLabel, choose.Service!.Id));
-        // A street saved once, or never, says nothing yet; no street spellings are offered without an area.
-        Assert.Empty(For(Form("", "عبد الله العربي")));
-        Assert.Empty(For(Form("", "شارع جديد خالص")));
-        Assert.Empty(For(Form("", "عباس العقااد")));
-    }
-
-    [Fact]
     public void A_service_seen_once_or_no_longer_offered_is_not_suggested()
     {
         var hints = new[] { new AddressHintDto("حلوان", "راغب", "svc-nasr", 1) };

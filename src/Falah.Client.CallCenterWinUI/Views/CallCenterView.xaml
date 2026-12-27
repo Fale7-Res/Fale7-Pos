@@ -5,10 +5,9 @@
              xmlns:views="using:Falah.Client.CallCenterWinUI.Views"
              xmlns:controls="using:Falah.Client.CallCenterWinUI.Controls"
              FlowDirection="RightToLeft">
-    <!-- Owner, 2026-12-25: F12 registers the order (as at the till); Esc closes the customer search list. -->
+    <!-- Owner, 2026-12-25: F12 registers the order (as at the till). -->
     <UserControl.KeyboardAccelerators>
         <KeyboardAccelerator Key="F12" Invoked="OnRegisterAccelerator"/>
-        <KeyboardAccelerator Key="Escape" Invoked="OnEscapeAccelerator"/>
     </UserControl.KeyboardAccelerators>
     <!-- Deliberately a thin shell, same reasoning as CashierView.xaml: the order-intake panel and
          the product catalogue each live in their own UserControl so no single file combines a
@@ -60,34 +59,8 @@
             </Grid>
         </Grid>
 
-        <!-- ================= CALLER EDITOR (pickup only since 2026-12-25; a delivery uses the customer window) ================= -->
+        <!-- ================= CALLER / DELIVERY EDITOR ================= -->
         <views:CallCenterDeliveryEditorView/>
-
-        <!-- ================= CUSTOMER WINDOW (owner, 2026-12-26: «خليه زي ما كان») =================
-             A delivery's customer, address and service: the bar of 2026-12-25 in a window, opened from the line in the order
-             panel (as the delivery details were before), not above the menu. «تم» closes it once nothing is missing. -->
-        <Grid x:Name="CustomerWindow" Background="{ThemeResource OverlayBrush}" PreviewKeyDown="OnCustomerWindowKeyDown"
-              Visibility="{Binding IsCustomerWindowOpen, Converter={StaticResource BoolToVisibleConverter}}">
-            <Border Background="{ThemeResource CardBackgroundBrush}" CornerRadius="20" MaxWidth="1000" Margin="28"
-                    HorizontalAlignment="Stretch" VerticalAlignment="Center">
-                <Grid>
-                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                    <controls:ModalHeaderView Padding="24,18" Title="بيانات الزبون والتوصيل" CloseCommand="{Binding CloseCustomerWindowCommand}"/>
-                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
-                        <views:CallCenterCustomerBarView x:Name="CustomerBar" Margin="24,4,24,16"/>
-                    </ScrollViewer>
-                    <Grid Grid.Row="2" Padding="24,12,24,20" ColumnSpacing="16" BorderBrush="{ThemeResource CardBorderBrush}" BorderThickness="0,1,0,0">
-                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                        <TextBlock Text="{Binding Readiness.Text}" TextWrapping="Wrap" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"
-                                   Foreground="{Binding IsDeliveryReady, Converter={StaticResource BoolToBrushConverter}, ConverterParameter=SuccessTextBrush|WarningTextBrush}"
-                                   AutomationProperties.AutomationId="CustomerWindow_Readiness"/>
-                        <Button Grid.Column="1" Content="تم" MinWidth="160" MinHeight="48" FontSize="16" Style="{StaticResource CtaButtonStyle}"
-                                Command="{Binding FinishCustomerWindowCommand}"
-                                AutomationProperties.Name="تم" AutomationProperties.AutomationId="CustomerWindow_Done"/>
-                    </Grid>
-                </Grid>
-            </Border>
-        </Grid>
 
         <!-- ================= CANCEL ORDER CONFIRMATION (UI-0044) ================= -->
         <Grid Background="{ThemeResource OverlayBrush}" Visibility="{Binding IsClearOrderOpen, Converter={StaticResource BoolToVisibleConverter}}">

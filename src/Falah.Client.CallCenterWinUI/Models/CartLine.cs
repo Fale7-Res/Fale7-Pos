@@ -28,9 +28,6 @@ public partial class CartLine : ObservableObject
     [ObservableProperty]
     private string? _notes;
 
-    /// <summary>The item's own colour beside its name - the layer it adds to the drawing under the order.</summary>
-    public Falah.Client.Design.LayerRecipe Mark => new(new[] { Falah.Client.Design.IngredientPalette.FirstLayer(ProductName) }, false);
-
     public long LineTotalPiastres => UnitPricePiastres * Quantity;
     public string LineTotalDisplay => $"{LineTotalPiastres / 100m:0.00} ج";
     public string UnitPriceDisplay => $"{UnitPricePiastres / 100m:0.00} ج";

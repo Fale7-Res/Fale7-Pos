@@ -16,6 +16,16 @@ public sealed class AppSession
     public AppSession(ApiClient? api = null) =>
         Api = api ?? new(Environment.GetEnvironmentVariable("FALAH_SERVER_URL") ?? "http://localhost:5151");
 
+    /// <summary>Owner, 2026-12-27: what the server says about the signed-in user now (GET /api/auth/me). True only when it
+    /// differs from what the station shows (same user; the permissions compared as a set), and then it replaces it.</summary>
+    public bool ApplyCurrentUser(UserSummaryDto fresh)
+    {
+        if (CurrentUser is not { } now || now.Id != fresh.Id) return false;
+        if (now.Name == fresh.Name && now.Role == fresh.Role && now.Permissions.ToHashSet(StringComparer.Ordinal).SetEquals(fresh.Permissions)) return false;
+        CurrentUser = fresh;
+        return true;
+    }
+
     public UserSummaryDto? CurrentUser { get; set; }
     public string? ShiftId { get; set; }
     public string? ShiftName { get; set; }
@@ -31,6 +41,10 @@ public sealed class AppSession
             _drafts[id] = draft = new ViewModels.CallCenterViewModel(this, header);
         return draft;
     }
+
+    /// <summary>The signed-in operator's desk if one was opened, without opening one (used by «قفل»).</summary>
+    public ViewModels.CallCenterViewModel? CurrentOrderDesk =>
+        CurrentUser is { } user && _drafts.TryGetValue(user.Id, out var draft) ? draft : null;
 
     /// <summary>Blocks locking the screen while a financial command's outcome is still unknown -
     /// same rule the Cashier station enforces, for the same reason: walking away from an

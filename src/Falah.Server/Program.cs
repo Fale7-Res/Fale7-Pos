@@ -2576,6 +2576,15 @@ api.MapPost("/api/auth/logout", async (HttpContext http, Falah.Infrastructure.Au
     return Results.Ok();
 });
 
+// Owner, 2026-12-27: a changed permission showed only after signing out and in again. A station asks this about once a
+// minute and shows the permissions as they are now. Only the session's own user, read from the database at the time of asking.
+app.MapGet("/api/auth/me", async (HttpContext http, FalahDbContext db, CancellationToken ct) =>
+{
+    var actorId = Falah.Server.HttpContextActorExtensions.ActorId(http);
+    var user = await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == actorId && u.Active, ct);
+    return user is null ? Results.Unauthorized() : Results.Ok(ToUserSummary(user));
+});
+
 // ---- User management (all gated on users_manage - see RequireUsersManageAsync's own doc comment) ----
 
 app.MapGet("/api/users/all", async (string actorUserId, FalahDbContext db, UserManagementQueryService query, CancellationToken ct) =>

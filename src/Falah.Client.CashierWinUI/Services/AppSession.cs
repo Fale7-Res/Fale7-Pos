@@ -35,6 +35,19 @@ public sealed class AppSession
             _drafts[id] = vm = new ViewModels.CashierViewModel(this, header);
         return vm;
     }
+    /// <summary>The signed-in user's till if one was opened, without opening one (used by «قفل»).</summary>
+    public ViewModels.CashierViewModel? CurrentCashier =>
+        CurrentUser is { } user && _drafts.TryGetValue(user.Id, out var vm) ? vm : null;
+    /// <summary>Owner, 2026-12-27: what the server says about the signed-in user now (GET /api/auth/me). True only when it
+    /// differs from what the station shows (same user; the permissions compared as a set), and then it replaces it.</summary>
+    public bool ApplyCurrentUser(UserSummaryDto fresh)
+    {
+        if (CurrentUser is not { } now || now.Id != fresh.Id) return false;
+        if (now.Name == fresh.Name && now.Role == fresh.Role && now.Permissions.ToHashSet(StringComparer.Ordinal).SetEquals(fresh.Permissions)) return false;
+        CurrentUser = fresh;
+        return true;
+    }
+
     public UserSummaryDto? CurrentUser { get; set; }
     public string? ShiftId { get; set; }
     public string? ShiftName { get; set; }

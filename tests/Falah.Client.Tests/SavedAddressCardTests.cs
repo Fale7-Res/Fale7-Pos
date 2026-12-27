@@ -145,9 +145,8 @@ public sealed class SavedAddressCardTests
             till.DeliveryNotes = desk.DeliveryNotes = "رن الجرس";
             till.EditAddressCommand.Execute(till.SavedAddressCards[1]); desk.EditAddressCommand.Execute(desk.SavedAddressCards[1]);
             till.DeliveryStreet = desk.DeliveryStreet = "نص شارع";
-            // The till has no delivery dialog since 2026-12-25 (the customer bar); «رجوع» is its only way back.
-            till.CancelEditAddressCommand.Execute(null);
-            if (close) desk.CloseDeliveryEditorCommand.Execute(null); else desk.CancelEditAddressCommand.Execute(null);
+            if (close) { till.CloseDeliveryEditorCommand.Execute(null); desk.CloseDeliveryEditorCommand.Execute(null); }
+            else { till.CancelEditAddressCommand.Execute(null); desk.CancelEditAddressCommand.Execute(null); }
 
             Assert.Equal(("ورقة", "رن الجرس", "svc-7", false), (till.DeliveryStreet, till.DeliveryNotes, till.SelectedDeliveryService!.Id, till.IsEditingAddress));
             Assert.Equal(("ورقة", "رن الجرس", "svc-7", false), (desk.DeliveryStreet, desk.DeliveryNotes, desk.SelectedDeliveryService!.Id, desk.IsEditingAddress));
@@ -239,6 +238,7 @@ public sealed class SavedAddressCardTests
     {
         var till = await TillAsync(new());
         till.CustomerName = "أحمد بيه"; till.DeliveryStreet = "شارع مكتوب"; till.DeliveryNotes = "الدور الأول";
+        till.CloseDeliveryEditorCommand.Execute(null);
         till.AddBasketCommand.Execute(null);
         Assert.Equal(("", "", 0), (till.CustomerPhone, till.DeliveryStreet, till.SavedAddressCards.Count));
 
@@ -246,7 +246,7 @@ public sealed class SavedAddressCardTests
         Assert.Equal((Phone, "أحمد بيه", "شارع مكتوب", "الدور الأول", "svc-7"),
             (till.CustomerPhone, till.CustomerName, till.DeliveryStreet, till.DeliveryNotes, till.SelectedDeliveryService?.Id));
 
-        // The customer bar looks the customer up again on its own (owner, 2026-12-25: no dialog to open).
+        till.OpenDeliveryEditorCommand.Execute(null);
         for (var i = 0; i < 200 && till.SavedAddressCards.Count == 0; i++) await Task.Delay(10);
         Assert.Equal(2, till.SavedAddressCards.Count);
         Assert.Equal(("أحمد بيه", "شارع مكتوب"), (till.CustomerName, till.DeliveryStreet));

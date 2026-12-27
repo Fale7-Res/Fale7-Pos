@@ -71,6 +71,7 @@ public sealed class CallCenterBasketTests
         desk.CustomerPhone = phone;
         desk.CustomerName = name;
         desk.SelectedDeliveryService = desk.DeliveryServices[service];
+        desk.DeliveryArea = desk.DeliveryServices[service].Name;   // typed: the service no longer writes it (2026-12-27)
         desk.DeliveryStreet = street;
         desk.DeliveryNotes = "ملاحظة " + name;
     }
@@ -104,7 +105,7 @@ public sealed class CallCenterBasketTests
         Assert.Equal(("منى", "0155555", "شارع أول", "ملاحظة منى"), (desk.CustomerName, desk.CustomerPhone, desk.DeliveryStreet, desk.DeliveryNotes));
         Assert.Equal("svc-7", desk.SelectedDeliveryService?.Id);
         Assert.Equal(3_000, desk.GrandTotalPiastres);            // 10 ج + its own 20 ج fee
-        Assert.False(desk.IsCustomerWindowOpen);
+        Assert.False(desk.IsDeliveryEditorOpen);
         Assert.Equal((1, "هبة"), (desk.Baskets[1].ItemCount, desk.Baskets[1].Caller));
 
         desk.SwitchBasketCommand.Execute(desk.Baskets[1]);

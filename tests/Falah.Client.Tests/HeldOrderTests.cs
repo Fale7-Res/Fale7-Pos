@@ -54,7 +54,7 @@ public class HeldOrderTests
         Assert.Equal(("p-falafel", 2), (line.ProductId, line.Quantity));
         Assert.Equal("delivery", vm.OrderType);
         Assert.Equal("عميل أول", vm.CustomerName);
-        Assert.False(vm.IsAnyModalOpen);
+        Assert.False(vm.IsDeliveryEditorOpen);
         Assert.Equal(1, vm.Baskets[1].ItemCount);           // the Pepsi basket kept its order
 
         vm.SwitchBasketCommand.Execute(vm.Baskets[1]);

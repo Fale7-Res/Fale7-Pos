@@ -71,8 +71,6 @@ public partial class CallCenterViewModel
         current.IsActive = false;
         Baskets.Add(new BasketTab { Number = Baskets.Max(b => b.Number) + 1, IsActive = true });
         PutOnScreen(null);
-        // A new basket is a new call: its first question is who is calling.
-        if (CustomerWindowMayOpen) IsCustomerWindowOpen = true;
     }
 
     [RelayCommand]
@@ -120,8 +118,6 @@ public partial class CallCenterViewModel
             if (held is not null) Restore(held);
         }
         finally { _switchingBasket = false; }
-        // The window opens by itself for a delivery being started, not for one put back.
-        IsCustomerWindowOpen = false;
         RecomputeCartTotals();
         RefreshBasketTabs();
         NotifyDeliverySummary();
@@ -175,5 +171,38 @@ public partial class CallCenterViewModel
             basket.Caller = BasketCaller(basket);
             basket.CanClose = Baskets.Count > 1 && IsBasketEmpty(basket);
         }
+    }
+
+    // ---------------- «قفل» (owner, 2026-12-27) ----------------
+
+    /// <summary>One line per basket holding an order that was not registered, for «قفل» to name; empty when there is none.</summary>
+    public IReadOnlyList<string> UnregisteredOrders() => Baskets.Where(b => !IsBasketEmpty(b)).Select(b =>
+    {
+        var caller = BasketCaller(b);
+        var count = BasketItemCount(b);
+        return b.Title + (caller is null ? "" : $": {caller}") + (count > 0 ? $" ({count} صنف)" : "");
+    }).ToList();
+
+    /// <summary>Every basket emptied, back to one: «امسح واقفل».</summary>
+    public bool DiscardUnregisteredOrders()
+    {
+        // False, and nothing emptied, while a saved address is being edited or saved or an operation holds the order.
+        if (!CanSwitchBaskets) return false;
+        Baskets.Clear();
+        Baskets.Add(new BasketTab { Number = 1, IsActive = true });
+        PutOnScreen(null);
+        return true;
+    }
+
+    /// <summary>The signed-in user's permissions changed (owner, 2026-12-27): only what depends on them.</summary>
+    public void PermissionsChanged() => OnPropertyChanged(nameof(ReprintNeedsApproval));
+
+    /// <summary>The last registered order's card is closed when the screen is locked.</summary>
+    public void ForgetLastConfirmation()
+    {
+        if (!CanEditOperation) return;
+        ClearResolvedPrint();
+        LastCheckoutResult = null;
+        if (!HasPendingCheckout) CheckoutError = null;
     }
 }

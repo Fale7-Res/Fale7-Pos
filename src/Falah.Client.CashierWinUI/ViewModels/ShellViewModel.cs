@@ -81,28 +81,51 @@ public partial class ShellViewModel : ObservableObject
     /// <summary>The dashboard's shortcuts show the bar's own numbers, so the two can never disagree.</summary>
     private void ShareBadges() => (CurrentPage as OwnerDashboardViewModel)?.ShowBadges(QueueBadgeText, QueueHasOverdue, StockBadgeText);
 
-    public ShellViewModel(AppSession session, HeaderViewModel header)
+    /// <param name="startAt">The screen to open first (owner, 2026-12-27: a cashier given a management screen stays on the till).</param>
+    public ShellViewModel(AppSession session, HeaderViewModel header, string? startAt = null)
     {
         _session = session;
         _header = header;
         _session.NavigateToScreen = NavigateWithIntent;
 
-        foreach (var candidate in AllCandidates())
-        {
-            if (candidate.Permission is null || _session.HasPermission(candidate.Permission) ||
-                candidate.Key == "payroll" && (_session.HasPermission("payroll_approve") || _session.HasPermission("payroll_pay")) ||
-                candidate.Key == "shifts" && _session.HasPermission("reports_view") ||
-                candidate.Key == "treasury" && _session.HasPermission("treasury_manage") ||
-                // Workflow redesign (owner, 2026-11-24): the order queue is the till's too - a cashier hands pickups
-                // over and follows deliveries there; dispatch actions stay delivery_manage on the server.
-                candidate.Key == "delivery" && _session.HasPermission("pos"))
-                NavItems.Add(candidate);
-        }
+        foreach (var candidate in AllCandidates().Where(IsAllowed)) NavItems.Add(candidate);
 
         BuildGroups();
 
         if (NavItems.Count > 0)
-            Navigate(NavItems[0]);
+            Navigate(NavItems.FirstOrDefault(i => i.Key == startAt) ?? NavItems[0]);
+    }
+
+    private bool IsAllowed(ShellNavItem candidate) =>
+        candidate.Permission is null || _session.HasPermission(candidate.Permission) ||
+        candidate.Key == "payroll" && (_session.HasPermission("payroll_approve") || _session.HasPermission("payroll_pay")) ||
+        candidate.Key == "shifts" && _session.HasPermission("reports_view") ||
+        candidate.Key == "treasury" && _session.HasPermission("treasury_manage") ||
+        // Workflow redesign (owner, 2026-11-24): the order queue is the till's too - a cashier hands pickups
+        // over and follows deliveries there; dispatch actions stay delivery_manage on the server.
+        candidate.Key == "delivery" && _session.HasPermission("pos");
+
+    /// <summary>Owner, 2026-12-27: the order history and the owner dashboard are read again every minute while open, without the
+    /// loading state, changing only the rows and cards that changed.</summary>
+    public Task RefreshPageQuietlyAsync() => CurrentPage switch
+    {
+        OrdersViewModel orders => orders.RefreshQuietlyAsync(),
+        OwnerDashboardViewModel dashboard => dashboard.RefreshQuietlyAsync(),
+        _ => Task.CompletedTask,
+    };
+
+    /// <summary>Owner, 2026-12-27: the same user's permissions changed. The bar keeps every entry still allowed (the same objects,
+    /// so they are not redrawn), loses the ones taken and gains the ones given; the open screen stays unless its own entry went,
+    /// and then the first screen opens.</summary>
+    public void ApplyPermissions()
+    {
+        var fresh = Falah.Client.Ordering.CollectionSync.Reuse(NavItems, AllCandidates().Where(IsAllowed), i => i.Key);
+        if (fresh.Select(i => i.Key).SequenceEqual(NavItems.Select(i => i.Key))) return;
+        Falah.Client.Ordering.CollectionSync.Sync(NavItems, fresh);
+        BuildGroups();
+        if (SelectedItem is not null && NavItems.Contains(SelectedItem)) return;
+        if (NavItems.Count > 0) Navigate(NavItems[0]);
+        else { SelectedItem = null; CurrentPage = null; }
     }
 
     /// <summary>Related screens travel together so twenty-two of them fit one row. The order is the

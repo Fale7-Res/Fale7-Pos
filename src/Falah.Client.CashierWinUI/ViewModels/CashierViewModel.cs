@@ -6,6 +6,7 @@ using Falah.Application.Orders;
 using Falah.Application.Shifts;
 using Falah.Client.CashierWinUI.Models;
 using Falah.Client.CashierWinUI.Services;
+using Falah.Client.Ordering;
 
 namespace Falah.Client.CashierWinUI.ViewModels;
 
@@ -51,7 +52,7 @@ public partial class CashierViewModel : ObservableObject
     partial void OnSelectedCategoryChanged(MenuCategoryDto? value)
     {
         RefreshVisibleProducts();
-        foreach (var tile in CategoryTiles) tile.IsSelected = ReferenceEquals(tile.Category, value);
+        MarkSelectedTile();
     }
 
     partial void OnSearchQueryChanged(string value) => RefreshVisibleProducts();
@@ -80,7 +81,6 @@ public partial class CashierViewModel : ObservableObject
 
     private void RefreshVisibleProducts()
     {
-        VisibleProducts.Clear();
         IEnumerable<MenuProductDto> source = string.IsNullOrWhiteSpace(SearchQuery)
             ? SelectedCategory?.Products ?? Enumerable.Empty<MenuProductDto>()
             : Categories.SelectMany(c => c.Products).Where(p => p.Name.Contains(SearchQuery, StringComparison.CurrentCultureIgnoreCase));
@@ -89,13 +89,15 @@ public partial class CashierViewModel : ObservableObject
         var iconByProduct = Categories
             .SelectMany(c => c.Products.Select(p => (p.Id, c.Icon, c.Name)))
             .GroupBy(x => x.Id).ToDictionary(g => g.Key, g => (g.First().Icon, g.First().Name));
-        foreach (var p in source)
-            VisibleProducts.Add(new ProductTile(
+        var fresh = source.Select(p => new ProductTile(
                 p,
                 OffersFor(p).Select(o => new OfferChoice(p, o)).ToList(),
                 _session.Api.ProductImageUri(p.Id, p.ImageVersion),
                 iconByProduct.TryGetValue(p.Id, out var section) ? section.Icon : null,
-                _bestSellerIds.Contains(p.Id), section.Name));
+                _bestSellerIds.Contains(p.Id), section.Name)).ToList();
+        // Owner, 2026-12-26: a card whose item did not change stays the same card - the screen does not redraw it.
+        // Owner, 2026-12-27: and an item that changed keeps its card too - only its price, name, photo or sizes change on it.
+        CollectionSync.Sync(VisibleProducts, CollectionSync.Refresh(VisibleProducts, fresh, t => t.Product.Id, (kept, read) => kept.TakeFrom(read)));
         RefreshInOrder();
         OnPropertyChanged(nameof(HasNoResults));
         OnPropertyChanged(nameof(CatalogueTitle));
@@ -103,6 +105,15 @@ public partial class CashierViewModel : ObservableObject
 
     /// <summary>Drives the "no results" empty state - deliberately excludes the loading/error cases
     /// (each has its own state) and the "menu never loaded yet" case (Categories still empty).</summary>
+
+    private void MarkSelectedTile()
+    {
+        foreach (var tile in CategoryTiles) tile.IsSelected = tile.Category.Id == SelectedCategory?.Id;
+    }
+
+    /// <summary>The menu and taxes last put on screen; the minute check that brings the same answer changes nothing.</summary>
+    private string? _menuFingerprint;
+
     public bool HasNoResults => !IsLoadingMenu && MenuError is null && VisibleProducts.Count == 0;
 
     [RelayCommand]
@@ -131,15 +142,17 @@ public partial class CashierViewModel : ObservableObject
             }
             var taxes = await _session.Api.GetTaxRulesAsync();
             if (!taxes.Success || taxes.Value is null) { if (!quiet) MenuError = taxes.Error; return; }
+            // Owner, 2026-12-26 («الريلود المفاجئ»): the same answer as the one on screen changes nothing on screen.
+            var fingerprint = CollectionSync.Fingerprint(result.Value) + CollectionSync.Fingerprint(taxes.Value);
+            if (quiet && fingerprint == _menuFingerprint) return;
+            _menuFingerprint = fingerprint;
             _giftOffers = result.Value.GiftOffers ?? Array.Empty<MenuGiftOfferDto>();
             var tax = taxes.Value.FirstOrDefault(t => t.Enabled);
             _taxRule = tax is null ? null : new(tax.Id, tax.Name, tax.RateBasisPoints,
                 tax.Mode == "Inclusive" ? Falah.Domain.Financial.TaxMode.Inclusive : Falah.Domain.Financial.TaxMode.Exclusive, tax.Enabled);
             NotifyTotals();
-            Categories.Clear();
-            CategoryTiles.Clear();
-            foreach (var c in result.Value.Categories)
-                Categories.Add(c);
+            // A section whose items did not change keeps its object, so its chip and cards stay as they are.
+            CollectionSync.Sync(Categories, CollectionSync.Reuse(Categories, result.Value.Categories, CollectionSync.Fingerprint));
 
             // The best-sellers shortcut is a view over products that already belong to real
             // categories, so it is deliberately NOT added to Categories - putting it there would
@@ -150,12 +163,17 @@ public partial class CashierViewModel : ObservableObject
             var bestSellerIds = result.Value.BestSellerProductIds ?? Array.Empty<string>();
             _bestSellers = BuildBestSellers(bestSellerIds);
             _bestSellerIds = bestSellerIds.ToHashSet(StringComparer.Ordinal);
-            if (_bestSellers is not null) CategoryTiles.Add(new CategoryTile(_bestSellers));
-            foreach (var c in Categories) CategoryTiles.Add(new CategoryTile(c));
+            var tiles = Categories.Select(c => new CategoryTile(c)).ToList();
+            if (_bestSellers is not null) tiles.Insert(0, new CategoryTile(_bestSellers));
+            // Owner, 2026-12-27: a section whose items changed keeps its chip; the chip takes the section as now read.
+            CollectionSync.Sync(CategoryTiles, CollectionSync.Refresh(CategoryTiles, tiles, t => t.Category.Id, (kept, read) => kept.Category = read.Category));
+            _bestSellers = CategoryTiles.FirstOrDefault(t => t.Category.Id == BestSellersCategoryId)?.Category;
 
             SelectedCategory = (keepCategoryId is null ? null
                 : keepCategoryId == BestSellersCategoryId ? _bestSellers : Categories.FirstOrDefault(c => c.Id == keepCategoryId))
                 ?? _bestSellers ?? Categories.FirstOrDefault();
+            RefreshVisibleProducts();
+            MarkSelectedTile();
             ReconcileGifts();
         }
         finally
@@ -267,11 +285,7 @@ public partial class CashierViewModel : ObservableObject
         NotifyTotals();
         RefreshBasketTabs();
         RefreshInOrder();
-        OnPropertyChanged(nameof(OrderLayers));
     }
-
-    /// <summary>The order drawn as one sandwich, a layer per line (redesign 2026-12-26).</summary>
-    public Falah.Client.Design.LayerRecipe OrderLayers => Falah.Client.Design.IngredientPalette.ForOrder(Cart.Select(l => l.ProductName));
 
     /// <summary>The number each product card carries.</summary>
     private void RefreshInOrder()

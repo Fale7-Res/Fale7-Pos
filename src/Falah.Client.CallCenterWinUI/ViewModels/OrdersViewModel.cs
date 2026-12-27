@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Falah.Application.Orders;
+using Falah.Client.Ordering;
 using Falah.Client.CallCenterWinUI.Services;
 
 namespace Falah.Client.CallCenterWinUI.ViewModels;
@@ -28,6 +29,9 @@ public partial class OrdersViewModel : ObservableObject
         SelectedOrder = null;
         OnPropertyChanged(string.Empty);
     }
+
+    /// <summary>The same user's permissions changed (owner, 2026-12-27): only what depends on them; the list stays.</summary>
+    public void PermissionsChanged() => OnPropertyChanged(nameof(CanPickDates));
 
     public ObservableCollection<OrderDetailsDto> Orders { get; } = new();
 
@@ -59,7 +63,6 @@ public partial class OrdersViewModel : ObservableObject
 
     private void ApplyFilter()
     {
-        Orders.Clear();
         IEnumerable<OrderDetailsDto> source = _all;
         if (!string.IsNullOrWhiteSpace(SearchQuery))
         {
@@ -69,7 +72,8 @@ public partial class OrdersViewModel : ObservableObject
                 || (o.CustomerName?.Contains(q, StringComparison.CurrentCultureIgnoreCase) ?? false)
                 || (o.CustomerPhone?.Contains(q, StringComparison.CurrentCultureIgnoreCase) ?? false));
         }
-        foreach (var o in source) Orders.Add(o);
+        // Owner, 2026-12-27: a row whose order did not change keeps its place on screen; only a changed order's row is replaced.
+        CollectionSync.Sync(Orders, CollectionSync.Reuse(Orders, source, CollectionSync.Fingerprint));
         OnPropertyChanged(nameof(HasNoOrders));
     }
 
@@ -79,31 +83,63 @@ public partial class OrdersViewModel : ObservableObject
         if (IsLoading) return;
         IsLoading = true;
         LoadError = null;
+        _generation++;
         try
         {
-            DateOnly? from = null, to = null;
-            if (CanPickDates)
-            {
-                from = DateOnly.FromDateTime((FromDate ?? CairoToday()).Date);
-                to = DateOnly.FromDateTime((ToDate ?? FromDate ?? CairoToday()).Date);
-                if (to < from) (from, to) = (to, from);
-            }
+            var (from, to) = Range();
             var result = await _session.Api.GetOrdersAsync(_session.CurrentUser!.Id, from, to, PageLimit);
             if (!result.Success || result.Value is null)
             {
                 LoadError = result.Error ?? "تعذر تحميل الطلبات.";
                 return;
             }
-            _all.Clear();
-            _all.AddRange(result.Value);
-            IsTruncated = result.Value.Count >= PageLimit;
-            ApplyFilter();
+            Take(result.Value);
         }
         finally
         {
             IsLoading = false;
             OnPropertyChanged(nameof(HasNoOrders));
         }
+    }
+
+    private (DateOnly? From, DateOnly? To) Range()
+    {
+        if (!CanPickDates) return (null, null);
+        var from = DateOnly.FromDateTime((FromDate ?? CairoToday()).Date);
+        var to = DateOnly.FromDateTime((ToDate ?? FromDate ?? CairoToday()).Date);
+        return to < from ? (to, from) : (from, to);
+    }
+
+    private void Take(IReadOnlyList<OrderDetailsDto> orders)
+    {
+        var fresh = CollectionSync.Reuse(_all, orders, CollectionSync.Fingerprint);
+        _all.Clear();
+        _all.AddRange(fresh);
+        IsTruncated = orders.Count >= PageLimit;
+        ApplyFilter();
+        // The open order follows its fresh copy; one that left the list stays open as it was.
+        if (SelectedOrder is { } open && _all.FirstOrDefault(o => o.Id == open.Id) is { } now) SelectedOrder = now;
+    }
+
+    private int _generation;
+    private bool _quietReading;
+
+    /// <summary>Owner, 2026-12-27: «الداتا تتحدث دائما تلقائيا بدون ui reload». Read again every minute without the loading state:
+    /// the same answer changes nothing on screen, a changed order replaces only its own row, and a failed reading leaves the list
+    /// as it is (the next minute tries again). A full load started meanwhile, or other dates picked, wins over this answer.</summary>
+    public async Task RefreshQuietlyAsync()
+    {
+        if (IsLoading || _quietReading || _session.CurrentUser is null) return;
+        _quietReading = true;
+        try
+        {
+            var generation = _generation;
+            var range = Range();
+            var result = await _session.Api.GetOrdersAsync(_session.CurrentUser.Id, range.From, range.To, PageLimit);
+            if (IsLoading || generation != _generation || Range() != range || !result.Success || result.Value is null) return;
+            Take(result.Value);
+        }
+        finally { _quietReading = false; }
     }
 
     [RelayCommand]

@@ -207,6 +207,25 @@ timeout (`ReportExportTests`) green alone, then `ReportExportTests` + `Customer*
 it is already open (`SingleInstance`). Installer `Falah-Setup-9F75D713FA1EDD3F.exe` (from clean `9a077b5`, SHA-256
 `502FCDCC…8231C2B`, 51 migrations, none new), copied to `D:\Fale7\Falah-Setup-9F75D713FA1EDD3F\`, **not yet installed**.
 
+2026-12-26/27 (no new migration; not committed, no installer): no more sudden reload - the minute menu reading and the 30-second
+waiting-list reading keep every unchanged chip, card and driver row (`Falah.Client.Shared/CollectionSync.cs`), and a press during a
+reading is no longer lost (`_readAgain`); then, at the owner's word, delivery is back as at `700d5ea` on both stations (till
+`DeliveryDetailsView`, call-center phone/name plus `CallCenterDeliveryEditorView`; customer bar/window removed; baskets, F12, repeat
+order, red warning and redesign kept). Client 778/778, both WinUI Release x64 builds 0 errors, concurrency integration selection 83/83
+(full suite not run); both stations run on screen against a scratch database (delivery taken and registered). 2026-12-27: section
+icons back on the tabs and a food drawing (sandwich/bread/plate/skewer/drink, `Design/FoodKinds.cs`, `FoodView.cs`) on cards with no
+photo; client 796/796. Six design proposals (till screen, artifact) await the owner's choice. Evidence: last sections of
+`docs/UI_OWNER_REQUESTS.md`.
+
+2026-12-27, the owner's seven changes (no new migration; not committed, no installer): no strip under the basket, plain login, no
+layers on any screen (section icons and food drawings kept), the service no longer fills «المنطقة», live permissions every minute
+(`GET /api/auth/me`; not applied while a money operation is open), «قفل» asks when a basket holds an unregistered order and forgets the
+last confirmation (and does not lock while the payment window holds the order), cards/chips/queue rows update in place, order history
+and owner dashboard read quietly every minute. Client 888/888, domain 781/781, full integration suite 1304/1305 (3 h 29 m; the one failure,
+the read-gate list missing `/api/auth/me`, fixed and 13/13 with the auth classes), both WinUI Release x64 builds 0 errors; both stations
+run on screen against `FalahDemo_20261227`. Open (as at `700d5ea`): the till does not look the customer up again when a held delivery
+basket is reopened. Evidence: last section of `docs/UI_OWNER_REQUESTS.md`.
+
 ## Documentation navigation
 
 Start with the root `README.md` to find the active references. Update the existing reference that

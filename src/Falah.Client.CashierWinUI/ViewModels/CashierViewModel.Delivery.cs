@@ -19,6 +19,7 @@ public partial class CashierViewModel
     [ObservableProperty] private string _customerName = "";
     [ObservableProperty] private string _customerPhone = "";
     [ObservableProperty] private string _deliveryArea = "";
+    [ObservableProperty] private bool _isDeliveryEditorOpen;
     [ObservableProperty] private bool _isLoadingDelivery;
     [ObservableProperty] private string? _deliveryError;
     [ObservableProperty] private string? _customerLookupMessage;
@@ -42,12 +43,7 @@ public partial class CashierViewModel
     public string DeliverySummary => string.IsNullOrWhiteSpace(CustomerPhone)
         ? "أضف العميل وعنوان التوصيل" : $"{CustomerName} · {CustomerPhone}\n{DeliveryArea}، {DeliveryStreet}";
 
-    private void NotifyDeliverySummary()
-    {
-        OnPropertyChanged(nameof(DeliverySummary));
-        NotifyReadiness();
-        NotifyCheckoutAvailability();   // a delivery pays only when it is ready
-    }
+    private void NotifyDeliverySummary() => OnPropertyChanged(nameof(DeliverySummary));
 
     partial void OnOrderTypeChanged(string value)
     {
@@ -60,7 +56,7 @@ public partial class CashierViewModel
         OnPropertyChanged(nameof(PickupSummary));
         // Customer details left over from the last order must not ride along on a walk-in takeaway,
         // which asks for nobody's name.
-        // Owner, 2026-12-25: nor the address, the service or its fee - back on delivery the bar starts empty.
+        // Owner, 2026-12-25: nor the address, the service or its fee - back on delivery the details start empty.
         if (value == "takeaway") ResetDelivery();
         // A collection time belongs to a pickup and to nothing else - it must not ride along on a
         // delivery or a walk-in.
@@ -73,27 +69,20 @@ public partial class CashierViewModel
         OnPropertyChanged(nameof(CanSplitPayment));
         OnPropertyChanged(nameof(CanPayByCard));
         OnPropertyChanged(nameof(IsPayOnCollection));
-        // Owner, 2026-12-25: the delivery details are in the customer bar on the order screen, not in a dialog.
-        if (value == "delivery") { FillLastAddress(); PrepareDeliveryBar(); }
+        if (value == "delivery") { FillLastAddress(); OpenDeliveryEditor(); }
         if (value == "pickup") OpenPickupEditor();
-        NotifyDeliverySummary();
     }
-
-    /// <summary>The customer window opens by itself only where the order can be changed.</summary>
-    private bool CustomerWindowMayOpen => CanEditOperation;
 
     partial void OnSelectedDeliveryServiceChanged(DeliveryServiceDto? value)
     {
         NotifyTotals();
         SyncDeliveryServiceQuery(value);   // owner, 2026-11-26: the search box shows the chosen service
         AreaFollowsService(value);
-        NotifyDeliverySummary();
     }
     /// <summary>Owner, 2026-12-21: another number is another customer - nothing of the one before stays but the items - and
     /// a complete one is looked up without pressing «بحث» (as the call center does).</summary>
     partial void OnCustomerPhoneChanged(string? oldValue, string newValue)
     {
-        FollowPhoneInSearch(newValue);
         OnPropertyChanged(nameof(PickupSummary));
         NotifyDeliverySummary();
         if (CallerPhone.SameDigits(oldValue, newValue)) return;
@@ -123,13 +112,15 @@ public partial class CashierViewModel
 
     partial void OnCustomerNameChanged(string value) { OnPropertyChanged(nameof(PickupSummary)); NotifyDeliverySummary(); }
 
-    /// <summary>The services to choose from, and - for a basket put back, which carries the phone but not the customer's saved
-    /// addresses - the customer looked up again.</summary>
-    private void PrepareDeliveryBar()
+    [RelayCommand] private void OpenDeliveryEditor()
     {
+        if (!CanEditOperation) return;
+        IsDeliveryEditorOpen = true;
         _ = LoadDeliveryServicesAsync();
+        // A basket put back carries the phone but not the customer's saved addresses.
         if (CustomerId is null && !IsLookingUpCustomer && CallerPhone.IsComplete(CustomerPhone)) _ = LookupCustomerCoreAsync(keepName: true);
     }
+    [RelayCommand] private void CloseDeliveryEditor() { CancelEditAddress(); IsDeliveryEditorOpen = false; }
     [RelayCommand]
     private async Task LoadDeliveryServicesAsync()
     {
@@ -184,19 +175,35 @@ public partial class CashierViewModel
         finally { if (version == _customerLookupVersion) IsLookingUpCustomer = false; }
     }
 
-    /// <summary>Owner, 2026-12-25: the customer and the address of a delivery just sold, for the next time this number calls. A plain upsert
-    /// that never holds the till: the order has already succeeded. Taken from the request, so a retry saves exactly what was ordered.
-    /// A save that failed is said under the order (review 2026-12-26), so nobody believes the customer is known next time.</summary>
-    private async Task RememberDeliveryCustomerAsync(Falah.Application.Orders.CheckoutOrderRequest request, string orderNumber)
+    [RelayCommand] private async Task SaveDeliveryDetailsAsync()
     {
-        if (request.OrderType != "delivery" || string.IsNullOrWhiteSpace(request.CustomerPhone) || string.IsNullOrWhiteSpace(request.CustomerName)) return;
-        var saved = await _session.Api.SaveCustomerAsync(new UpsertCustomerRequest(
-            request.CustomerPhone.Trim(), request.CustomerName.Trim(), request.DeliveryArea, request.DeliveryStreet,
-            request.DeliveryBuilding, request.DeliveryFloor, request.DeliveryApartment, request.DeliveryLandmark,
-            request.DeliveryServiceId, request.DeliveryServiceName));
-        if (saved.Success) return;
-        var note = $"الطلب {Ltr(orderNumber)} اتسجل، بس العميل وعنوانه ما اتحفظش للمرة الجاية ({saved.Error ?? "السيرفر لم يرد"}).";
-        PostSaleNotice = PostSaleNotice is null ? note : $"{PostSaleNotice}\n{note}";
+        if (IsLoadingDelivery || !CanEditOperation) return;
+        // A saved address still being corrected is saved first, so the order never carries what the card does not.
+        if (!await SaveRunningAddressEditAsync()) return;
+        if (string.IsNullOrWhiteSpace(CustomerPhone) || string.IsNullOrWhiteSpace(CustomerName) ||
+            string.IsNullOrWhiteSpace(DeliveryArea) || string.IsNullOrWhiteSpace(DeliveryStreet) || SelectedDeliveryService is null)
+        { DeliveryError = "أكمل الاسم والهاتف والمنطقة والشارع وخدمة التوصيل."; return; }
+        IsLoadingDelivery = true;
+        try
+        {
+            var result = await _session.Api.SaveCustomerAsync(new UpsertCustomerRequest(CustomerPhone.Trim(), CustomerName.Trim(),
+                DeliveryArea, DeliveryStreet, NullIfEmpty(DeliveryBuilding), NullIfEmpty(DeliveryFloor),
+                NullIfEmpty(DeliveryApartment), NullIfEmpty(DeliveryLandmark), SelectedDeliveryService.Id, SelectedDeliveryService.Name));
+            if (!result.Success) { DeliveryError = result.Error; return; }
+            if (result.Value is { } customer && CallerPhone.SameDigits(customer.Phone, CustomerPhone))
+            {
+                // The address just saved is one of the customer's cards from now on.
+                CustomerId = customer.Id;
+                CustomerLookupFailed = false;
+                ShowSavedAddresses(customer);
+                SavedAddressesChanged();
+                _pickedAddress = SavedAddresses.FirstOrDefault(CurrentForm.Shows) ?? _pickedAddress;
+                RefreshAddressCards();
+            }
+            DeliveryError = null;
+            NotifyDeliverySummary(); IsDeliveryEditorOpen = false;
+        }
+        finally { IsLoadingDelivery = false; }
     }
 
     private void ResetDelivery()

@@ -125,9 +125,7 @@ public partial class CashierViewModel
         DeliveryNotes = held.DeliveryNotes; SelectedDeliveryService = held.DeliveryService;
         PickupDate = held.PickupDate; PickupTime = held.PickupTime;
         // Changing the type opens its details editor; a restored basket already has its details.
-        IsPickupEditorOpen = false; IsCustomerWindowOpen = false;
-        // Owner, 2026-12-25: the customer bar shows a put-back delivery's customer with its saved addresses again.
-        if (IsDelivery) PrepareDeliveryBar();
+        IsDeliveryEditorOpen = false; IsPickupEditorOpen = false;
         foreach (var line in held.Lines) Cart.Add(line);
         RecomputeCartTotals();
         OnPropertyChanged(nameof(DeliverySummary));
@@ -149,8 +147,46 @@ public partial class CashierViewModel
         IsDiscountEnabled = false; IsCompEnabled = false; IsSplitPaymentEnabled = false;
         OrderType = "takeaway";
         ResetDelivery();
-        IsPickupEditorOpen = false;
+        IsDeliveryEditorOpen = false; IsPickupEditorOpen = false;
         RecomputeCartTotals();
         CurrentCheckoutRequestId = null;
+    }
+
+    // ---------------- «قفل» (owner, 2026-12-27) ----------------
+
+    /// <summary>One line per basket holding an order that was not registered, for «قفل» to name; empty when there is none.</summary>
+    public IReadOnlyList<string> UnregisteredOrders() => Baskets.Where(b => BasketItemCount(b) > 0).Select(b =>
+    {
+        var (name, phone) = b.IsActive ? (CustomerName, CustomerPhone) : (b.Stored?.CustomerName, b.Stored?.CustomerPhone);
+        var caller = !string.IsNullOrWhiteSpace(name) ? name.Trim() : string.IsNullOrWhiteSpace(phone) ? null : phone.Trim();
+        return $"سلة {b.Number}" + (caller is null ? "" : $": {caller}") + $" ({BasketItemCount(b)} صنف)";
+    }).ToList();
+
+    /// <summary>Every basket emptied, back to one: «امسح واقفل». False, and nothing emptied, while the payment window or an
+    /// operation holds the order.</summary>
+    public bool DiscardUnregisteredOrders()
+    {
+        if (!CanSwitchBaskets) return false;
+        Baskets.Clear();
+        Baskets.Add(new BasketTab { Number = 1, IsActive = true });
+        StartEmptyOrder();
+        RefreshBasketTabs();
+        return true;
+    }
+
+    /// <summary>The signed-in user's permissions changed (owner, 2026-12-27): only the buttons and checks that depend on them.</summary>
+    public void PermissionsChanged()
+    {
+        foreach (var name in new[] { nameof(CanManageExpenseEdits), nameof(CanManageExpenseDeletes), nameof(ExpenseNeedsApproval),
+                     nameof(SafeDropNeedsApproval), nameof(CashMovementNeedsApproval), nameof(CashDrawerNeedsApproval), nameof(RefundNeedsApproval),
+                     nameof(CanDiscount), nameof(CanViewDrawerBalance), nameof(CanOpenShift), nameof(CanCloseShift), nameof(CanCountCash) })
+            OnPropertyChanged(name);
+    }
+
+    /// <summary>The last registered order's card is closed when the screen is locked.</summary>
+    public void ForgetLastConfirmation()
+    {
+        // A transfer still to confirm keeps its card: it is work left, not a confirmation.
+        if (CanEditOperation && LastCheckoutResult is not null && !IsElectronicPaymentPending) LastCheckoutResult = null;
     }
 }

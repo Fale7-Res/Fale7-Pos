@@ -58,8 +58,6 @@
                 <KeyboardAccelerator Key="F2" Invoked="OnSearchAccelerator"/>
                 <KeyboardAccelerator Key="F3" Invoked="OnOperationsAccelerator"/>
                 <KeyboardAccelerator Key="F12" Invoked="OnCheckoutAccelerator"/>
-                <!-- Owner, 2026-12-25: Esc closes the customer search list of the delivery bar. -->
-                <KeyboardAccelerator Key="Escape" Invoked="OnEscapeAccelerator"/>
             </Grid.KeyboardAccelerators>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition x:Name="CartColumn" Width="390"/>
@@ -576,33 +574,8 @@
 
         <!-- ================= CASHIER OPERATIONS MODALS (Safe Drop / Cash In-Out / Drawer / Count / Order Lookup) ================= -->
         <views:CashierOperationsModalsView/>
+        <views:DeliveryDetailsView/>
         <views:PickupDetailsView/>
-
-        <!-- ================= CUSTOMER WINDOW (owner, 2026-12-26: «خليه زي ما كان») =================
-             A delivery's customer, address and service: the bar of 2026-12-25 in a window, opened from the line in the order
-             panel (as the delivery details were before), not above the menu. «تم» closes it once nothing is missing. -->
-        <Grid x:Name="CustomerWindow" Background="{ThemeResource OverlayBrush}" PreviewKeyDown="OnCustomerWindowKeyDown"
-              Visibility="{Binding IsCustomerWindowOpen, Converter={StaticResource BoolToVisibleConverter}}">
-            <Border Background="{ThemeResource CardBackgroundBrush}" CornerRadius="20" MaxWidth="1000" Margin="28"
-                    HorizontalAlignment="Stretch" VerticalAlignment="Center">
-                <Grid>
-                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                    <controls:ModalHeaderView Padding="24,18" Title="بيانات الزبون والتوصيل" CloseCommand="{Binding CloseCustomerWindowCommand}"/>
-                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
-                        <views:CustomerBarView x:Name="CustomerBar" Margin="24,4,24,16"/>
-                    </ScrollViewer>
-                    <Grid Grid.Row="2" Padding="24,12,24,20" ColumnSpacing="16" BorderBrush="{ThemeResource CardBorderBrush}" BorderThickness="0,1,0,0">
-                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                        <TextBlock Text="{Binding Readiness.Text}" TextWrapping="Wrap" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"
-                                   Foreground="{Binding IsDeliveryReady, Converter={StaticResource BoolToBrushConverter}, ConverterParameter=SuccessTextBrush|WarningTextBrush}"
-                                   AutomationProperties.AutomationId="CustomerWindow_Readiness"/>
-                        <Button Grid.Column="1" Content="تم" MinWidth="160" MinHeight="48" FontSize="16" Style="{StaticResource CtaButtonStyle}"
-                                Command="{Binding FinishCustomerWindowCommand}"
-                                AutomationProperties.Name="تم" AutomationProperties.AutomationId="CustomerWindow_Done"/>
-                    </Grid>
-                </Grid>
-            </Border>
-        </Grid>
         <views:RefundView/>
         <Grid Background="{ThemeResource OverlayBrush}" Visibility="{Binding IsClearCartOpen, Converter={StaticResource BoolToVisibleConverter}}">
          <Border Style="{StaticResource CardBorderStyle}" Width="400" Padding="28" VerticalAlignment="Center" HorizontalAlignment="Center">

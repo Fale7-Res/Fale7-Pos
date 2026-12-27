@@ -30,6 +30,7 @@ public class EndpointReadGateCoverageTests
         ["/api/users"] = "Menu or staff picker needed by stations; no PINs or grants",
         ["/api/permissions/catalog"] = "Menu or staff picker needed by stations; no PINs or grants",
         ["/api/reports/export/catalog"] = "Lists only the reports this session may export; empty without a report permission",
+        ["/api/auth/me"] = "The session's own user and permissions only, as login returns them; no PIN",
     };
     [Fact]
     public async Task Every_api_read_refuses_a_permissionless_session_unless_explicitly_listed()

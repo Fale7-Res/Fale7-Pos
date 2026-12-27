@@ -1,8 +1,10 @@
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Falah.Application.Delivery;
 using Falah.Application.Orders;
+using Falah.Client.Ordering;
 using Falah.Client.CallCenterWinUI.Services;
 
 namespace Falah.Client.CallCenterWinUI.ViewModels;
@@ -29,11 +31,36 @@ public partial class DeliveryViewModel
     // driver with something open on his name is named above the queue, and pressing him opens his account.
 
     /// <summary>A driver and what is still open on his name (null: nothing).</summary>
-    public sealed record DriverAccountRow(DriverDto Driver, string? OpenText)
+    /// <summary>One driver's row. Owner, 2026-12-27: a driver whose figures changed keeps his row; the figures change on it.</summary>
+    public sealed class DriverAccountRow : ObservableObject
     {
+        public DriverAccountRow(DriverDto driver, string? openText) { _driver = driver; _openText = openText; }
+        private DriverDto _driver;
+        private string? _openText;
+        public DriverDto Driver => _driver;
+        public string? OpenText => _openText;
         public string Name => Driver.Name;
         public string? Phone => Driver.Phone;
         public bool HasOpen => OpenText is not null;
+
+        public void TakeFrom(DriverAccountRow fresh)
+        {
+            if (CollectionSync.Fingerprint(_driver) != CollectionSync.Fingerprint(fresh._driver))
+            {
+                var (name, phone) = (Name, Phone);
+                _driver = fresh._driver;
+                OnPropertyChanged(nameof(Driver));
+                if (name != Name) OnPropertyChanged(nameof(Name));
+                if (phone != Phone) OnPropertyChanged(nameof(Phone));
+            }
+            if (_openText != fresh._openText)
+            {
+                var had = HasOpen;
+                _openText = fresh._openText;
+                OnPropertyChanged(nameof(OpenText));
+                if (had != HasOpen) OnPropertyChanged(nameof(HasOpen));
+            }
+        }
     }
 
     /// <summary>For the list: every active driver, and a switched-off one while something is still open on him.</summary>
@@ -58,22 +85,45 @@ public partial class DeliveryViewModel
     {
         var all = await _session.Api.GetAllDriversAsync();
         if (!all.Success || all.Value is null) return;   // the queue itself reports a server that is not answering
-        DriverAccounts.Clear();
-        OpenDriverAccounts.Clear();
-        foreach (var row in all.Value.Select(d => new DriverAccountRow(d, OpenAccountText(d))).Where(r => r.Driver.Active || r.HasOpen))
-        {
-            DriverAccounts.Add(row);
-            if (row.HasOpen) OpenDriverAccounts.Add(row);
-        }
+        // A driver keeps his row on screen (owner, 2026-12-26); one whose figures changed has them changed on it (2026-12-27).
+        var rows = CollectionSync.Refresh(DriverAccounts,
+            all.Value.Select(d => new DriverAccountRow(d, OpenAccountText(d))).Where(r => r.Driver.Active || r.HasOpen),
+            r => r.Driver.Id, (kept, read) => kept.TakeFrom(read));
+        CollectionSync.Sync(DriverAccounts, rows);
+        CollectionSync.Sync(OpenDriverAccounts, rows.Where(r => r.HasOpen).ToList());
         OnPropertyChanged(nameof(HasOpenDriverAccounts));
     }
 
     /// <summary>One order on the queue.</summary>
-    public sealed class QueueCard
+    public sealed class QueueCard : INotifyPropertyChanged
     {
-        public required QueueOrderDto Order { get; init; }
+        public event PropertyChangedEventHandler? PropertyChanged;
+
+        /// <summary>Everything the server said about this order, to tell whether a reading changed it.</summary>
+        internal string Key => _key ??= CollectionSync.Fingerprint(new { Order, Delivery, CanReassign });
+        private string? _key;
+
+        /// <summary>Owner, 2026-12-27 («يتغير بس اللي اتغير»): the same order read again. The card stays - in its column, or moved to
+        /// the next one - and its lines are read again, so only what changed changes on screen.</summary>
+        public void TakeFrom(QueueCard fresh)
+        {
+            if (fresh.Key == Key) return;
+            _order = fresh._order; _delivery = fresh._delivery; _canReassign = fresh._canReassign; _key = null;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(string.Empty));
+        }
+
+        /// <summary>A kept card's minutes still move: the clock-driven lines are read again at each check.</summary>
+        public void Tick()
+        {
+            foreach (var name in new[] { nameof(ElapsedDisplay), nameof(IsElapsedWarning), nameof(IsOverdue), nameof(IsElapsedFresh) })
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+        }
+
+        public required QueueOrderDto Order { get => _order; init => _order = value; }
+        private QueueOrderDto _order = default!;
         /// <summary>The delivery's own row from the dispatch board, for the dialogs that take it (delivery only).</summary>
-        public DeliveryDto? Delivery { get; init; }
+        public DeliveryDto? Delivery { get => _delivery; init => _delivery = value; }
+        private DeliveryDto? _delivery;
 
         public string OrderId => Order.OrderId;
         public string OrderNumber => Order.OrderNumber;
@@ -113,7 +163,8 @@ public partial class DeliveryViewModel
         public string? SecondaryActionLabel => Order.SecondaryActionLabel;
         public bool HasSecondaryAction => Order.SecondaryAction is not null;
         public string CancelLabel => Order.CancelNeedsAdmin ? "إلغاء (رمز المدير)" : "إلغاء الطلب";
-        public bool CanReassign { get; init; }
+        public bool CanReassign { get => _canReassign; init => _canReassign = value; }
+        private bool _canReassign;
 
         public string ElapsedDisplay
         {
@@ -146,8 +197,10 @@ public partial class DeliveryViewModel
     }
 
     /// <summary>A stage column of the queue, in the order of an order's life.</summary>
-    public sealed class QueueStage
+    public sealed class QueueStage : ObservableObject
     {
+        public QueueStage() => Cards.CollectionChanged += (_, _) => OnPropertyChanged(nameof(Header));
+
         public required string Key { get; init; }
         public required string Title { get; init; }
         public ObservableCollection<QueueCard> Cards { get; } = new();
@@ -156,8 +209,19 @@ public partial class DeliveryViewModel
         /// <summary>Owner, 2026-12-21: what the column shows - finished orders only when opened (<see cref="DoneCount"/>).</summary>
         public ObservableCollection<QueueCard> ShownCards { get; } = new();
         /// <summary>Finished orders folded under the column; 0 while they are shown or none are finished.</summary>
-        public int DoneCount { get; init; }
-        public bool ShowsDone { get; init; }
+        public int DoneCount
+        {
+            get => _doneCount;
+            set { if (SetProperty(ref _doneCount, value)) { OnPropertyChanged(nameof(HasDone)); OnPropertyChanged(nameof(DoneToggleLabel)); } }
+        }
+        private int _doneCount;
+
+        public bool ShowsDone
+        {
+            get => _showsDone;
+            set { if (SetProperty(ref _showsDone, value)) { OnPropertyChanged(nameof(HasDone)); OnPropertyChanged(nameof(DoneToggleLabel)); } }
+        }
+        private bool _showsDone;
         public bool HasDone => DoneCount > 0 || ShowsDone;
         public string DoneToggleLabel => ShowsDone ? "اخفي اللي خلصوا" : $"اللي خلصوا ({DoneCount}) - اعرضهم";
     }
@@ -214,15 +278,18 @@ public partial class DeliveryViewModel
         var rows = Falah.Client.Ordering.QueueSearch.Filter(_queueAll, QueueSearch);
         var boardById = Board.ToDictionary(r => r.DeliveryId, r => r.Delivery);
 
-        Fill(DeliveryStages, DeliveryStageOrder, rows.Where(q => q.OrderType == "delivery")
-            .Select(q => new QueueCard
-            {
-                Order = q, Delivery = q.DeliveryId is { } id ? boardById.GetValueOrDefault(id) : null,
-                CanReassign = CanDispatch && q.Stage == "out" && q.DriverId is not null && q.DeliveryId is not null,
-            }));
-        Fill(PickupStages, PickupStageOrder, rows.Where(q => q.OrderType == "pickup").Select(q => new QueueCard { Order = q }));
+        // Owner, 2026-12-26 («الريلود المفاجئ»): an order keeps its card on screen; one that changed has it changed in place (2026-12-27).
+        var cards = CollectionSync.Refresh(QueueColumns.SelectMany(c => c.Cards), rows.Select(q => q.OrderType == "delivery"
+            ? new QueueCard
+                {
+                    Order = q, Delivery = q.DeliveryId is { } id ? boardById.GetValueOrDefault(id) : null,
+                    CanReassign = CanDispatch && q.Stage == "out" && q.DriverId is not null && q.DeliveryId is not null,
+                }
+            : new QueueCard { Order = q }), c => c.Order.OrderType + ":" + c.OrderId, (kept, read) => kept.TakeFrom(read));
+        foreach (var card in cards) card.Tick();
+        Fill(DeliveryStages, DeliveryStageOrder, cards.Where(c => c.Order.OrderType == "delivery"));
+        Fill(PickupStages, PickupStageOrder, cards.Where(c => c.Order.OrderType == "pickup"));
 
-        QueueColumns.Clear();
         var activeDeliveries = DeliveryStages.SelectMany(s => s.Cards).ToList();
         AddColumn("new", "جديد", activeDeliveries.Where(c => c.Order.Stage is "new" or "preparing"));
         AddColumn("ready", "جاهز", activeDeliveries.Where(c => c.Order.Stage == "ready"));
@@ -245,10 +312,13 @@ public partial class DeliveryViewModel
         var searching = !string.IsNullOrWhiteSpace(QueueSearch);
         var done = searching ? new List<QueueCard>() : list.Where(IsFinished).ToList();
         var open = _doneOpen.Contains(key) && done.Count > 0;
-        var column = new QueueStage { Key = key, Title = title, DoneCount = open ? 0 : done.Count, ShowsDone = open };
-        foreach (var card in list) column.Cards.Add(card);
-        foreach (var card in list.Except(done).Concat(open ? done : Enumerable.Empty<QueueCard>())) column.ShownCards.Add(card);
-        QueueColumns.Add(column);
+        // The five columns are made once; later readings bring each one to the answer in place.
+        var column = QueueColumns.FirstOrDefault(c => c.Key == key);
+        if (column is null) QueueColumns.Add(column = new QueueStage { Key = key, Title = title });
+        CollectionSync.Sync(column.Cards, list);
+        CollectionSync.Sync(column.ShownCards, list.Except(done).Concat(open ? done : Enumerable.Empty<QueueCard>()).ToList());
+        column.DoneCount = open ? 0 : done.Count;
+        column.ShowsDone = open;
     }
 
     private static void Fill(ObservableCollection<QueueStage> target, (string Key, string Title)[] order, IEnumerable<QueueCard> cards)

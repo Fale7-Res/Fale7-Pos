@@ -44,5 +44,23 @@
             <Button Content="تصغير" Style="{StaticResource SecondaryButtonStyle}" Padding="18,8" Click="OnMinimizeClicked"
                     AutomationProperties.AutomationId="Login_Minimize" ToolTipService.ToolTip="تنزيل البرنامج لشريط المهام من غير ما يقفل."/>
         </StackPanel>
+        <!-- Owner, 2026-12-27 (choice ج): «قفل» asks first when a basket holds an order that was not registered. -->
+        <Grid x:Name="LockQuestion" Grid.RowSpan="3" Background="{ThemeResource OverlayBrush}"
+              Visibility="{Binding IsLockQuestionOpen, Converter={StaticResource BoolToVisibleConverter}}">
+            <Border Background="{ThemeResource CardBackgroundBrush}" CornerRadius="24" Padding="28,24" MaxWidth="520"
+                    HorizontalAlignment="Center" VerticalAlignment="Center">
+                <StackPanel Spacing="16">
+                    <TextBlock Text="قبل القفل" FontSize="22" FontWeight="Bold" Foreground="{ThemeResource TextPrimaryBrush}"/>
+                    <TextBlock Text="{Binding LockQuestion}" FontSize="16" TextWrapping="Wrap" Foreground="{ThemeResource TextPrimaryBrush}"
+                               AutomationProperties.AutomationId="LockQuestion_Text"/>
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <Button Content="امسح واقفل" Style="{StaticResource DangerButtonStyle}" MinHeight="48" Padding="24,0"
+                                Command="{Binding DiscardAndLockCommand}" AutomationProperties.AutomationId="LockQuestion_Discard"/>
+                        <Button Content="رجوع" Style="{StaticResource SecondaryButtonStyle}" MinHeight="48" Padding="24,0"
+                                Command="{Binding CancelLockCommand}" AutomationProperties.AutomationId="LockQuestion_Back"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Grid>
     </Grid>
 </Window>

@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Falah.Application.Reports;
 using Falah.Client.CashierWinUI.Services;
+using Falah.Client.Ordering;
 using Falah.Domain.Common;
 
 namespace Falah.Client.CashierWinUI.ViewModels;
@@ -35,11 +36,12 @@ public partial class OwnerDashboardViewModel : ObservableObject
     }
 
     /// <summary>The four screens a day keeps going back to, one touch away, each with what is waiting in it.</summary>
-    public sealed partial class Shortcut(string key, string label, string idle, string waiting, Falah.Client.Design.LayerRecipe layers) : ObservableObject
+    public sealed partial class Shortcut(string key, string label, string idle, string waiting, string icon) : ObservableObject
     {
         public string Key => key;
         public string Label => label;
-        public Falah.Client.Design.LayerRecipe Layers => layers;
+        /// <summary>Owner, 2026-12-27: a plain icon in the circle (the coloured layers are gone).</summary>
+        public string Icon => icon;
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(HasBadge), nameof(Caption), nameof(AccessibleName))]
         private string _badge = "";
@@ -55,10 +57,10 @@ public partial class OwnerDashboardViewModel : ObservableObject
 
     private static IEnumerable<Shortcut> AllShortcuts()
     {
-        yield return new("cashier", "نقطة البيع", "ابدأ طلب جديد", "", Falah.Client.Design.IngredientPalette.Scene("house"));
-        yield return new("delivery", "قائمة الانتظار", "لا طلبات منتظرة", "طلب منتظر", Falah.Client.Design.IngredientPalette.Scene("جديد"));
-        yield return new("inventory", "المخزون", "لا نواقص", "صنف ناقص", Falah.Client.Design.IngredientPalette.Scene("جاهز"));
-        yield return new("daily_statement", "كشف اليوم", "حساب اليوم كامل", "", Falah.Client.Design.IngredientPalette.Scene("في الطريق"));
+        yield return new("cashier", "نقطة البيع", "ابدأ طلب جديد", "", "🛒");
+        yield return new("delivery", "قائمة الانتظار", "لا طلبات منتظرة", "طلب منتظر", "⏱");
+        yield return new("inventory", "المخزون", "لا نواقص", "صنف ناقص", "📦");
+        yield return new("daily_statement", "كشف اليوم", "حساب اليوم كامل", "", "📋");
     }
 
     public void ShowBadges(string queue, bool queueOverdue, string lowStock)
@@ -194,6 +196,33 @@ public partial class OwnerDashboardViewModel : ObservableObject
         finally { IsLoading = false; }
     }
 
+    private bool _quietReading;
+    private bool _applyingQuietly;
+
+    /// <summary>Owner, 2026-12-27: «الداتا تتحدث دائما تلقائيا بدون ui reload». Read again every minute without the loading state:
+    /// the same answer changes nothing on screen, a changed one replaces only the cards and rows that changed and leaves the
+    /// attention list as open or folded as it was. A failed reading leaves the screen as it is; the next minute tries again.</summary>
+    public async Task RefreshQuietlyAsync()
+    {
+        if (!CanView || IsLoading || _quietReading || Data is null || LoadError is not null) return;
+        _quietReading = true;
+        try
+        {
+            var range = ResolveRange();
+            var result = await _session.Api.GetOwnerDashboardAsync(_session.CurrentUser!.Id, range.From, range.To);
+            if (IsLoading || range != ResolveRange() || !result.Success || result.Value is null) return;
+            if (CollectionSync.Fingerprint(result.Value) == CollectionSync.Fingerprint(Data)) return;
+            _applyingQuietly = true;
+            try { Data = result.Value; }
+            finally { _applyingQuietly = false; }
+        }
+        finally { _quietReading = false; }
+    }
+
+    /// <summary>Brings a list on screen to its fresh rows: a row whose content did not change keeps its object.</summary>
+    private static void Put<T>(ObservableCollection<T> target, IEnumerable<T> fresh) where T : class =>
+        CollectionSync.Sync(target, CollectionSync.Reuse(target, fresh, CollectionSync.Fingerprint));
+
     [RelayCommand]
     private void Open(AttentionItem? item)
     {
@@ -216,9 +245,8 @@ public partial class OwnerDashboardViewModel : ObservableObject
 
     private void RebuildVisibleAttention()
     {
-        VisibleAttention.Clear();
         var rows = IsAttentionExpanded ? Attention : Attention.Take(CollapsedAttentionCount);
-        foreach (var row in rows) VisibleAttention.Add(row);
+        Put(VisibleAttention, rows.ToList());
         OnPropertyChanged(nameof(CanExpandAttention));
         OnPropertyChanged(nameof(AttentionToggleLabel));
     }
@@ -228,21 +256,22 @@ public partial class OwnerDashboardViewModel : ObservableObject
 
     partial void OnDataChanged(OwnerDashboardDto? value)
     {
-        RebuildMetrics(value);
-        RebuildAttention(value);
-        RebuildSplit(value);
+        var metrics = new List<MetricCard>();
+        RebuildMetrics(value, metrics);
+        Put(Metrics, metrics);
+        var attention = new List<AttentionItem>();
+        RebuildAttention(value, attention);
+        Put(Attention, attention);
+        var split = new List<SplitRow>();
+        RebuildSplit(value, split);
+        Put(Split, split);
 
-        LowStockItems.Clear();
-        PrintRoutes.Clear();
-        if (value is not null)
-        {
-            foreach (var item in value.Stock.LowStockItems.Take(6)) LowStockItems.Add(item);
-            foreach (var route in value.Health.PrintRoutes) PrintRoutes.Add(route);
-        }
+        Put(LowStockItems, value?.Stock.LowStockItems.Take(6).ToList() ?? new List<LowStockItemDto>());
+        Put(PrintRoutes, value?.Health.PrintRoutes.ToList() ?? new List<PrintRouteHealthDto>());
 
         // A fresh load collapses the card again: an expanded backlog from the previous period must
-        // not decide how much room the next one's KPIs get.
-        IsAttentionExpanded = false;
+        // not decide how much room the next one's KPIs get. The minute's quiet reading leaves it as the owner left it.
+        if (!_applyingQuietly) IsAttentionExpanded = false;
         RebuildVisibleAttention();
 
         foreach (var name in new[]
@@ -259,33 +288,32 @@ public partial class OwnerDashboardViewModel : ObservableObject
 
     // ---------------- headline figures ----------------
 
-    private void RebuildMetrics(OwnerDashboardDto? d)
+    private void RebuildMetrics(OwnerDashboardDto? d, List<MetricCard> metrics)
     {
-        Metrics.Clear();
         if (d is null) return;
 
         var series = d.Trend.Series.Select(p => p.NetSalesPiastres).ToList();
 
         // Net of the period's refunds, VAT included (METRIC_DEFINITIONS: NetSales) - labelled "إجمالي"
         // (gross) before, which is the figure before refunds.
-        Metrics.Add(Card("صافي المبيعات", Money(d.Cash.NetSalesPiastres), d.Trend.NetSales,
+        metrics.Add(Card("صافي المبيعات", Money(d.Cash.NetSalesPiastres), d.Trend.NetSales,
             $"{d.Cash.OrderCount} طلب · بعد المرتجعات · متوسط {Money(d.Cash.AverageOrderValuePiastres)}", series, headline: true));
 
         // AUD-07: this is sales-based (net sales less pending electronic and cash still with drivers), not the cash that
         // reached the treasury: a settled delivery counts at its full total although the driver kept his fee and any
         // approved shortfall was never paid. Those two are shown on their own lines.
-        Metrics.Add(Card("المبيعات المحصّلة", Money(d.Cash.CollectedSalesPiastres), d.Trend.Collected,
+        metrics.Add(Card("المبيعات المحصّلة", Money(d.Cash.CollectedSalesPiastres), d.Trend.Collected,
             "صافي المبيعات بعد استبعاد المعلّق إلكترونيًا وما مع السائقين؛ يشمل أجر التوصيل الذي احتفظ به السائقون", series));
 
-        Metrics.Add(Card("مع السائقين", Money(d.Cash.CashWithDriversPiastres), d.Trend.CashWithDrivers,
+        metrics.Add(Card("مع السائقين", Money(d.Cash.CashWithDriversPiastres), d.Trend.CashWithDrivers,
             "ليست في عهدة المطعم بعد", Array.Empty<long>()));
 
-        Metrics.Add(Card("المصروفات", Money(d.Leakage.ExpensesPiastres), d.Trend.Expenses,
+        metrics.Add(Card("المصروفات", Money(d.Leakage.ExpensesPiastres), d.Trend.Expenses,
             "المسجَّل في النظام فقط", Array.Empty<long>()));
 
         // Food cost has no comparison of its own: comparing an unknown with an unknown is noise.
         var p = d.Profitability;
-        Metrics.Add(new MetricCard
+        metrics.Add(new MetricCard
         {
             Label = "نسبة تكلفة الطعام",
             ValueDisplay = p.FoodCostPercent is { } pct ? $"{pct:0.#}%" : "غير معروف",
@@ -321,51 +349,50 @@ public partial class OwnerDashboardViewModel : ObservableObject
 
     // ---------------- work that needs a person ----------------
 
-    private void RebuildAttention(OwnerDashboardDto? d)
+    private void RebuildAttention(OwnerDashboardDto? d, List<AttentionItem> attention)
     {
-        Attention.Clear();
         if (d is null) return;
         var a = d.Attention;
 
         if (d.Health.LastCompletedBackupAtUtc is null)
-            Attention.Add(new AttentionItem("bad", "لا توجد نسخة احتياطية مكتملة على الإطلاق", "backup"));
+            attention.Add(new AttentionItem("bad", "لا توجد نسخة احتياطية مكتملة على الإطلاق", "backup"));
 
         if (a.UnauthorizedShiftDiscrepancyCount > 0)
-            Attention.Add(new AttentionItem("bad",
+            attention.Add(new AttentionItem("bad",
                 $"فروقات درج غير معتمدة: {a.UnauthorizedShiftDiscrepancyCount} وردية", "controlcenter"));
 
         if (a.UnsettledCustodyCount > 0)
-            Attention.Add(new AttentionItem("warn",
+            attention.Add(new AttentionItem("warn",
                 $"عهدة سائقين غير مسواة: {a.UnsettledCustodyCount} بقيمة {Money(a.UnsettledCustodyPiastres)}", "delivery"));
 
         // A claim, not money: how much, and how long the oldest has waited, so it is chased in order.
         if (a.PendingElectronicOrderCount > 0)
-            Attention.Add(new AttentionItem("warn",
+            attention.Add(new AttentionItem("warn",
                 $"مدفوعات إلكترونية لم تُؤكَّد: {a.PendingElectronicOrderCount} طلب بقيمة {Money(a.PendingElectronicPiastres)}"
                 + (a.OldestPendingElectronicMinutes is { } oldest ? $" · أقدمها منذ {FinancialControlViewModel.Age(oldest)}" : ""),
                 "financial_control"));
 
         // FIN-0042: the customer paid and never got the order - money owed back until refunded.
         if (a.PaidUndeliveredOrderCount > 0)
-            Attention.Add(new AttentionItem("bad",
+            attention.Add(new AttentionItem("bad",
                 $"طلبات توصيل مدفوعة لم تصل للعميل: {a.PaidUndeliveredOrderCount} طلب بقيمة {Money(a.PaidUndeliveredOwedPiastres)} تحتاج استرجاعًا",
                 "orders"));
 
         if (d.Stock.LowStockCount > 0)
-            Attention.Add(new AttentionItem("warn",
+            attention.Add(new AttentionItem("warn",
                 $"{d.Stock.LowStockCount} صنف تحت الحد الأدنى", "inventory"));
 
         if (a.OpenExceptionCount > 0)
-            Attention.Add(new AttentionItem("info",
+            attention.Add(new AttentionItem("info",
                 $"استثناءات مفتوحة في مركز التحكم: {a.OpenExceptionCount}", "controlcenter"));
 
         if (a.CloseBlockerCount > 0)
-            Attention.Add(new AttentionItem("info",
+            attention.Add(new AttentionItem("info",
                 $"{a.CloseBlockerCount} مانع يمنع إغلاق يوم العمل", "controlcenter"));
 
         var silent = d.Health.PrintRoutes.Count(r => r.LastSuccessAtUtc is null);
         if (silent > 0)
-            Attention.Add(new AttentionItem("info",
+            attention.Add(new AttentionItem("info",
                 $"{silent} مسار طباعة لم يُثبت أنه يعمل", "printing"));
 
         // ---- added after the operations audit ----
@@ -373,57 +400,57 @@ public partial class OwnerDashboardViewModel : ObservableObject
         // A backup that exists but is a week old is a different problem from no backup at all, and
         // the count of hours is the whole finding - "قديمة" on its own would let it slide.
         if (d.Health.LastBackupAgeHours is { } ageHours && ageHours >= StaleBackupHours)
-            Attention.Add(new AttentionItem(ageHours >= 72 ? "bad" : "warn",
+            attention.Add(new AttentionItem(ageHours >= 72 ? "bad" : "warn",
                 $"آخر نسخة احتياطية مضى عليها {ageHours:0} ساعة", "backup"));
 
         if (d.Health.FailedBackupCount > 0)
-            Attention.Add(new AttentionItem("warn",
+            attention.Add(new AttentionItem("warn",
                 $"نسخ احتياطية فاشلة: {d.Health.FailedBackupCount}", "backup"));
 
         // OPS-0006: a full backup disk fails every later backup silently.
         if (d.Health.BackupDiskLow)
-            Attention.Add(new AttentionItem("bad",
+            attention.Add(new AttentionItem("bad",
                 $"مساحة هارد النسخ الاحتياطية قليلة: متبقي {(d.Health.BackupDiskFreeBytes ?? 0) / (1024.0 * 1024 * 1024):0.0} جيجا", "backup"));
 
         // Nothing at all is known about what the day's sales cost. This is louder than an incomplete
         // cost because the profit figures cannot be produced at all, not merely understated.
         if (d.Profitability.SoldLineCount > 0 && d.Profitability.KnownCostLineCount == 0)
-            Attention.Add(new AttentionItem("bad",
+            attention.Add(new AttentionItem("bad",
                 "لا توجد تكلفة معروفة لأي صنف مباع - لا يمكن حساب الربح", "recipes"));
         else if (!d.Profitability.IsFoodCostComplete && d.Profitability.ItemsWithUnknownCost.Count > 0)
-            Attention.Add(new AttentionItem("warn",
+            attention.Add(new AttentionItem("warn",
                 $"{d.Profitability.ItemsWithUnknownCost.Count} صنف مباع بلا تكلفة معروفة - الربح مبالغ فيه", "recipes"));
 
         if (d.Obligations.OverduePayableCount > 0)
-            Attention.Add(new AttentionItem(d.Obligations.OldestOverdueDays > 30 ? "bad" : "warn",
+            attention.Add(new AttentionItem(d.Obligations.OldestOverdueDays > 30 ? "bad" : "warn",
                 $"فواتير موردين متأخرة: {d.Obligations.OverduePayableCount} بقيمة {Money(d.Obligations.OverduePayablesPiastres)}"
                 + $" (أقدمها متأخرة {d.Obligations.OldestOverdueDays} يوم)", "purchasing"));
 
         // Not a judgement about whether the amount is too much to owe - only that nobody has agreed
         // when it is due, so no report can ever say whether it is late.
         if (d.Obligations.UnscheduledPayableCount > 0)
-            Attention.Add(new AttentionItem("info",
+            attention.Add(new AttentionItem("info",
                 $"{d.Obligations.UnscheduledPayableCount} فاتورة مورد بدون تاريخ استحقاق ({Money(d.Obligations.UnscheduledPayablesPiastres)})", "purchasing"));
 
         var attendanceProblems = d.People.AbsentCount + d.People.MissingFingerprintCount;
         if (attendanceProblems > 0)
-            Attention.Add(new AttentionItem("warn",
+            attention.Add(new AttentionItem("warn",
                 $"حضور يحتاج مراجعة: {d.People.AbsentCount} غياب و{d.People.MissingFingerprintCount} بصمة ناقصة", "attendance"));
 
         // A day left open keeps stamping today's work onto an old date. The number of days is the
         // finding - "يوم مفتوح" alone lets a week slide past unnoticed.
         if (a.OpenBusinessDayAgeDays is { } dayAge && dayAge >= 1)
-            Attention.Add(new AttentionItem(dayAge >= 2 ? "bad" : "warn",
+            attention.Add(new AttentionItem(dayAge >= 2 ? "bad" : "warn",
                 $"يوم العمل المفتوح تاريخه متأخر {dayAge} يوم عن اليوم الحالي", "controlcenter"));
 
         if (a.UnusualCostChangeCount > 0)
-            Attention.Add(new AttentionItem("warn",
+            attention.Add(new AttentionItem("warn",
                 $"{a.UnusualCostChangeCount} خامة تغيّرت تكلفتها بعشرة أضعاف أو أكثر - راجع أسعار الفواتير", "purchasing"));
 
         var backedUpRoutes = d.Health.PrintRoutes
             .Where(r => r.PendingCount > 0 && r.OldestPendingAgeMinutes >= StalePrintMinutes).ToList();
         if (backedUpRoutes.Count > 0)
-            Attention.Add(new AttentionItem("bad",
+            attention.Add(new AttentionItem("bad",
                 $"طباعة متوقفة: {backedUpRoutes.Count} مسار به تذاكر معلّقة منذ أكثر من {StalePrintMinutes} دقيقة", "printing"));
     }
 
@@ -455,9 +482,8 @@ public partial class OwnerDashboardViewModel : ObservableObject
             : $"يشمل «المحصَّل» مبلغ {Money(Data.Cash.SettledFromDriversPiastres)} وصل من تسويات السائقين،"
               + " ولذلك لا يساوي مجموع طرق الدفع أعلاه.";
 
-    private void RebuildSplit(OwnerDashboardDto? d)
+    private void RebuildSplit(OwnerDashboardDto? d, List<SplitRow> split)
     {
-        Split.Clear();
         if (d is null) return;
         var c = d.Cash;
         var rows = new (string Label, long Value)[]
@@ -471,7 +497,7 @@ public partial class OwnerDashboardViewModel : ObservableObject
         {
             // A share of nothing is not zero percent - it does not exist.
             var fraction = total > 0 ? (double)row.Value / total : 0;
-            Split.Add(new SplitRow(row.Label, row.Value, fraction,
+            split.Add(new SplitRow(row.Label, row.Value, fraction,
                 total > 0 ? $"{fraction * 100:0}%" : "—"));
         }
     }

@@ -271,8 +271,6 @@ public partial class CashierViewModel
         : IsLoadingMenu ? "جاري تحميل القائمة والتسعير…"
         : MenuError is not null ? "حدّث القائمة والتسعير قبل الدفع"
         : Cart.Count == 0 ? "أضف صنفًا واحدًا على الأقل"
-        // Owner, 2026-12-25: the customer bar's readiness line, word for word.
-        : IsDelivery && !IsDeliveryReady ? Readiness.Text
         : null;
 
     public void NotifyCheckoutAvailability()
@@ -297,8 +295,9 @@ public partial class CashierViewModel
         if (!CanEditOperation) return;
         if (Cart.Count == 0) { CheckoutError = "السلة فارغة."; return; }
         if (IsLoadingMenu || MenuError is not null) { CheckoutError = "حدّث القائمة والتسعير قبل الدفع."; return; }
-        // Owner, 2026-12-26: what a delivery still needs opens the customer window on it, as the delivery dialog did.
-        if (IsDelivery && !IsDeliveryReady) { CheckoutError = Readiness.Text; OpenCustomerWindow(); return; }
+        if (IsDelivery && (string.IsNullOrWhiteSpace(CustomerName) || string.IsNullOrWhiteSpace(CustomerPhone) ||
+            string.IsNullOrWhiteSpace(DeliveryArea) || string.IsNullOrWhiteSpace(DeliveryStreet) || SelectedDeliveryService is null))
+        { OpenDeliveryEditor(); return; }
         // Same gate for pickup, on its own two fields: the counter has to be able to match the
         // waiting customer to the waiting bag. The server refuses these too - this only saves the
         // cashier a round trip.
@@ -522,7 +521,6 @@ public partial class CashierViewModel
         // transfer). (Not DismissCheckoutResult: that refuses while this payment is still marked in progress.)
         PostSaleNotice = PostSaleNoticeFor(result.Value);
         LastCheckoutResult = null;
-        _ = RememberDeliveryCustomerAsync(request, result.Value.OrderNumber);
         ResetDelivery();
     }
 

@@ -18,6 +18,7 @@ public partial class MainWindow : Window
         _viewModel = new MainViewModel();
         CloseNotice.DataContext = _viewModel;
         RecoveredNotice.DataContext = _viewModel;
+        LockQuestion.DataContext = _viewModel;
         AppWindow.Closing += (_, args) => args.Cancel = !_viewModel.TryClose();
         Closed += (_, _) =>
         {

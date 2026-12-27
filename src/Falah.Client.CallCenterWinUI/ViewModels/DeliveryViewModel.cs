@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Falah.Application.Delivery;
+using Falah.Client.Ordering;
 using Falah.Client.CallCenterWinUI.Services;
 
 namespace Falah.Client.CallCenterWinUI.ViewModels;
@@ -258,10 +259,17 @@ public partial class DeliveryViewModel : ObservableObject
 
     /// <summary>Never under the dispatcher's hands: not while anything is loading or being sent, an answer is still
     /// awaited, or a dialog about one delivery or driver is open.</summary>
-    public bool CanAutoRefresh => !IsLoading && !IsBusy && CanEditAction
+    public bool CanAutoRefresh => !IsLoading && !_reading && !IsBusy && CanEditAction
         && CancelTarget is null && AssignTarget is null && OutcomeTarget is null && AccountDriver is null
         && QueueCancelTarget is null && ReassignTarget is null && !IsQueueClearOpen
         && EditTarget is null;
+
+    /// <summary>A reading is under way (shown or not); a second one waits for the next tick.</summary>
+    private bool _reading;
+    /// <summary>The list has been on screen once; later readings do not cover it.</summary>
+    private bool _shownOnce;
+    /// <summary>Another reading was asked for while one was under way.</summary>
+    private bool _readAgain;
 
     [RelayCommand]
     private async Task AutoRefreshAsync()
@@ -276,8 +284,18 @@ public partial class DeliveryViewModel : ObservableObject
     [RelayCommand]
     public async Task LoadAsync()
     {
-        if (IsLoading) return;
-        IsLoading = true;
+        // Audit 2026-12-27: the list stays usable while it is read, so a press can land during a reading that already holds the
+        // old answer; the reading asked for after it is not dropped but runs as soon as that one ends.
+        if (_reading) { _readAgain = true; return; }
+        do { _readAgain = false; await ReadOnceAsync(); } while (_readAgain);
+    }
+
+    private async Task ReadOnceAsync()
+    {
+        // Owner, 2026-12-26 («الريلود المفاجئ»): «جاري تحميل الطلبات» covers the list only while nothing is on it yet; every
+        // later reading (the 30-second check, after a press) brings the list to the answer in place.
+        _reading = true;
+        IsLoading = !_shownOnce;
         LoadError = null;
         OnPropertyChanged(nameof(HasNoDeliveries));
         try
@@ -288,8 +306,8 @@ public partial class DeliveryViewModel : ObservableObject
                 LoadError = board.Error ?? "تعذر تحميل لوحة التوصيل.";
                 return;
             }
-            Board.Clear();
-            foreach (var d in board.Value) Board.Add(new BoardRow { Delivery = d });
+            _shownOnce = true;
+            CollectionSync.Sync(Board, CollectionSync.Reuse(Board, board.Value.Select(d => new BoardRow { Delivery = d }), r => CollectionSync.Fingerprint(r.Delivery)));
             OnPropertyChanged(nameof(BoardSummary));
             OnPropertyChanged(nameof(HasBoardSummary));
 
@@ -300,13 +318,13 @@ public partial class DeliveryViewModel : ObservableObject
             if (!drivers.Success || drivers.Value is null) { LoadError = drivers.Error ?? "تعذر تحميل السائقين."; return; }
             if (drivers.Success && drivers.Value is not null)
             {
-                Drivers.Clear();
-                foreach (var d in drivers.Value) Drivers.Add(d);
+                CollectionSync.Sync(Drivers, CollectionSync.Reuse(Drivers, drivers.Value, d => CollectionSync.Fingerprint(d)));
             }
             await LoadDriverAccountsAsync();
         }
         finally
         {
+            _reading = false;
             IsLoading = false;
             OnPropertyChanged(nameof(HasNoDeliveries));
             OnPropertyChanged(nameof(HasNoDrivers));

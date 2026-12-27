@@ -181,6 +181,7 @@ public class UiRecoveryAndRaceTests
 
     [Theory]
     [InlineData("IsRefundOpen")]
+    [InlineData("IsDeliveryEditorOpen")]
     [InlineData("IsAddExpenseOpen")]
     [InlineData("IsSafeDropOpen")]
     [InlineData("IsCashMovementOpen")]

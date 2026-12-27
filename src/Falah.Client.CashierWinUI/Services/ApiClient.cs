@@ -165,13 +165,13 @@ public sealed partial class ApiClient
         ReadAsync<IReadOnlyList<HandoverReceiverDto>>(() => _http.GetAsync("/api/shifts/handover-receivers", ct), ct);
     public Task<ApiResult<IReadOnlyList<Falah.Application.Pricing.TaxRuleDto>>> GetTaxRulesAsync(CancellationToken ct = default) =>
         ReadAsync<IReadOnlyList<Falah.Application.Pricing.TaxRuleDto>>(() => _http.GetAsync("/api/tax-rules", ct), ct);
+    /// <summary>Owner, 2026-12-27: the signed-in user as the server knows them now, asked about once a minute.</summary>
+    public Task<ApiResult<Falah.Application.Users.UserSummaryDto>> GetCurrentUserAsync(CancellationToken ct = default) =>
+        ReadAsync<Falah.Application.Users.UserSummaryDto>(() => _http.GetAsync("/api/auth/me", ct), ct);
     public Task<ApiResult<Falah.Application.Settings.SettingsDto>> GetSettingsAsync(CancellationToken ct = default) =>
         ReadAsync<Falah.Application.Settings.SettingsDto>(() => _http.GetAsync("/api/settings", ct), ct);
     public Task<ApiResult<Falah.Application.Customers.CustomerDto>> LookupCustomerAsync(string phone, CancellationToken ct = default) =>
         ReadAsync<Falah.Application.Customers.CustomerDto>(() => _http.GetAsync($"/api/customers/lookup?phone={Uri.EscapeDataString(phone)}", ct), ct);
-    /// <summary>Owner, 2026-12-25 (the customer bar): phone digits, a name or a street; one row per saved address.</summary>
-    public Task<ApiResult<IReadOnlyList<Falah.Application.Customers.CustomerSearchRowDto>>> SearchCustomersAsync(string q, CancellationToken ct = default) =>
-        ReadAsync<IReadOnlyList<Falah.Application.Customers.CustomerSearchRowDto>>(() => _http.GetAsync($"/api/customers/search?q={Uri.EscapeDataString(q)}", ct), ct);
     /// <summary>CUS-0002: owner only; the server hides the customer from staff and keeps the record.</summary>
     public Task<ApiResult<bool>> HideCustomerAsync(Falah.Application.Customers.HideCustomerRequest request, CancellationToken ct = default) =>
         SendEmptyAsync(() => _http.PostAsJsonAsync($"/api/customers/{Uri.EscapeDataString(request.CustomerId)}/hide", request, ct), ct);

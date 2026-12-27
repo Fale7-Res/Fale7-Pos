@@ -23,12 +23,11 @@
                                 BorderBrush="{Binding InOrder.HasAny, Converter={StaticResource BoolToBrushConverter}, ConverterParameter=BrandPrimaryBrush|CardBorderBrush}">
                             <Grid>
                                 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-                                <!-- The layers of what is in the item, or its photo where the owner uploaded one. Both
+                                <!-- A drawing of the kind of item (owner, 2026-12-27), or its photo where the owner uploaded one. Both
                                      occupy the same fixed band, so the menu always lays out as one even grid. -->
-                                <Border Grid.Row="0" Height="104" CornerRadius="20,20,0,0">
+                                <Border Grid.Row="0" Height="104" CornerRadius="20,20,0,0" Background="{ThemeResource NeutralBackgroundBrush}">
                                     <Grid>
-                                        <design:LayersView Recipe="{Binding Layers}" Seed="{Binding Product.Name}"
-                                                           Sky="{ThemeResource LayerSkyBrush}" Base="{ThemeResource CardBackgroundBrush}"/>
+                                        <design:FoodView Picture="{Binding Food}" Margin="16,12,16,8"/>
                                         <Image Source="{Binding ImageUri, Converter={StaticResource ImageUriToSourceConverter}}" Stretch="UniformToFill"
                                                Visibility="{Binding HasImage, Converter={StaticResource BoolToVisibleConverter}}"/>
                                         <!-- Earned, not assigned: this is on the card because the

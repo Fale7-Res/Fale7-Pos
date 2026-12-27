@@ -62,8 +62,9 @@
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
-                                    <Border Width="44" Height="44" CornerRadius="22">
-                                        <design:LayersView Recipe="{Binding Layers}" Seed="{Binding Key}" Sky="{ThemeResource LayerSkyBrush}" From="0.24" To="0.78" Wave="0.07"/>
+                                    <Border Width="44" Height="44" CornerRadius="22" Background="{ThemeResource NeutralBackgroundBrush}">
+                                        <TextBlock Text="{Binding Icon}" FontSize="20" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                   AutomationProperties.AccessibilityView="Raw"/>
                                     </Border>
                                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                         <TextBlock Text="{Binding Label}" FontSize="15" FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
@@ -150,12 +151,10 @@
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
                             <Grid Margin="0,0,12,12">
-                            <!-- Net sales, the first figure read, stands on the restaurant's layers (redesign 2026-12-26). -->
+                            <!-- Net sales, the first figure read, on the dark card (redesign 2026-12-26; the layers gone 2026-12-27). -->
                             <Border Background="{ThemeResource BrandDeepBrush}" CornerRadius="22"
                                     Visibility="{Binding IsHeadline, Converter={StaticResource BoolToVisibleConverter}}">
                                 <Grid>
-                                    <design:LayersView Scene="house" Seed="dashboard" Height="38" VerticalAlignment="Top"
-                                                       Sky="{ThemeResource LayerSkyBrush}" Base="{ThemeResource BrandDeepBrush}" From="0.08" To="0.82" Wave="0.06"/>
                                     <StackPanel VerticalAlignment="Bottom" Margin="16,0,16,10" Spacing="1">
                                         <TextBlock Text="{Binding Label}" Style="{StaticResource CaptionText}" Foreground="{ThemeResource TextOnDarkMutedBrush}"/>
                                         <TextBlock Text="{Binding ValueDisplay}" FontSize="24" FontWeight="ExtraBold" Foreground="{ThemeResource TextOnDarkBrush}"/>

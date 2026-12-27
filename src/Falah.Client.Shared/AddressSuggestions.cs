@@ -60,14 +60,6 @@ public static class AddressSuggestions
                 list.Add(new(AddressSuggestionKind.Service, $"العنوان ده عادةً بيتبعت بخدمة {usual.PickerLabel}",
                     form.Service is null ? "اختارها" : "غيّرها", Service: usual));
         }
-        else if (area.Length == 0 && street.Length > 0 && form.Service is null)
-        {
-            // The customer bar takes the address line before the service, so there is no area yet: the street's own
-            // habit in any area (UsualService still asks for two uses and a clear majority).
-            var habit = hints.Where(h => AddressText.Key(h.Street, AddressPart.Street) == street);
-            if (UsualService(habit, services) is { } usual)
-                list.Add(new(AddressSuggestionKind.Service, $"العنوان ده عادةً بيتبعت بخدمة {usual.PickerLabel}", "اختارها", Service: usual));
-        }
 
         return dismissed is null || dismissed.Count == 0 ? list : list.Where(s => !dismissed.Contains(s.Key)).ToList();
     }

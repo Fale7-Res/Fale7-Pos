@@ -16,13 +16,14 @@
     <Compile Include="../../src/Falah.Client.Shared/CorrelationLoggingHandler.cs" Link="Diagnostics/CorrelationLoggingHandler.cs" />
     <Compile Include="../../src/Falah.Client.Shared/OrderEditDraft.cs" Link="Ordering/OrderEditDraft.cs" />
     <Compile Include="../../src/Falah.Client.Shared/QueueSearch.cs" Link="Ordering/QueueSearch.cs" />
+    <Compile Include="../../src/Falah.Client.Shared/CollectionSync.cs" Link="Ordering/CollectionSync.cs" />
     <Compile Include="../../src/Falah.Client.Shared/SavedAddressBook.cs" Link="Ordering/SavedAddressBook.cs" />
     <Compile Include="../../src/Falah.Client.Shared/AddressSuggestions.cs" Link="Ordering/AddressSuggestions.cs" />
     <Compile Include="../../src/Falah.Client.Shared/CustomerRecordText.cs" Link="Ordering/CustomerRecordText.cs" />
-    <Compile Include="../../src/Falah.Client.Shared/CustomerBar.cs" Link="Ordering/CustomerBar.cs" />
     <Compile Include="../../src/Falah.Client.Shared/SingleInstance.cs" Link="Windowing/SingleInstance.cs" />
     <Compile Include="../../src/Falah.Client.Shared/Design/IngredientPalette.cs" Link="Design/IngredientPalette.cs" />
     <Compile Include="../../src/Falah.Client.Shared/Design/LayerPainter.cs" Link="Design/LayerPainter.cs" />
+    <Compile Include="../../src/Falah.Client.Shared/Design/FoodKinds.cs" Link="Design/FoodKinds.cs" />
     <!-- ThemeService/ThemeResources are excluded: both depend on Microsoft.UI.Xaml types
          (ElementTheme, FrameworkElement, ResourceDictionary) that only exist in the real WinUI 3
          app, not in this plain net8.0 test project - the same reason HeaderViewModel/MainViewModel
