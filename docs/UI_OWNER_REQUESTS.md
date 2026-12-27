@@ -1729,3 +1729,6 @@ Option «ج» chosen for the lock (ask when an order is not registered).
   3 h 29 m. The one failure, `EndpointReadGateCoverageTests`, was the new `GET /api/auth/me` missing from the list of reads open to
   any session; added with its reason (the session's own user and permissions, as login returns them, no PIN). That class with
   `CurrentUserEndpointTests` and `AuthenticationTests` then 13/13.
+- **Shipped:** committed as `bd2f9ef`; installer `Falah-Setup-DD43C4D3ECDE46A1.exe` built from that clean commit (SHA-256
+  `212F77FEFAFFA8545FAFA2277D9DB5292345C5E2C61172DB4CC1EF19A856B3B2`, 51 migrations, none new), copied to
+  `D:\Fale7\Falah-Setup-DD43C4D3ECDE46A1\`. Not yet installed on the restaurant PCs.
