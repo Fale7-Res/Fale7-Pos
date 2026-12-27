@@ -227,10 +227,12 @@ run on screen against `FalahDemo_20261227`. Open (as at `700d5ea`): the till doe
 basket is reopened. Evidence: last section of `docs/UI_OWNER_REQUESTS.md`. Installer `Falah-Setup-DD43C4D3ECDE46A1.exe` (from clean
 `bd2f9ef`, SHA-256 `212F77FE…A856B3B2`, 51 migrations, none new), copied to `D:\Fale7\Falah-Setup-DD43C4D3ECDE46A1\`, **not yet installed**.
 
-2026-12-27, black and white with gold (no new migration; not committed, no installer): `Styles/Colors.xaml` black/white/greys, gold
+2026-12-27, black and white with gold (no new migration; committed and pushed as `ef9d7b8`): `Styles/Colors.xaml` black/white/greys, gold
 `#D4AF37` on the last step of an order, the chosen place, the total, warnings and a line under the name on sign-in; red kept; food
 drawings and section emoji keep their colours (owner). `BlackWhiteGoldTests` holds every colour to that. Client 898/898, both WinUI
 Release x64 builds 0 errors; both stations run on screen against `FalahDemo_20261227`. Evidence: last section of `docs/UI_OWNER_REQUESTS.md`.
+Installer `Falah-Setup-215940BD3EFDF94E.exe` (from clean `ef9d7b8`, SHA-256 `9CFC7C9C…65B693E0`, 51 migrations, none new; supersedes
+`DD43C4D3ECDE46A1`), copied to `D:\Fale7\Falah-Setup-215940BD3EFDF94E\`, **not yet installed**.
 
 ## Documentation navigation
 

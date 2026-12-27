@@ -1751,3 +1751,6 @@ Option «ج» chosen for the lock (ask when an order is not registered).
   button), payment window, waiting list; call-center basket. Pictures `artifacts/ui-20261227-bw/`. During the run the till's basket
   once emptied while the window was also being used by hand (the log shows the window minimised by hand); the same steps repeated
   twice (payment open and back, the orders tab, the waiting list and back) kept the basket.
+- **Shipped:** committed as `ef9d7b8`; installer `Falah-Setup-215940BD3EFDF94E.exe` built from that clean commit (SHA-256
+  `9CFC7C9C04EA59F1510BCB1F83445A397A87AFBFFC372E9AE291F8FA65B693E0`, 51 migrations, none new; it also carries everything of
+  `DD43C4D3ECDE46A1`), copied to `D:\Fale7\Falah-Setup-215940BD3EFDF94E\`. Not yet installed on the restaurant PCs.
