@@ -8,6 +8,16 @@ namespace Falah.Client.CashierWinUI.Services;
 /// </summary>
 public static class DisplayLabels
 {
+    /// <summary>Owner, 2026-12-31: the close-shift difference in words - «عجز» when the drawer is short, «زيادة» when it is
+    /// over, «مطابق» when it matches - with the amount always positive.</summary>
+    public static string CashDifference(long? piastres) => piastres switch
+    {
+        null => "—",
+        0 => "مطابق",
+        < 0 => $"عجز {CashInput.Display(-piastres.Value)} ج",
+        _ => $"زيادة {CashInput.Display(piastres.Value)} ج",
+    };
+
     public static string PaymentMethod(string? method) => method?.ToLowerInvariant() switch
     {
         "cash" => "كاش",

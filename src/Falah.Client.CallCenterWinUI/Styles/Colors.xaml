@@ -291,9 +291,9 @@
     <!-- What WinUI itself colours (the line under a focused box, check marks, the chosen day): black and greys, not
          whatever accent this Windows happens to have. -->
     <Color x:Key="SystemAccentColor">#1A1A1A</Color>
-    <Color x:Key="SystemAccentColorLight1">#3D3D3D</Color>
-    <Color x:Key="SystemAccentColorLight2">#6B6B6B</Color>
-    <Color x:Key="SystemAccentColorLight3">#A6A6A6</Color>
+    <Color x:Key="SystemAccentColorLight1">#D6D6D6</Color>
+    <Color x:Key="SystemAccentColorLight2">#E6E6E6</Color>
+    <Color x:Key="SystemAccentColorLight3">#F5F5F5</Color>
     <Color x:Key="SystemAccentColorDark1">#111111</Color>
     <Color x:Key="SystemAccentColorDark2">#0A0A0A</Color>
     <Color x:Key="SystemAccentColorDark3">#000000</Color>

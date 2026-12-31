@@ -236,19 +236,19 @@
                             <TextBlock Text="عدد الساعات الإضافية" Style="{StaticResource CaptionText}" FontWeight="Bold"/>
                             <StackPanel Orientation="Horizontal" Spacing="6">
                                 <Button Content="1" FontSize="12" MinWidth="48" Style="{StaticResource SegmentButtonStyle}" Command="{Binding SetOvertimeHoursCommand}" CommandParameter="1"
-                                        Background="{Binding OvertimeHours, Converter={StaticResource IntEqualsToBrushConverter}, ConverterParameter=1|BrandPrimaryBrush|TransparentBrush}"
+                                        Background="{Binding OvertimeHours, Converter={StaticResource IntEqualsToBrushConverter}, ConverterParameter=1|BrandDeepBrush|TransparentBrush}"
                                         Foreground="{Binding OvertimeHours, Converter={StaticResource IntEqualsToBrushConverter}, ConverterParameter=1|TextOnDarkBrush|TextMutedBrush}"/>
                                 <Button Content="2" FontSize="12" MinWidth="48" Style="{StaticResource SegmentButtonStyle}" Command="{Binding SetOvertimeHoursCommand}" CommandParameter="2"
-                                        Background="{Binding OvertimeHours, Converter={StaticResource IntEqualsToBrushConverter}, ConverterParameter=2|BrandPrimaryBrush|TransparentBrush}"
+                                        Background="{Binding OvertimeHours, Converter={StaticResource IntEqualsToBrushConverter}, ConverterParameter=2|BrandDeepBrush|TransparentBrush}"
                                         Foreground="{Binding OvertimeHours, Converter={StaticResource IntEqualsToBrushConverter}, ConverterParameter=2|TextOnDarkBrush|TextMutedBrush}"/>
                                 <Button Content="3" FontSize="12" MinWidth="48" Style="{StaticResource SegmentButtonStyle}" Command="{Binding SetOvertimeHoursCommand}" CommandParameter="3"
-                                        Background="{Binding OvertimeHours, Converter={StaticResource IntEqualsToBrushConverter}, ConverterParameter=3|BrandPrimaryBrush|TransparentBrush}"
+                                        Background="{Binding OvertimeHours, Converter={StaticResource IntEqualsToBrushConverter}, ConverterParameter=3|BrandDeepBrush|TransparentBrush}"
                                         Foreground="{Binding OvertimeHours, Converter={StaticResource IntEqualsToBrushConverter}, ConverterParameter=3|TextOnDarkBrush|TextMutedBrush}"/>
                                 <Button Content="4" FontSize="12" MinWidth="48" Style="{StaticResource SegmentButtonStyle}" Command="{Binding SetOvertimeHoursCommand}" CommandParameter="4"
-                                        Background="{Binding OvertimeHours, Converter={StaticResource IntEqualsToBrushConverter}, ConverterParameter=4|BrandPrimaryBrush|TransparentBrush}"
+                                        Background="{Binding OvertimeHours, Converter={StaticResource IntEqualsToBrushConverter}, ConverterParameter=4|BrandDeepBrush|TransparentBrush}"
                                         Foreground="{Binding OvertimeHours, Converter={StaticResource IntEqualsToBrushConverter}, ConverterParameter=4|TextOnDarkBrush|TextMutedBrush}"/>
                                 <Button Content="5" FontSize="12" MinWidth="48" Style="{StaticResource SegmentButtonStyle}" Command="{Binding SetOvertimeHoursCommand}" CommandParameter="5"
-                                        Background="{Binding OvertimeHours, Converter={StaticResource IntEqualsToBrushConverter}, ConverterParameter=5|BrandPrimaryBrush|TransparentBrush}"
+                                        Background="{Binding OvertimeHours, Converter={StaticResource IntEqualsToBrushConverter}, ConverterParameter=5|BrandDeepBrush|TransparentBrush}"
                                         Foreground="{Binding OvertimeHours, Converter={StaticResource IntEqualsToBrushConverter}, ConverterParameter=5|TextOnDarkBrush|TextMutedBrush}"/>
                             </StackPanel>
                             <TextBlock Style="{StaticResource MutedText}">

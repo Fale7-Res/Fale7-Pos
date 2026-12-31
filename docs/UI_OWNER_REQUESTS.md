@@ -1754,3 +1754,47 @@ Option «ج» chosen for the lock (ask when an order is not registered).
 - **Shipped:** committed as `ef9d7b8`; installer `Falah-Setup-215940BD3EFDF94E.exe` built from that clean commit (SHA-256
   `9CFC7C9C04EA59F1510BCB1F83445A397A87AFBFFC372E9AE291F8FA65B693E0`, 51 migrations, none new; it also carries everything of
   `DD43C4D3ECDE46A1`), copied to `D:\Fale7\Falah-Setup-215940BD3EFDF94E\`. Not yet installed on the restaurant PCs.
+
+## Charcoal printer after a power cut, and the close-shift difference in words (owner, 2026-12-30/31)
+
+- **Charcoal stopped (2026-12-30):** «طابعه الفحم وقفت حاليا». Restaurant logs: power was lost at about 17:10 while the agent was
+  replacing `unreported-print-attempts-Charcoal.json`; Windows left it as 329 zero bytes (the server log holds 38,525 zero bytes from
+  the same moment). At 17:11:45 the agent read it, logged «Print-attempt journal is not usable» and exited (code 5). Recovered on site
+  with `D:\Fale7\Falah-FixCharcoal\Fix-Charcoal.cmd` (renames a torn journal aside, keeps a copy, starts the service); owner chose to
+  let the delayed papers print («خلى القديم») and reported «اشتغلت» on 2026-12-31. The script's report did not reach the drive that
+  came back, so which papers printed is not confirmed from logs.
+- **Fixed in the agent (owner: «اعمل»):** `UnreportedAttemptStore.Save` writes the temporary file with write-through and flushes it to
+  the disk before moving it into place; `Load` treats an empty or all-zero journal as a torn write - renamed to `<file>.bad-<UTC time>`,
+  logged by `Program.cs`, agent starts with an empty journal. Any other unreadable content still stops the agent. Why this cannot
+  print a ticket twice: an attempt is written before `StartSendingAsync`; a job still Pending sent nothing, and a job in Sending is
+  never handed out again by the server. Tests: `A_journal_torn_by_a_power_cut_is_set_aside_and_the_agent_carries_on` (329 and 0 zero
+  bytes; failed first with the restaurant's exact message), `A_readable_journal_sets_nothing_aside`, the existing
+  `Corrupt_attempt_journal_fails_closed`. `PrintAgentTests` + `PrintJobClaimTests` 44/44 (a first run had one claim-validation test
+  fail under SQL slowness, 10 m 41 s for 44 tests; alone 1/1, then the classes again 44/44). The write-through itself cannot be
+  proven by a test without cutting power; it is a code reading.
+- **Close-shift difference (2026-12-31):** «فى جزاء بتاع الورديه بتاع القفل عايز يقول الفرق زياده وله نقص». The difference on the
+  till's close-shift window, the shifts screen's close and the cash-count list now reads «عجز 1,969.00 ج», «زيادة 120.00 ج» or
+  «مطابق» instead of a signed number (`DisplayLabels.CashDifference`, `CashDifferenceTextConverter`). The printed papers already said
+  «الفرق - عجز/زيادة/مطابق». Tests: `CashDifferenceTextTests` 5, failed first; client 903/903; till Release x64 0 errors. On screen
+  against `FalahDemo_20261227` (never `Falah`): close shift with 100 counted against 0 expected shows «الفارق: زيادة 100.00 ج»
+  (`artifacts/ui-20261231-shift-difference/`); the shortage wording was seen only in the tests. The close was not confirmed.
+- **Till crashes on FALAH-SERVER (2026-12-30 10:30, 14:41, 17:14, 17:19):** Windows Error Reporting names
+  `Microsoft.InputStateManager.dll` (c0000409) and `combase.dll`, the same Windows App SDK component as the crashes of 12/7 and 12/8.
+  Not investigated further: the drive with the till's own logs was gone before they were read. No change made.
+- **Light/dark screen pass, partial (2026-12-31, owner: «صلح علطول متستناش منى»; stopped by the owner before the end):** every page of
+  the till captured in light (26) and dark (26, switched live from Settings), plus login and the size, payment, expense and
+  clear-basket windows in dark (`artifacts/ui-20261231-theme-pass/`, against `FalahDemo_20261227`). Fixed, colours and layout only,
+  no rule or figure changed:
+  - dashboard alert word (white on a light pill in dark) now on the `*PillBrush` colours (`SeverityToBrushConverter` `pill`);
+  - overtime buttons 1–5 on the employees page: `BrandDeepBrush` (white text on #F2F2F2 in dark);
+  - warning text on both delivery screens and the call-center desk: `WarningTextBrush` instead of the bar colour; the call
+    center's recovered-request panel on `WarningBackgroundBrush` (its red error was unreadable);
+  - printing page: the seventh route card («أوردر الدليفري») was cut off with no way to reach it; the cards now scroll sideways;
+  - ticked boxes in dark (grey box, faint tick): `SystemAccentColorLight1/2/3` lightened in both apps' `Colors.xaml`.
+  `ThemeContrastTests` (new) checks every explicit text colour in both apps against its background in both themes (WCAG ≥ 3), the
+  dashboard pill and the dark tick; the text-colour test was red on 18 places before the fixes, the tick test failed first, the
+  pill test was written after its fix. Client 908/908; both WinUI Release x64 builds 0 errors. Seen on screen after the fixes, in
+  dark: dashboard pill, users' ticked boxes, the four windows above. **Not done:** the call center was only opened in light (home
+  and login captured, not reviewed), not in dark; the printing scroll and the overtime buttons were not looked at after the fix;
+  no light re-capture after the fixes; window resizing not checked; refund, order-details and delivery dialogs not opened.
+- Committed and pushed 2026-12-31 (owner: «اعمل push واحفظ الى اتعمل لغايه دلواقتى»); no installer (owner: more changes first).

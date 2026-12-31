@@ -47,6 +47,20 @@ public sealed class NullablePiastresToDisplayConverter : IValueConverter
         throw new NotSupportedException();
 }
 
+/// <summary>A cash difference in words: «عجز 1,969.00 ج», «زيادة 120.00 ج» or «مطابق» (owner, 2026-12-31).</summary>
+public sealed class CashDifferenceTextConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, string language) => value switch
+    {
+        long piastres => Services.DisplayLabels.CashDifference(piastres),
+        int piastres => Services.DisplayLabels.CashDifference(piastres),
+        _ => Services.DisplayLabels.CashDifference(null),
+    };
+
+    public object ConvertBack(object value, Type targetType, object parameter, string language) =>
+        throw new NotSupportedException();
+}
+
 /// <summary>Arabic label for a treasury movement type. The stored values are the system's own
 /// snake_case vocabulary and must never be renamed (reports and the ledger group by them), but an
 /// Arabic ledger should not show "shift_handover" to a manager. Unknown types fall through unchanged
@@ -449,12 +463,15 @@ public sealed class SeverityToBrushConverter : IValueConverter
 {
     public object Convert(object value, Type targetType, object parameter, string language)
     {
+        // "pill": a background under white text. The plain brushes turn light in the dark theme (they are text and bar
+        // colours there), so white text on them disappeared - the dashboard's «معلومة» (owner's UI pass, 2026-12-31).
+        var pill = parameter as string == "pill";
         var key = (value as string) switch
         {
-            "bad" => "DangerBrush",
-            "warn" => "WarningBrush",
-            "info" => "InfoBrush",
-            _ => "SuccessBrush",
+            "bad" => pill ? "DangerPillBrush" : "DangerBrush",
+            "warn" => pill ? "WarningPillBrush" : "WarningBrush",
+            "info" => pill ? "NeutralPillBrush" : "InfoBrush",
+            _ => pill ? "SuccessPillBrush" : "SuccessBrush",
         };
         return Services.ThemeResources.Get(key)!;
     }

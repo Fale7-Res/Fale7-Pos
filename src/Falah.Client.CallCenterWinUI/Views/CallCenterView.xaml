@@ -176,7 +176,7 @@
                     <Border Background="{ThemeResource WarningBackgroundBrush}" CornerRadius="10" Padding="12,8"
                             Visibility="{Binding HasPrintWarning, Converter={StaticResource BoolToVisibleConverter}}">
                         <TextBlock Text="{Binding PrintWarningText}" TextWrapping="Wrap"
-                                   FontSize="13" FontWeight="SemiBold" Foreground="{ThemeResource WarningBrush}"/>
+                                   FontSize="13" FontWeight="SemiBold" Foreground="{ThemeResource WarningTextBrush}"/>
                     </Border>
                 </StackPanel>
             </Border>
@@ -236,7 +236,7 @@
                              not told, and "مدفوع" and "تحويل لم يُؤكَّد" are not the same promise. -->
                         <TextBlock FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap"
                                    Text="{Binding LookedUpPaymentLine}"
-                                   Foreground="{Binding IsLookedUpPaymentUnconfirmed, Converter={StaticResource BoolToBrushConverter}, ConverterParameter=WarningBrush|TextMutedBrush}"
+                                   Foreground="{Binding IsLookedUpPaymentUnconfirmed, Converter={StaticResource BoolToBrushConverter}, ConverterParameter=WarningTextBrush|TextMutedBrush}"
                                    Visibility="{Binding HasLookedUpPaymentLine, Converter={StaticResource BoolToVisibleConverter}}"/>
                         <PasswordBox AutomationProperties.AutomationId="CallCenter_ReprintManagerPin" AutomationProperties.Name="رمز المدير لإعادة الطباعة"
                                      PlaceholderText="رمز المدير لإعادة الطباعة" Password="{Binding ReprintManagerPin, Mode=TwoWay}"

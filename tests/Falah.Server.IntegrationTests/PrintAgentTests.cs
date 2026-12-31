@@ -50,6 +50,44 @@ public class PrintAgentTests
         Assert.Throws<InvalidOperationException>(() => new UnreportedAttemptStore(path));
     }
 
+    /// <summary>2026-12-30, FALAH-SERVER: power was lost while the Charcoal journal was being replaced, and Windows left it
+    /// as 329 zero bytes. The agent refused to start and the kitchen printer stayed silent until someone renamed the file by
+    /// hand. A torn write is not a record of anything: every attempt it could have held is guarded by the server too (a job
+    /// is Sending before any byte leaves and Sending is never handed out again), so it is set aside - kept, not deleted - and
+    /// the agent carries on. A file with real content that does not parse still stops the agent (test above).</summary>
+    [Theory]
+    [InlineData(329)]
+    [InlineData(0)]
+    public void A_journal_torn_by_a_power_cut_is_set_aside_and_the_agent_carries_on(int zeroBytes)
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"falah-torn-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var path = Path.Combine(directory, "unreported-print-attempts-Charcoal.json");
+            File.WriteAllBytes(path, new byte[zeroBytes]);
+
+            var store = UnreportedAttemptStore.ForRoute(directory, "Charcoal");
+
+            Assert.Equal(0, store.Count);
+            var setAside = Assert.Single(store.SetAside);
+            Assert.StartsWith(path + ".bad-", setAside);
+            Assert.Equal(new byte[zeroBytes], File.ReadAllBytes(setAside));
+            store.Remember("after-power-cut", new UnreportedAttemptStore.StoredAttempt("a-1", true, null, DateTimeOffset.UtcNow, "claim"));
+            Assert.NotNull(new UnreportedAttemptStore(path).Find("after-power-cut"));
+        }
+        finally { Directory.Delete(directory, recursive: true); }
+    }
+
+    [Fact]
+    public void A_readable_journal_sets_nothing_aside()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"falah-readable-{Guid.NewGuid():N}.json");
+        File.WriteAllText(path, "{}");
+        try { Assert.Empty(new UnreportedAttemptStore(path).SetAside); }
+        finally { File.Delete(path); }
+    }
+
     private sealed class FakeServer : IPrintServerClient
     {
         public List<PrintJobDto> Pending { get; } = new();

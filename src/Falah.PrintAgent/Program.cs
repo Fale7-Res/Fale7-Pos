@@ -177,6 +177,9 @@ async Task<int> RunAgentAsync(CancellationToken stopToken)
         Log($"Print-attempt journal is not usable: {ex.Message}");
         return 5;
     }
+    foreach (var keptAs in journal.SetAside)
+        Log($"print-attempt journal was left empty by a power cut; kept as {keptAs} and starting with an empty journal. " +
+            "A ticket that was being printed at that moment may need a reprint from the till.");
     using var server = new PrintServerClient(options.ServerBaseAddress, TimeSpan.FromSeconds(options.TransportTimeoutSeconds),
         agentId: options.ResolveAgentId(), allowInsecureRemoteHttp: options.AllowInsecureRemoteHttp);
     try { await AgentLogin.LogInAsync(server, options.Pin, Log, shutdown.Token); }

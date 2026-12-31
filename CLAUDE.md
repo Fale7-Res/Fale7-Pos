@@ -234,6 +234,14 @@ Release x64 builds 0 errors; both stations run on screen against `FalahDemo_2026
 Installer `Falah-Setup-215940BD3EFDF94E.exe` (from clean `ef9d7b8`, SHA-256 `9CFC7C9C…65B693E0`, 51 migrations, none new; supersedes
 `DD43C4D3ECDE46A1`), copied to `D:\Fale7\Falah-Setup-215940BD3EFDF94E\`, **not yet installed**.
 
+2026-12-30/31 (no new migration; committed and pushed 2026-12-31, no installer - owner: more changes first): the Charcoal agent stopped after a power cut
+tore its journal (329 zero bytes); recovered on site with `D:\Fale7\Falah-FixCharcoal`. The agent now flushes the journal to disk before
+the move and sets an empty/all-zero journal aside (`.bad-<time>`) instead of exiting; other unreadable journals still stop it. The
+close-shift difference reads «عجز / زيادة / مطابق» on the till and shifts screens. Print agent/claim classes 44/44, client 903/903, till
+run on screen against `FalahDemo_20261227`. Evidence: last section of `docs/UI_OWNER_REQUESTS.md`. Till crashes of 12-30 (Windows
+`InputStateManager`) not investigated: their logs were not read. Same days, a partial light/dark pass (owner stopped it): till pages in both themes, contrast fixes in both
+apps (`ThemeContrastTests`), printing route cards scroll; client 908/908, both WinUI Release builds 0 errors; call center not reviewed in dark.
+
 ## Documentation navigation
 
 Start with the root `README.md` to find the active references. Update the existing reference that

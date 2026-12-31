@@ -32,7 +32,12 @@ The agent saves an uncertain attempt **before transmission** in
 `unreported-print-attempts-{Route}.json` beside the executable. On restart it reports that attempt
 without sending the payload again. Inspect actual paper before manually retrying an interrupted job.
 A corrupt journal blocks printing; do not discard it to make the agent start. Preserve journal files
-when deploying. The machine-wide route mutex uses the canonical route name.
+when deploying. One exception (2026-12-30, Charcoal stopped after a power cut left its journal as 329 zero
+bytes): a journal that is empty or nothing but zero bytes is a torn write, not a record. The agent renames
+it to `<file>.bad-<UTC time>`, logs that, and starts with an empty journal; nothing it could have held can
+print twice, because a job is Sending on the server before any byte leaves and Sending is never handed out
+again. A ticket that was printing at that moment may need a reprint from the till. The journal is now
+written through to the disk before it is moved into place, so a power cut should no longer tear it. The machine-wide route mutex uses the canonical route name.
 
 The final receipt concepts and the no-print preview tool are documented in
 [FINAL_CLOSEOUT_REVIEW.md](archive/documentation-20261108.zip "Archived entry: docs/FINAL_CLOSEOUT_REVIEW.md"). Physical approval remains pending.
@@ -235,7 +240,7 @@ Start the server first. Exit codes:
 
 - Startup waits for the API: network failures back off 2, 4, 8 seconds up to 60 seconds; a refused login waits five minutes. Ctrl+C also cancels startup. Fix a refused station credential promptly: repeated genuine wrong PINs still count toward the server's daily allowance. No PIN or login-response body is logged.
 - DataDirectory defaults to %ProgramData%\Falah\PrintAgent. An explicit relative directory resolves against the executable directory. Per-route journals live there; logs live in its logs subdirectory. Each log rolls at 5 MiB and keeps five archives. Operational errors reach both the console and file; an unavailable file log warns once and falls back to console. Configuration errors before logger creation remain on stderr.
-- Startup probes journal write/move/delete access before logging in. Old per-route/shared journals beside the executable are merged without deleting their originals or replacing entries already in the new directory. A corrupt journal fails closed. If persistence fails before transport, no paper is sent and the job is reported failed; later persistence errors do not hide the transport result or stall the queue.
+- Startup probes journal write/move/delete access before logging in. Old per-route/shared journals beside the executable are merged without deleting their originals or replacing entries already in the new directory. A corrupt journal fails closed; an empty or all-zero (torn) journal is renamed aside and logged, and the agent starts. If persistence fails before transport, no paper is sent and the job is reported failed; later persistence errors do not hide the transport result or stall the queue.
 - Exit codes: 0 normal shutdown; 1 invalid configuration/platform; 2 explicit test-print/test-drawer failure; 3 retired; 4 route mutex unavailable/already owned; 5 unusable journal.
 
 On the station, publish the agent to a stable administrator-controlled directory, separate from the source/bin folders. Prepare appsettings.local.json with the dedicated print_agent account's PIN in the configuration directory (default %ProgramData%\Falah\PrintAgent\<Route>). Do not put a PIN in the base/tracked appsettings.json. Prefer the secrets file to an environment variable for a newly installed service; machine environment changes can require a restart before services inherit them.

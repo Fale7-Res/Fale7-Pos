@@ -344,7 +344,7 @@
                                         <Border BorderBrush="{ThemeResource CardBorderBrush}" BorderThickness="0,1,0,0" Padding="0,8,0,0">
                                             <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                                 <TextBlock Text="الفارق النقدي:" FontWeight="Bold"/>
-                                                <TextBlock Grid.Column="1" Text="{Binding CloseShiftPreview.DifferencePiastres, Converter={StaticResource PiastresToDisplayConverter}}"
+                                                <TextBlock Grid.Column="1" Text="{Binding CloseShiftPreview.DifferencePiastres, Converter={StaticResource CashDifferenceTextConverter}}"
                                                            FontWeight="Black" Foreground="{ThemeResource DangerBrush}"/>
                                             </Grid>
                                         </Border>

@@ -65,7 +65,7 @@
                     <TextBlock Text="{Binding ActionError}" Foreground="{ThemeResource DangerBrush}" FontWeight="SemiBold" TextWrapping="Wrap" MaxWidth="520"/>
                 </Border>
                 <!-- A delivery command whose answer never came back (the station closed or the network dropped). -->
-                <Border Background="{ThemeResource WarningPillBrush}" CornerRadius="14" Padding="12,8" Margin="0,6,0,0"
+                <Border Background="{ThemeResource WarningBackgroundBrush}" CornerRadius="14" Padding="12,8" Margin="0,6,0,0"
                         AutomationProperties.AutomationId="Delivery_RecoveredRequest"
                         Visibility="{Binding HasRecoveredRequest, Converter={StaticResource BoolToVisibleConverter}}">
                     <StackPanel Orientation="Horizontal" Spacing="12">
@@ -126,7 +126,7 @@
                                     <StackPanel Grid.Column="2" VerticalAlignment="Center">
                                         <TextBlock Text="{Binding ElapsedDisplay}" Style="{StaticResource CaptionText}" FontWeight="SemiBold" Foreground="{ThemeResource SuccessBrush}"
                                                    Visibility="{Binding IsElapsedFresh, Converter={StaticResource BoolToVisibleConverter}}"/>
-                                        <TextBlock Text="{Binding ElapsedDisplay}" Style="{StaticResource CaptionText}" FontWeight="SemiBold" Foreground="{ThemeResource WarningBrush}"
+                                        <TextBlock Text="{Binding ElapsedDisplay}" Style="{StaticResource CaptionText}" FontWeight="SemiBold" Foreground="{ThemeResource WarningTextBrush}"
                                                    Visibility="{Binding IsElapsedWarning, Converter={StaticResource BoolToVisibleConverter}}"/>
                                         <TextBlock Text="{Binding ElapsedDisplay}" Style="{StaticResource CaptionText}" FontWeight="Bold" Foreground="{ThemeResource DangerBrush}"
                                                    Visibility="{Binding IsOverdue, Converter={StaticResource BoolToVisibleConverter}}"/>
@@ -141,13 +141,13 @@
                                 <StackPanel Orientation="Horizontal" Spacing="10">
                                     <TextBlock Text="{Binding AmountDisplay}" Style="{StaticResource BodyText}" FontWeight="Bold"/>
                                     <TextBlock Text="{Binding PaymentLabel}" Style="{StaticResource CaptionText}" VerticalAlignment="Center"
-                                               Foreground="{Binding IsPaymentWarning, Converter={StaticResource BoolToBrushConverter}, ConverterParameter=WarningBrush|TextMutedBrush}"/>
+                                               Foreground="{Binding IsPaymentWarning, Converter={StaticResource BoolToBrushConverter}, ConverterParameter=WarningTextBrush|TextMutedBrush}"/>
                                 </StackPanel>
                                 <TextBlock Style="{StaticResource CaptionText}" Visibility="{Binding HasDriver, Converter={StaticResource BoolToVisibleConverter}}">
                                     <Run Text="السائق: "/><Run Text="{Binding DriverName}" FontWeight="SemiBold"/>
                                 </TextBlock>
                                 <TextBlock Text="{Binding Attention}" Style="{StaticResource CaptionText}" FontWeight="SemiBold" TextWrapping="Wrap"
-                                           Foreground="{Binding IsAttentionCritical, Converter={StaticResource BoolToBrushConverter}, ConverterParameter=DangerBrush|WarningBrush}"
+                                           Foreground="{Binding IsAttentionCritical, Converter={StaticResource BoolToBrushConverter}, ConverterParameter=DangerBrush|WarningTextBrush}"
                                            Visibility="{Binding HasAttention, Converter={StaticResource BoolToVisibleConverter}}"/>
                                 <Grid ColumnSpacing="8" Margin="0,4,0,0">
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>

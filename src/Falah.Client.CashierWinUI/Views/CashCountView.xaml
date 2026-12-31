@@ -119,7 +119,7 @@
                                                         <Run Text="المتوقع "/>
                                                         <Run Text="{Binding ExpectedPiastres, Converter={StaticResource PiastresToDisplayConverter}}"/>
                                                         <Run Text=" • الفرق "/>
-                                                        <Run Text="{Binding DifferencePiastres, Converter={StaticResource PiastresToDisplayConverter}}"/>
+                                                        <Run Text="{Binding DifferencePiastres, Converter={StaticResource CashDifferenceTextConverter}}"/>
                                                     </TextBlock>
                                                 </StackPanel>
                                             </DataTemplate>

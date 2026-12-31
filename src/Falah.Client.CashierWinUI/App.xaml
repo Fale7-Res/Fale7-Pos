@@ -50,6 +50,7 @@
             <conv:StringEqualsToVisibleConverter x:Key="StringEqualsToVisibleConverter"/>
             <conv:CountGreaterThanOneToVisibleConverter x:Key="CountGreaterThanOneToVisibleConverter"/>
             <conv:PiastresToDisplayConverter x:Key="PiastresToDisplayConverter"/>
+            <conv:CashDifferenceTextConverter x:Key="CashDifferenceTextConverter"/>
             <conv:InverseBoolConverter x:Key="InverseBoolConverter"/>
             <conv:EmptyCollectionToVisibleConverter x:Key="EmptyCollectionToVisibleConverter"/>
             <conv:ZeroCountToVisibleConverter x:Key="ZeroCountToVisibleConverter"/>

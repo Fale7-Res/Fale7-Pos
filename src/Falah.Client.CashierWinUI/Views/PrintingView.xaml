@@ -37,6 +37,10 @@
         <Border Grid.Row="2" Style="{StaticResource PageCardStyle}" Margin="28,0,28,12">
             <StackPanel Spacing="10">
                 <TextBlock Text="{Binding HeadlineState}" FontWeight="SemiBold" Style="{StaticResource BodyText}"/>
+                <!-- Seven printers do not fit side by side on a 1920 screen: the row scrolls sideways instead of cutting the
+                     last card off with no way to reach it (owner's UI pass, 2026-12-31). -->
+                <ScrollViewer x:Name="RouteCardsScroller" HorizontalScrollBarVisibility="Auto" HorizontalScrollMode="Enabled"
+                              VerticalScrollBarVisibility="Disabled" VerticalScrollMode="Disabled" Padding="0,0,0,12">
                 <ItemsControl ItemsSource="{Binding Queues}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
@@ -77,6 +81,7 @@
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
+                </ScrollViewer>
             </StackPanel>
         </Border>
 
@@ -199,7 +204,7 @@
                                                                Style="{StaticResource TableCellText}"/>
                                                     <TextBlock Grid.Column="1" Text="{Binding StatusLabel}"
                                                                Style="{StaticResource CaptionText}" FontWeight="SemiBold"
-                                                               Foreground="{Binding IsFailed, Converter={StaticResource BoolToBrushConverter}, ConverterParameter=DangerBrush|WarningBrush}"/>
+                                                               Foreground="{Binding IsFailed, Converter={StaticResource BoolToBrushConverter}, ConverterParameter=DangerBrush|WarningTextBrush}"/>
                                                 </Grid>
                                                 <TextBlock Style="{StaticResource CaptionText}" TextWrapping="Wrap"
                                                            Foreground="{ThemeResource TextMutedBrush}">

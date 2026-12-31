@@ -118,7 +118,7 @@
                                                     Background="{Binding Severity, Converter={StaticResource SeverityToBrushConverter}}"/>
                                             <!-- The severity as a WORD, not only as a colour bar. -->
                                             <Border Grid.Column="1" CornerRadius="7" Padding="7,2" VerticalAlignment="Center"
-                                                    Background="{Binding Severity, Converter={StaticResource SeverityToBrushConverter}}">
+                                                    Background="{Binding Severity, Converter={StaticResource SeverityToBrushConverter}, ConverterParameter=pill}">
                                                 <TextBlock Text="{Binding SeverityLabel}" FontSize="10" FontWeight="Bold"
                                                            Foreground="{ThemeResource TextOnDarkBrush}"/>
                                             </Border>
